@@ -6,6 +6,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.36.0]
+
 ### Added
 
 - Docker image `ghcr.io/jantursky/analytik` (amd64 and arm64), compose file with Postgres, `analytik create --target docker`, a Render blueprint.
