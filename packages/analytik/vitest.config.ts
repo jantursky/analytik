@@ -1,7 +1,21 @@
+import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
+
+// Same test as test/helpers/postgres-setup.ts: the Postgres tests run only with a server URL or with the binaries to
+// start one. Without either, nothing exercises src/storage/postgres.ts, so it is left out of coverage rather than
+// gated at 0% (CI's check job has no Postgres; the server-postgres job runs those tests).
+function hasBinary(name: string): boolean {
+  try {
+    execFileSync(name, ['--version'], { stdio: 'ignore' })
+    return true
+  } catch {
+    return false
+  }
+}
+const postgresTestsRun = Boolean(process.env.ANALYTIK_TEST_POSTGRES_URL) || (hasBinary('initdb') && hasBinary('pg_ctl'))
 
 // Server-side suites (shared, server, storage, adapters, migrate, cli) run in plain Node; the browser parts
 // (tracker, client, react, dashboard) get happy-dom. Real browsers run in vitest.browser.config.ts.
@@ -64,6 +78,7 @@ export default defineConfig({
         'src/cli.ts',
         'src/standalone/main.tsx',
         'src/dashboard/chart-export.ts',
+        ...(postgresTestsRun ? [] : ['src/storage/postgres.ts']),
       ],
       reporter: ['text-summary', 'text', 'html', 'lcov'],
       thresholds: {
