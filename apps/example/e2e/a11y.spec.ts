@@ -134,7 +134,10 @@ for (const scheme of SCHEMES) {
 
   test(`the add website menu and the import dialog in the ${scheme} scheme have no detectable accessibility violations`, async ({
     page,
+    browserName,
   }) => {
+    // Firefox 159 crashes the page during this scan too; see the install-options test above.
+    test.skip(browserName === 'firefox', 'Firefox 159 crashes the page during the axe scan of the import dialog')
     await page.emulateMedia({ colorScheme: scheme })
     await page.goto('/?section=sites#full')
     await settled(page)
