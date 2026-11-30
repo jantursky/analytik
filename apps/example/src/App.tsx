@@ -10,6 +10,7 @@ import { InstallExample } from './examples/InstallExample'
 import { PrivacyExample } from './examples/PrivacyExample'
 import { ShopExample } from './examples/ShopExample'
 import { DEMO_SHARE_TOKEN, SITE_ID } from './config'
+import { TOUR } from './lib/tour'
 import { TABS, useHashTab, type TabId } from './lib/useHashTab'
 
 const DOCS_URL = 'https://analytik-docs.vercel.app'
@@ -139,6 +140,14 @@ export function App() {
                   <li>
                     Prefer the menu bar? See the <a href={`${DOCS_URL}/guides/mac-menu-bar`}>Mac menu bar app</a>.
                   </li>
+                </ul>
+                <h3 id="tour-title">Features, one by one</h3>
+                <ul aria-labelledby="tour-title" className="tour">
+                  {TOUR.map((prompt) => (
+                    <li key={prompt.id} data-feature={prompt.id}>
+                      <a href={prompt.href}>{prompt.feature}</a>: {prompt.text}
+                    </li>
+                  ))}
                 </ul>
               </section>
             </div>

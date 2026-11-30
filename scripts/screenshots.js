@@ -1,6 +1,6 @@
 // Captures the demo dashboard for the READMEs: `bun run screenshots`. Builds the demo, serves it, and saves light and
 // dark PNGs of the overview, the live map and revenue to .github/assets/, and the overview on a phone. Uses the seeded
-// demo data only. `bun run screenshots phone` captures only the phone pair.
+// demo data only. `bun run screenshots phone` captures only the phone pair, `bun run screenshots docs` the views of the docs guide.
 import { spawn, spawnSync } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
@@ -11,16 +11,24 @@ import sharp from 'sharp'
 
 const root = new URL('..', import.meta.url).pathname
 const out = join(root, '.github/assets')
+const docsOut = join(root, 'apps/docs/public')
 const port = 4181
 // Each view of the embedded dashboard, captured without the demo page around it and cut at `height` CSS pixels.
 const views = [
   { name: 'dashboard', tab: null, ready: '.analytik-overview .analytik-stat', height: 1100 },
   { name: 'live', tab: 'Live', ready: '.analytik-map', height: 820 },
   { name: 'revenue', tab: 'Revenue', ready: '.analytik-view .analytik-card', height: 1000 },
+  // The views the "Using the dashboard" guide shows; they go to the docs, in the light scheme only.
+  { name: 'sources', tab: 'Acquisition', ready: '.analytik-view .analytik-card', height: 900, docs: true },
+  { name: 'funnels', tab: 'Funnels', ready: '.analytik-view .analytik-card', height: 800, docs: true },
+  { name: 'journeys', tab: 'Journeys', ready: '.analytik-view .analytik-card', height: 800, docs: true },
+  { name: 'retention', tab: 'Retention', ready: '.analytik-view .analytik-card', height: 800, docs: true },
 ]
 
 const only = process.argv.slice(2)
 const wanted = (name) => only.length === 0 || only.includes(name)
+// A docs view is captured when asked for by name or with `docs`, not with the README set.
+const selected = (view) => (view.docs ? only.includes('docs') || only.includes(view.name) : wanted(view.name))
 
 mkdirSync(out, { recursive: true })
 const build = spawnSync('bun', ['run', 'build'], { cwd: root, stdio: 'inherit' })
@@ -54,7 +62,8 @@ try {
       colorScheme: scheme,
     })
     const page = await context.newPage()
-    for (const view of views.filter((v) => wanted(v.name))) {
+    for (const view of views.filter(selected)) {
+      if (view.docs && scheme !== 'light') continue
       await page.goto(base + '#dashboard')
       await page.locator('.analytik-toolbar').waitFor()
       if (view.tab) await page.locator('.analytik nav').getByText(view.tab, { exact: true }).first().click()
@@ -73,7 +82,7 @@ try {
       })
       await sharp(png)
         .png({ palette: true, quality: 85, compressionLevel: 9 })
-        .toFile(join(out, `${view.name}-${scheme}.png`))
+        .toFile(view.docs ? join(docsOut, `dashboard-${view.name}.png`) : join(out, `${view.name}-${scheme}.png`))
     }
     await context.close()
 

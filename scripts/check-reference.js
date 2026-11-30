@@ -47,9 +47,30 @@ if (optionsStart === -1) {
   }
 }
 
+// The security page lists the settings it names in its "Settings on this page" table; each must still occur in the source.
+const securityPage = readFileSync(join(root, 'apps/docs/docs/guides/security-and-privacy.mdx'), 'utf8')
+const settingsTable = securityPage.split('## Settings on this page')[1]?.split('\n## ')[0] ?? ''
+const named = [...settingsTable.matchAll(/^\| `(\w+)`/gm)].map((match) => match[1])
+if (named.length === 0) failures.push('guides/security-and-privacy.mdx has no "Settings on this page" table')
+const sourceFiles = []
+const walk = (dir) => {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name)
+    if (entry.isDirectory()) walk(path)
+    else if (/\.tsx?$/.test(entry.name)) sourceFiles.push(path)
+  }
+}
+walk(join(root, 'packages/analytik/src'))
+const source = sourceFiles.map((file) => readFileSync(file, 'utf8')).join('\n')
+for (const name of named) {
+  if (!new RegExp(`\\b${name}\\b`).test(source)) {
+    failures.push(`"${name}" is named in guides/security-and-privacy.mdx but no longer exists in the source`)
+  }
+}
+
 if (failures.length > 0) {
   console.error('Reference drift:')
   for (const failure of failures) console.error(`  - ${failure}`)
   process.exit(1)
 }
-console.log('Reference covers every export and top-level option.')
+console.log(`Reference covers every export and top-level option; ${named.length} settings on the security page exist.`)

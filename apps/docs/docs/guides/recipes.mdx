@@ -1,0 +1,85 @@
+---
+title: Recipes
+description: 'Short, task-sized set-ups for Analytik: a consent banner, a custom-event funnel, Slack or Discord alerts, a weekly email report and a staging and production split.'
+---
+
+Each recipe lists the steps in order and links to the reference. The snippets are configuration and markup for your own site or server, so the docs build does not run them; the calls they use are described in the [tracker guide](/guides/tracker) and the [HTTP API](/reference/http-api).
+
+## A consent banner
+
+Run the site in `enriched` mode: until the visitor accepts, Analytik behaves like `strict` (no stored id); after they accept it adds a tab id and allows `identify()`.
+
+1. In **Settings**, set the site's privacy mode to `enriched`.
+2. Load the tracker with the same mode:
+
+```html
+<script defer src="/js/analytik.js" data-site="SITE_ID" data-mode="enriched"></script>
+```
+
+3. Call `consent()` when the visitor accepts in your banner, and `withdrawConsent()` if they change their mind. The choice lasts for the tab, so call `consent()` again on the next visit if your banner remembers a yes.
+
+```js
+banner.onAccept(() => window.analytik.consent())
+banner.onWithdraw(() => window.analytik.withdrawConsent())
+```
+
+If you do not call `identify()` and stay in `strict` mode, you may need no banner at all; see [privacy modes](/concepts/privacy-modes#cookies-consent-and-the-eu).
+
+## A funnel from custom events
+
+1. Record each step as a goal, from the page:
+
+```js
+window.analytik.track('trial_started', { plan: 'pro' })
+```
+
+or with no JavaScript: `<button data-analytik-event="trial_started" data-analytik-plan="pro">Start trial</button>`.
+
+2. Create the funnel in **Funnels**, or with the API:
+
+```bash
+curl -b cookies.txt -X POST https://analytics.example.com/api/sites/SITE_ID/funnels \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Trial","steps":[{"type":"page","match":"/pricing"},{"type":"goal","match":"trial_started"},{"type":"goal","match":"signup"}]}'
+```
+
+3. Open **Funnels**: each step shows how many visitors reached it and where they dropped. See [Funnels and goals](/guides/funnels-and-goals#define-a-funnel).
+
+## Slack or Discord alerts
+
+1. Create an incoming webhook in Slack or Discord and copy its address (`https` only).
+2. In **Settings → Payments and API → Outgoing webhooks**, add the address, choose **Chat message** and the events you want (a goal, a payment, a refund).
+3. Press **Send test** to see the message arrive.
+
+Chat webhooks post one line of text that Slack and Discord show as is. For your own service, choose **Signed JSON** and verify the `x-analytik-signature` header; see [outgoing webhooks](/guides/webhooks-and-api#outgoing-webhooks).
+
+## A weekly email report
+
+1. Configure a sender in `createAnalytik` (Resend, any JSON email API, or the Cloudflare `send_email` binding):
+
+```ts
+createAnalytik({
+  storage,
+  admin,
+  email: { send: resendSender({ apiKey: process.env.RESEND_API_KEY! }), from: 'Analytik <analytik@example.com>' },
+})
+```
+
+2. Make something call the schedule about once an hour: the Cloudflare template does it with a cron trigger, on Vercel set `cronSecret` and use Vercel Cron.
+3. In **Settings → Email**, enter the recipient, switch on **Summary**, pick **weekly** and the hour, and press **Send test email**.
+
+The weekly summary arrives on Monday and covers every site. See [email notifications](/guides/email-notifications).
+
+## Staging and production
+
+Keep the two environments from mixing by giving each its own site, so each has its own id, settings and data.
+
+1. Create two sites, for example `example.com` and `staging.example.com`. Staging can also be a separate deployment of Analytik with its own database.
+2. Put the site id in an environment variable and load the tracker with it:
+
+```html
+<script defer src="/js/analytik.js" data-site="%ANALYTIK_SITE_ID%"></script>
+```
+
+3. On the staging site, turn on `allowLocalhost` if developers work against it, and add the office address to `ignoredIps`, so test traffic does not reach the production numbers.
+4. Use a separate API key for each site; a key can only act on the sites it is limited to. See [API keys](/guides/api-keys).

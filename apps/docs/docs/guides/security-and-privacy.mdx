@@ -1,0 +1,52 @@
+---
+title: Security and privacy
+description: A hardening checklist for an Analytik install, and a plain summary of what each privacy mode stores, for you and for the people who ask.
+---
+
+This page has two parts: a checklist to harden an install, and a summary of the data Analytik keeps. It is not legal advice; see [Privacy modes](/concepts/privacy-modes#cookies-consent-and-the-eu) for the design behind the cookie question.
+
+## Hardening checklist
+
+1. **Secrets.** Set `ADMIN_PASSWORD` to a strong value and `SESSION_SECRET` to at least 32 random characters (`openssl rand -hex 32`). The server refuses to start with a weak or missing one. Changing `SESSION_SECRET` signs everyone out, so it is also how you rotate it.
+2. **Origins.** Events are accepted from the site's own domain and its subdomains. Leave `allowLocalhost` off in production and widen `allowedOrigins` only for hosts you control. See [allowed origins](/reference/server-api#allowed-origins).
+3. **CORS and CSP.** Events from other origins get a 403. If your site sends a `Content-Security-Policy`, allow the tracker script and its `connect-src` to your Analytik address. The built-in dashboard sends its own strict policy.
+4. **First-party route.** Serve the tracker and the event route from your own domain, so ad blockers and CSP rules see one origin. See [first-party routes](/deploy/cloudflare-workers-d1#ad-blockers-and-first-party-routes).
+5. **Client IP.** Behind a proxy, set `trustProxy` so rate limits and the strict-mode hash use the visitor's address, and only when the proxy is the one way to reach the server. See [client IP and `trustProxy`](/reference/server-api#client-ip-and-trustproxy).
+6. **Ingest protection.** `rateLimit` caps events per minute for one address and one site. Add `perSite` if a site is a target. Bots are filtered by user agent; see [bot traffic](/guides/bot-traffic).
+7. **API keys.** Give each integration its own key with the narrowest scope (`read` before `write`), limit it to the sites it needs, and set `ipAllowlist` where the caller has a fixed address. Roll keys without downtime and keep them out of client code. See [API keys](/guides/api-keys). `keyRateLimit` bounds one key.
+8. **Share links.** A share link shows a chosen set of views to anyone who has it. Give it an expiry (`expiresInDays`), a label that says who has it, an `ipAllowlist` when you can, and revoke it when the audience changes.
+9. **Webhooks.** Check the signature secret of each payment provider; unsigned requests are rejected. Outgoing webhooks reach only public `https` addresses. See [webhooks](/guides/webhooks-and-api#network-safety).
+10. **Retention.** Set `retentionDays` before you collect and schedule the purge with `cronSecret` so quiet sites are cleaned too. See [Backups, retention and upgrades](/deploy/backups-retention-and-upgrades).
+11. **Erasure.** Know how you answer an erasure request: export and then erase by visitor or by email, from the dashboard, `npx analytik erase` or the [API](/reference/http-api). Erasing cannot be undone.
+12. **Debug and exports.** Leave `debug` off in production, since it can show error detail to callers, and treat an export file like the database itself.
+
+## Settings on this page
+
+Each name below is checked against the code by `bun run check`, so this list cannot drift from the library.
+
+| Name                | Where                          |
+| ------------------- | ------------------------------ |
+| `allowedOrigins`    | `createAnalytik` option        |
+| `trustProxy`        | `createAnalytik` option        |
+| `rateLimit`         | `createAnalytik` option        |
+| `keyRateLimit`      | `createAnalytik` option        |
+| `cronSecret`        | `createAnalytik` option        |
+| `debug`             | `createAnalytik` option        |
+| `respectDoNotTrack` | `privacy` option               |
+| `retentionDays`     | site setting                   |
+| `allowLocalhost`    | site setting                   |
+| `ignoredIps`        | site setting                   |
+| `ipAllowlist`       | API key and share link setting |
+| `expiresInDays`     | share link setting             |
+
+## What each privacy mode stores
+
+| Mode         | On the visitor's device                   | In your database                                                                |
+| ------------ | ----------------------------------------- | ------------------------------------------------------------------------------- |
+| `strict`     | Nothing written by tracking, no cookie    | Events, a monthly salted hash as visitor id, country and city from edge headers |
+| `enriched`   | A tab-scoped id, only after `consent()`   | The same, plus a tab id and an identity when `identify()` is called             |
+| `persistent` | Cookies `analytik_vid` and `analytik_sid` | Random visitor and session ids, identities after `identify()`                   |
+
+In every mode the IP address is used for one computation and never stored, query strings are stripped from paths except campaign keys, and coordinates are rounded to two decimals. Visitor ids in `strict` mode come from `HMAC(monthSalt, siteId + ip + ua)`; the salt is deleted when its UTC month ends, after which those ids cannot be recomputed from the live database. Backups may still hold an old salt.
+
+Data is kept until you delete it or until a site's `retentionDays` has passed. Payments are kept for revenue figures; erasing a person clears their email, name and ids from them. Telling visitors what you collect belongs in your privacy policy, and which legal basis applies is a question for a lawyer who knows your country.

@@ -56,6 +56,22 @@ for (const width of WIDTHS) {
   }
 }
 
+// The demo's own tabs (install, privacy and the instrumented site) are made for a phone too: no sideways page scroll
+// at 390 px, and at 320 px.
+for (const width of [320, 390]) {
+  for (const tab of ['dashboard', 'install', 'privacy', 'site']) {
+    test(`the ${tab} tab fits ${width}px without a sideways page scroll`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 })
+      await page.goto(`/#${tab}`)
+      await expect(page.getByRole('heading', { level: 1 }).first()).toBeAttached()
+      await expect(page.locator('[aria-busy="true"]')).toHaveCount(0)
+      const found = await overflow(page)
+      expect(found.scrollWidth, JSON.stringify(found.elements)).toBeLessThanOrEqual(found.innerWidth)
+      expect(found.elements).toEqual([])
+    })
+  }
+}
+
 // What the phone layout does beyond fitting: it shows where it scrolls, fills its grid, keeps a table's names in view
 // and stays clear of a display cutout.
 

@@ -1,0 +1,60 @@
+/** One feature of the dashboard the demo invites visitors to try: where to go, what to do and what they will see. */
+export interface TourPrompt {
+  id: string
+  feature: string
+  /** The full-page address that opens the view, without the host. */
+  href: string
+  /** What to click and what to expect. */
+  text: string
+}
+
+export const TOUR: readonly TourPrompt[] = [
+  {
+    id: 'segments',
+    feature: 'Segments',
+    href: '/?section=overview#full',
+    text: 'Open the segment menu in the toolbar and apply "Visitors from the US". Every view narrows to those visitors; remove the filter chip to widen it again.',
+  },
+  {
+    id: 'goals',
+    feature: 'Goals and funnels',
+    href: '/?section=funnels#full',
+    text: 'Read the funnels: each step shows how many visitors got through and where they dropped. Events lists the goals with their counts.',
+  },
+  {
+    id: 'retention',
+    feature: 'Retention',
+    href: '/?section=retention#full',
+    text: 'Read the cohort table: each row is the visitors first seen in one week, each cell the share that came back later.',
+  },
+  {
+    id: 'journeys',
+    feature: 'Journeys',
+    href: '/?section=journeys#full',
+    text: 'Follow the paths from the first page; the grey bars are where sessions end. Ctrl or ⌘ plus scroll zooms.',
+  },
+  {
+    id: 'vitals',
+    feature: 'Web vitals',
+    href: '/?section=pages#full',
+    text: 'Find the Core Web Vitals card on Pages: LCP, INP and CLS at the 75th percentile, each rated good, needs work or poor.',
+  },
+  {
+    id: 'annotations',
+    feature: 'Annotations',
+    href: '/?section=overview#full',
+    text: 'Hover a flag on the chart to read its note. Add note opens the form; saving it explains what a note does, because the demo is read-only.',
+  },
+  {
+    id: 'erase',
+    feature: 'Visitor erase',
+    href: '/?section=sessions#full',
+    text: 'Open a session and use Download their data and Erase visitor data under its timeline. Erase would delete that person and clear them from payments; the demo only explains it.',
+  },
+  {
+    id: 'keys',
+    feature: 'API keys and webhooks',
+    href: '/?section=settings&tab=api#full',
+    text: 'See a read key and an outgoing Slack webhook (under Payments and API). Creating or removing one explains what it would do.',
+  },
+]

@@ -1,0 +1,70 @@
+---
+title: Using the dashboard
+description: 'A tour of the Analytik dashboard for the people who read it: views, filters and segments, goals and funnels, retention, journeys, web vitals, notes, sharing and export.'
+---
+
+This is for the person who opens the dashboard to read it. If you mount it inside your own React app, see [embedding the dashboard](/guides/dashboard-embedding). Sign in with the admin password, pick a site in the toolbar and a date range next to it. Every view follows the same site, range, comparison and filters.
+
+## The toolbar
+
+The toolbar sets the **site**, the **range** (past 7 days, a month, a custom span), the **interval** (by hour, day, week or month), a **comparison** with the previous period or year, a **Live** switch that refreshes on its own, and **Refresh**. The range and filters stay in the address, so you can paste a link to the exact view. See [keeping the place in the address](/guides/dashboard-embedding#keeping-the-place-in-the-address).
+
+## Views
+
+| View            | What it answers                                                              | Reference                                                      |
+| --------------- | ---------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| **Overview**    | Visitors, page views, bounce rate and duration over time, with the top lists | [Stats API](/guides/webhooks-and-api#stats-api)                |
+| **Acquisition** | Where visitors come from: referrers, campaigns, channels                     | [Attribution](/concepts/attribution-and-payments)              |
+| **Pages**       | Which pages, entry pages and exit pages are read                             | [HTTP API](/reference/http-api#statistics)                     |
+| **Events**      | Goals and custom events, with their properties                               | [Funnels and goals](/guides/funnels-and-goals)                 |
+| **Bots**        | Traffic that was recognised as automated and kept apart                      | [Bot traffic](/guides/bot-traffic)                             |
+| **Funnels**     | How many visitors get through each step                                      | [Funnels and goals](/guides/funnels-and-goals#define-a-funnel) |
+| **Journeys**    | Where sessions go after the first page, and where they end                   | [Funnels and goals](/guides/funnels-and-goals#journeys)        |
+| **Retention**   | How many visitors come back                                                  | [Funnels and goals](/guides/funnels-and-goals#retention)       |
+| **Revenue**     | Payments and the sources and pages that earned them                          | [Payments](/guides/payments)                                   |
+| **Sessions**    | One visit at a time, with its timeline                                       | [Data requests](/reference/http-api#data-requests)             |
+| **Live**        | Who is on the site now, on a map                                             | [HTTP API](/reference/http-api#statistics)                     |
+
+![The Acquisition view](/dashboard-sources.png)
+
+## Filters and segments
+
+Click a row in any list (a page, a country, a source) to filter every view by it. Filters combine, and the chips above the views show what is applied; remove one to widen the data again. When a combination is worth keeping, save it as a **segment** from the segment menu and apply it later in one click. Segments are kept with your other dashboard settings, so they follow you across browsers. Filter names are listed in the [HTTP API filters](/reference/http-api#filters).
+
+## Goals and funnels
+
+A goal is a named event your site records, for example `signup`. The **Events** view lists them with counts and, when you send properties, a breakdown by each property. A funnel is an ordered list of steps (pages or goals); **Funnels** shows how many visitors reach each step and where they drop. Set a weekly, monthly or quarterly target for a goal in Settings → Goals and the Goals block on the Overview shows progress toward it. See [Funnels and goals](/guides/funnels-and-goals).
+
+![The Funnels view](/dashboard-funnels.png)
+
+## Retention
+
+**Retention** shows weekly cohorts: each row is the visitors first seen in one week, each cell the share who came back that many weeks later. It needs visitors to be recognised across days, so only sites in `persistent` mode have it; in `strict` and `enriched` mode the view explains how to turn it on. See [privacy modes](/concepts/privacy-modes).
+
+![The Retention view](/dashboard-retention.png)
+
+## Journeys
+
+**Journeys** draws the paths sessions take from their first page. Each column is a step, and the grey bars are exits. Zoom with Ctrl or ⌘ plus scroll and drag to move.
+
+![The Journeys view](/dashboard-journeys.png)
+
+## Web vitals
+
+Core Web Vitals (loading, interaction and layout stability) are measured in real visitors' browsers for the share of page views set in the site's settings (`vitalsSample`; 0 turns it off). The **Pages** view shows them as a card, and you can add the same block to the Overview.
+
+## Notes on the chart
+
+A dated note on the chart explains a spike: a launch, a campaign, an outage. An admin adds one to the summary and revenue charts (hover a flag for its text, click it to edit or delete), and a deploy script can add one with `POST /v1/annotations`. See [notes on the chart](/guides/dashboard-embedding#notes-on-the-chart).
+
+## Sharing
+
+Under **Settings → Sharing** you can make a read-only link for a client or a teammate, limited to the views you choose, with an optional expiry and address allowlist. Anyone with the link sees those views and nothing else; revoke the link to end access. See [share links](/guides/dashboard-embedding#share-links) and the [checklist](/guides/security-and-privacy).
+
+## Export and data requests
+
+Charts export as PNG. **Settings** exports a site's data as JSON or CSV for backup. On a session's timeline, **Export** and **Erase** answer a data request for one person. See [export](/guides/dashboard-embedding#export) and [data requests](/reference/http-api#data-requests).
+
+## Keyboard
+
+Press <kbd>⌘ K</kbd> (<kbd>Ctrl K</kbd> elsewhere) to open the command palette and jump to a view, a range, a site or a segment. See [shortcuts and the command palette](/guides/dashboard-embedding#shortcuts-and-the-command-palette).

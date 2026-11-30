@@ -3,6 +3,7 @@ import { createAnalytik } from 'analytik/server'
 import { memoryStorage } from 'analytik/storage/memory'
 
 import { API_BASE, DEMO_SHARE_TOKEN, SITE_ID } from '../src/config.js'
+import { readOnlyMessage, seedFeatures } from './features.js'
 import { createSimulator, type Simulator } from './simulator.js'
 
 type Handle = (request: Request) => Promise<Response>
@@ -31,7 +32,9 @@ export const isAllowed = (method: string, pathname: string): boolean =>
 const boot = async (local: boolean): Promise<{ handle: Handle; simulator: Simulator }> => {
   const storage = memoryStorage()
   await storage.migrate()
-  await seedDemo(storage, { siteId: SITE_ID, domain: DOMAIN, now: Date.now() })
+  const now = Date.now()
+  await seedDemo(storage, { siteId: SITE_ID, domain: DOMAIN, now })
+  await seedFeatures(storage, now)
   // A fixed share link, so the read-only dashboard can be opened in the demo (the demo's own API refuses to make one).
   await storage.run(
     'INSERT INTO share_links (id, site_id, token_hash, label, views, created_at) VALUES (?, ?, ?, ?, ?, ?)',
@@ -72,10 +75,7 @@ const serve = async (request: Request, local: boolean): Promise<Response> => {
 export const handle: Handle = async (request) => {
   const { pathname } = new URL(request.url)
   if (!isAllowed(request.method, pathname)) {
-    return Response.json(
-      { error: 'This demo is read-only. Run it locally with "bun run dev" to try this.' },
-      { status: 403 },
-    )
+    return Response.json({ error: readOnlyMessage(request.method, pathname) }, { status: 403 })
   }
   return serve(request, false)
 }

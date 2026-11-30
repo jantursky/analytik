@@ -6,6 +6,13 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.36.1]
+
+### Added
+
+- Docs: Security and privacy checklist, Using the dashboard and Recipes guides, social cards; checks for named settings and missing descriptions.
+- Demo: a "Try this" prompt and seed data for each feature, and read-only messages that say what a blocked action would do.
+
 ## [1.36.0]
 
 ### Added

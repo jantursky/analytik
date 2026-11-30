@@ -1141,10 +1141,15 @@ textarea.input {
   color: var(--text-muted);
 }
 
-.hints h2 {
+.hints h2,
+.hints h3 {
   color: var(--text);
   font-size: var(--text-16);
   font-weight: 600;
+}
+
+.hints h3 {
+  margin-top: var(--space-2);
 }
 
 .hints ul {
