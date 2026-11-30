@@ -52,6 +52,7 @@ import { botFilters, botStats } from '../stats/bots'
 import { PROP_PREFIX, isFilterKey } from '../../shared/dimensions'
 import type { Dialect } from '../../storage/types'
 import { breakdown, breakdownTotal } from '../stats/breakdown'
+import { mcpRoute } from '../mcp'
 import { properties } from '../stats/properties'
 import { createWebhook, deleteWebhook, listWebhooks, testWebhook, updateWebhook } from '../webhooks'
 import { EXPORT_TABLES, exportCsvStream, exportJson, exportNdjson } from '../stats/export'
@@ -216,7 +217,11 @@ function siteAccess(ctx: Context): MiddlewareHandler<AdminEnv> {
 }
 
 /** Login, dashboard preferences, debug data, sites, stats, funnels, payments, export and retention. */
-export function adminRoutes(app: Hono<AdminEnv>, ctx: Context): void {
+export function adminRoutes(
+  app: Hono<AdminEnv>,
+  ctx: Context,
+  dispatch: (request: Request) => Response | Promise<Response>,
+): void {
   app.post('/auth/login', async (c) => login(ctx, c, (await body(c)).password))
   app.post('/auth/logout', (c) => logout(ctx, c))
   app.get('/auth/me', (c) => me(ctx, c))
@@ -253,6 +258,10 @@ export function adminRoutes(app: Hono<AdminEnv>, ctx: Context): void {
     const { id, label, prefix, scope, siteIds, expiresAt } = key
     return c.json({ kind: 'key', id, label, prefix, scope, siteIds, expiresAt, rateLimit: c.get('keyRate') })
   })
+
+  // Read-only MCP over JSON-RPC. Only a key may call it; its tools go through the read routes with the same key.
+  app.use('/mcp', requireAdmin(ctx))
+  app.post('/mcp', mcpRoute(ctx, dispatch))
 
   // The document of what a key can call. Any valid key or the admin reads it; it holds no site data.
   app.use('/openapi.json', requireAdmin(ctx))

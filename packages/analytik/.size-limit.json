@@ -92,7 +92,7 @@
     "path": "dist/server.js",
     "ignore": ["hono"],
     "gzip": true,
-    "limit": "64 kB"
+    "limit": "66 kB"
   },
   {
     "name": "D1 storage",

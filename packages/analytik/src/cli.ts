@@ -2,12 +2,14 @@ import { spawnSync } from 'node:child_process'
 import { createWriteStream, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { createInterface } from 'node:readline'
 import { parseArgs } from 'node:util'
 
 import pkg from '../package.json'
 import { upgradeProject } from './create/upgrade'
 import { CREATE_TARGETS, type CreateIo, type CreateTarget, createProject, realIo } from './create'
 import { installMenubar, type MenubarIo, MENUBAR_APP, MENUBAR_REPO } from './create/menubar'
+import { runMcpStdio } from './mcp-stdio'
 import { openStorage, seedDemo } from './migrate'
 import { eraseVisitor } from './server/stats/erase'
 import { EXPORT_TABLES, exportCsvStream, exportNdjson } from './server/stats/export'
@@ -38,6 +40,7 @@ Commands:
                                            Delete a site's data older than a date (payments keep their amounts)
   export --db <url> --site <id> --out <file> [--format ndjson|csv] [--table visitors|sessions|events|payments]
                                            Write a site's data to a file, streamed in pages
+  mcp --url <api address> [--key <key>]    Serve read-only MCP over standard input and output (key: --key or ANALYTIK_API_KEY)
   menubar [--dir <folder>] [--no-open]     Install the Mac menu bar app (macOS 14 or later) into Applications
   doctor [--db <url>] [--url <deployment>] Check the runtime, database and a deployment
 
@@ -332,6 +335,7 @@ async function main(argv: string[]): Promise<number> {
       out: { type: 'string' },
       format: { type: 'string' },
       table: { type: 'string' },
+      key: { type: 'string' },
     },
   })
   const [command] = positionals
@@ -477,6 +481,14 @@ async function main(argv: string[]): Promise<number> {
       })
       console.log(`Wrote ${out}:`)
       for (const [name, rows] of Object.entries(counts)) console.log(`  ${name}: ${rows}`)
+      return 0
+    }
+    case 'mcp': {
+      const key = values.key ?? process.env.ANALYTIK_API_KEY
+      if (!values.url) throw new UsageError('Missing --url')
+      if (!key) throw new UsageError('Missing --key (or set ANALYTIK_API_KEY)')
+      const lines = createInterface({ input: process.stdin, crlfDelay: Infinity })
+      await runMcpStdio({ url: values.url, key, input: lines, write: (line) => process.stdout.write(`${line}\n`) })
       return 0
     }
     case 'menubar': {

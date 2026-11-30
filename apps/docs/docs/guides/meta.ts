@@ -11,6 +11,7 @@ export default defineMeta({
     'email-notifications',
     'webhooks-and-api',
     'api-keys',
+    'mcp',
     'dashboard-embedding',
     'funnels-and-goals',
     'importing-data',

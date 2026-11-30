@@ -6,6 +6,10 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- Read-only MCP for AI assistants: `POST /v1/mcp` with an API key, or `npx analytik mcp`; tools for sites, summary, breakdowns, goals and time series.
+
 ## [1.34.0]
 
 ### Added

@@ -1,0 +1,55 @@
+---
+title: Ask an AI assistant about your stats
+description: Connect an MCP client such as Claude, Cursor or VS Code to your analytics with a read-only API key, so it can answer questions about your traffic.
+---
+
+Analytik speaks the [Model Context Protocol](https://modelcontextprotocol.io), so an AI assistant can look up your numbers instead of you pasting screenshots. The tools only read: there is no tool that changes a site, a key or any data.
+
+## Make a key
+
+Open **Settings → API keys** and make a key with the **read** scope. Limit it to the sites the assistant may see, and to the addresses it connects from if you know them. See [API keys](/guides/api-keys). Everything the key may not do stays refused: a tool call for another site answers with an error and no data.
+
+## Connect a client
+
+Most clients can call a URL with a header:
+
+```json
+{
+  "mcpServers": {
+    "analytik": {
+      "url": "https://analytics.example.com/api/v1/mcp",
+      "headers": { "Authorization": "Bearer anl_YOUR_KEY" }
+    }
+  }
+}
+```
+
+A client that only starts programs can use the command line instead; it passes each message to the same address and needs Node 22 or newer:
+
+```json
+{
+  "mcpServers": {
+    "analytik": {
+      "command": "npx",
+      "args": ["-y", "analytik", "mcp", "--url", "https://analytics.example.com/api"],
+      "env": { "ANALYTIK_API_KEY": "anl_YOUR_KEY" }
+    }
+  }
+}
+```
+
+## Tools
+
+| Tool             | What it returns                                                                                        |
+| ---------------- | ------------------------------------------------------------------------------------------------------ |
+| `list_sites`     | The sites the key can read: id, name, domain, time zone, currency.                                     |
+| `get_summary`    | Visitors, sessions, page views, bounce rate, visit time, revenue and orders, with the previous period. |
+| `get_breakdown`  | The top values of a dimension (`page`, `source`, `country`, `language`, and the others), with a total. |
+| `get_goals`      | The goals reached, with visitors and counts.                                                           |
+| `get_timeseries` | The same totals per hour, day, week or month.                                                          |
+
+Every statistic takes `site`, and optionally `from`, `to` (dates, default the last 30 days), `timezone` and `filters`, such as `{ "country": "DE" }`. A breakdown returns at most 100 rows and says when it was cut: `{ rows, total, truncated }`.
+
+## Limits and privacy
+
+Each tool call is a request to the stats routes with your key, so it counts toward the key's [rate limit](/guides/api-keys) like any other, and the key's site list and address allow list apply. Whatever the assistant reads is sent to the service behind it: give a key only to a client you trust with your numbers, and keep it to the sites it needs.

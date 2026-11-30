@@ -83,11 +83,11 @@ export function createAnalytik(options: CreateAnalytikOptions): Analytik {
   publicRoutes(app, ctx)
   cronRoute(app, ctx)
   const admin = new Hono<AdminEnv>()
-  adminRoutes(admin, ctx)
+  adminRoutes(admin, ctx, (request) => app.fetch(request))
   app.route('/', admin)
   // The same routes under `/v1`, the stable address for API keys; the dashboard keeps using the plain ones.
   const versioned = new Hono<AdminEnv>()
-  adminRoutes(versioned, ctx)
+  adminRoutes(versioned, ctx, (request) => app.fetch(request))
   app.route('/v1', versioned)
 
   return {

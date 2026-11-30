@@ -66,6 +66,12 @@ export const DESCRIPTIONS: Readonly<Record<string, Described>> = {
     response: 'The caller.',
   },
   'GET /openapi.json': { summary: 'This document.', response: 'An OpenAPI 3.1 document.' },
+  'POST /mcp': {
+    summary:
+      'Model Context Protocol (JSON-RPC 2.0) with read-only tools: list_sites, get_summary, get_breakdown, get_goals, get_timeseries.',
+    body: 'One JSON-RPC message: initialize, tools/list, tools/call or ping.',
+    response: 'The JSON-RPC answer, or 202 for a notification.',
+  },
   'GET /summary': {
     summary: 'Headline numbers of every site the key can see.',
     query: [

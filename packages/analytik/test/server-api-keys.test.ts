@@ -452,7 +452,7 @@ describe('scopes and sites', () => {
   it('classifies every admin route for keys, and lists no route that does not exist', () => {
     const ctx = createContext({ storage: server.storage, admin: { verify: () => true } })
     const app = new Hono<AdminEnv>()
-    adminRoutes(app, ctx)
+    adminRoutes(app, ctx, () => new Response())
     const registered = app.routes.filter((r) => r.method !== 'ALL').map((r) => `${r.method} ${r.path}`)
     const classified = KEY_ROUTES.map((r) => `${r.method} ${r.path}`)
     expect(registered.filter((r) => !classified.includes(r))).toEqual([])

@@ -84,7 +84,7 @@ describe('the OpenAPI document', () => {
   it('does not drift: every documented operation is registered and every usable route is documented', () => {
     const ctx = createContext({ storage: server.storage, admin: { verify: () => true } })
     const app = new Hono<AdminEnv>()
-    adminRoutes(app, ctx)
+    adminRoutes(app, ctx, () => new Response())
     const registered = new Set(
       app.routes.filter((r) => r.method !== 'ALL').map((r) => `${r.method} ${toOpenApi(r.path)}`),
     )

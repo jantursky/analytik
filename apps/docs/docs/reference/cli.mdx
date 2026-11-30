@@ -1,6 +1,6 @@
 ---
 title: CLI
-description: 'The Analytik command line: create, upgrade, init, migrate, seed, import, menubar and doctor.'
+description: 'The Analytik command line: create, upgrade, init, migrate, seed, import, mcp, menubar and doctor.'
 ---
 
 The package installs a binary named `analytik`. Run it with `npx analytik`, `bunx analytik`, or from your scripts.
@@ -126,6 +126,16 @@ npx analytik export --db "$DATABASE_URL" --site SITE_ID --out events.csv --forma
 ```
 
 The default `--format ndjson` writes the whole site: a header line with the format version and the site, then one line per row with a `table` field. `--format csv` writes one table (`visitors`, `sessions`, `events` or `payments`; default `events`). The command prints the row count per table. The file is the same as the export route returns; see [Portable export](/deploy/backups-retention-and-upgrades#portable-export).
+
+### mcp
+
+Serves the [read-only MCP tools](/guides/mcp) over standard input and output, for assistants that start a program. It forwards each message to `POST /v1/mcp` of a deployment with an API key.
+
+```bash
+ANALYTIK_API_KEY=anl_... npx analytik mcp --url https://analytics.example.com/api
+```
+
+`--url` is the API address of the deployment. The key comes from `--key` or, better, the `ANALYTIK_API_KEY` environment variable, since command line arguments are visible to other users of the machine.
 
 ### menubar
 

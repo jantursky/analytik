@@ -39,6 +39,8 @@ const closed = (method: string, path: string): KeyRoute => ({ method, path, acce
  */
 export const KEY_ROUTES: readonly KeyRoute[] = [
   read('/whoami'),
+  // Model Context Protocol: the tools it offers only read, through the routes above, so a read key may use it.
+  { method: 'POST', path: '/mcp', access: 'read' },
   read('/openapi.json'),
   read('/summary'),
   read('/sites'),
