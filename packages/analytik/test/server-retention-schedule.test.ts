@@ -167,7 +167,7 @@ describe.each(storageKinds())('scheduled retention on %s', (kind) => {
       const run = server.storage.run.bind(server.storage)
       const seen: string[] = []
       server.storage.run = (sql, params) => {
-        if (/^\s*(DELETE FROM (events|sessions|visitors|vitals|bot_requests|payment_claims)|UPDATE payments)/.test(sql))
+        if (/^\s*(DELETE FROM (events|sessions|visitors|vitals|bot_counts|payment_claims)|UPDATE payments)/.test(sql))
           seen.push(sql)
         return run(sql, params)
       }

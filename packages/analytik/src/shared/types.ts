@@ -541,12 +541,15 @@ export interface VersionInfo {
   latest: string | null
 }
 
-/** Crawler traffic reported by a site's backend; see `bot_requests`. */
+/** Crawler traffic reported by a site's backend, one row per 15-minute slot; see `bot_counts`. */
 export interface BotRequest {
+  /** Start of the 15-minute slot, in milliseconds. */
   ts: number
   crawler: string
   category: BotCategory
   path: string
+  /** Requests from this crawler for this page in the slot. */
+  requests: number
 }
 
 export interface BotStats {

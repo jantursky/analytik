@@ -9,7 +9,7 @@ export async function purgeBefore(ctx: Context, siteId: string, before: number):
   const { storage } = ctx
   const events = await storage.run('DELETE FROM events WHERE site_id = ? AND ts < ?', [siteId, before])
   const sessions = await storage.run('DELETE FROM sessions WHERE site_id = ? AND started_at < ?', [siteId, before])
-  await storage.run('DELETE FROM bot_requests WHERE site_id = ? AND ts < ?', [siteId, before])
+  await storage.run('DELETE FROM bot_counts WHERE site_id = ? AND slot < ?', [siteId, before])
   await storage.run('DELETE FROM vitals WHERE site_id = ? AND ts < ?', [siteId, before])
   await storage.run('DELETE FROM payment_claims WHERE site_id = ? AND ts < ?', [siteId, before])
   await storage.run(
@@ -37,7 +37,7 @@ export interface ChunkedPurge extends PurgeResult {
 const DELETES = [
   { table: 'events', column: 'ts' },
   { table: 'sessions', column: 'started_at' },
-  { table: 'bot_requests', column: 'ts' },
+  { table: 'bot_counts', column: 'slot' },
   { table: 'vitals', column: 'ts' },
   { table: 'payment_claims', column: 'ts' },
 ] as const

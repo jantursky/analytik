@@ -14,6 +14,7 @@ import { eventNameIndex } from './0012_event_name_index'
 import { outboundWebhooks } from './0013_outbound_webhooks'
 import { apiKeys } from './0014_api_keys'
 import { apiKeyAllowlist } from './0015_api_key_allowlist'
+import { botCounts } from './0016_bot_counts'
 
 /** SQLite and Cloudflare D1, applied in order and recorded in `schema_migrations`. */
 export const migrations: readonly Migration[] = [
@@ -32,4 +33,5 @@ export const migrations: readonly Migration[] = [
   { version: '0013_outbound_webhooks', sql: outboundWebhooks({ big: 'INTEGER' }) },
   { version: '0014_api_keys', sql: apiKeys({ big: 'INTEGER' }) },
   { version: '0015_api_key_allowlist', sql: apiKeyAllowlist() },
+  { version: '0016_bot_counts', sql: botCounts({ big: 'INTEGER' }) },
 ]

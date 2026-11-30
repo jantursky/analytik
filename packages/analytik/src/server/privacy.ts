@@ -1,4 +1,5 @@
 import { hmacSha256, toHex } from '../shared/crypto'
+import { parseIp } from '../shared/cidr'
 import { randomId } from '../shared/ids'
 import { monthKey } from '../shared/time'
 import type { PrivacyMode } from '../shared/types'
@@ -39,7 +40,20 @@ export async function monthSalt(ctx: Context, at: number): Promise<string> {
   return value
 }
 
-/** Strict-mode visitor id: HMAC of site, IP and user agent under the month salt. Nothing is stored on the device. */
+/**
+ * The part of a client address that identifies a visitor. IPv6 privacy addresses rotate inside one /64, so an IPv6
+ * address counts by its /64 prefix; IPv4 (also `::ffff:` mapped) and anything unparseable are returned unchanged.
+ */
+export function visitorAddress(ip: string): string {
+  const parsed = parseIp(ip)
+  if (parsed?.family !== 6) return ip
+  return `${(parsed.value >> 64n)
+    .toString(16)
+    .padStart(16, '0')
+    .replace(/(.{4})(?!$)/g, '$1:')}/64`
+}
+
+/** Strict-mode visitor id: HMAC of site, network address and user agent under the month salt. Nothing is stored on the device. */
 export async function strictVisitorId(
   ctx: Context,
   siteId: string,
@@ -48,7 +62,7 @@ export async function strictVisitorId(
   at: number,
 ): Promise<string> {
   const salt = await monthSalt(ctx, at)
-  return toHex(await hmacSha256(salt, `${siteId}\n${ip}\n${userAgent}`)).slice(0, 32)
+  return toHex(await hmacSha256(salt, `${siteId}\n${visitorAddress(ip)}\n${userAgent}`)).slice(0, 32)
 }
 
 /** A one-way key for rate limits, so IPs never reach the database. */

@@ -149,7 +149,7 @@ export function Bots() {
                 <li key={`${row.ts}-${index}`} className="analytik-bar">
                   <span className="analytik-bar-label">
                     <span className="analytik-muted">{formatDateTime(row.ts, site.timezone)}</span> {row.crawler}{' '}
-                    <span className="analytik-mono">{row.path}</span>
+                    <span className="analytik-mono">{row.path}</span> ×{row.requests}
                   </span>
                 </li>
               ))}

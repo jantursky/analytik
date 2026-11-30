@@ -1,6 +1,7 @@
 import { classifyCrawler } from '../../shared/ua'
 import { BOT_CATEGORIES, type BotCategory } from '../../shared/ua'
 import { DAY } from '../../shared/time'
+import { UPSERT_COUNT, slotOf } from '../../shared/bot-counts'
 import type { BotFilters, BotRequest, BotStats } from '../../shared/types'
 import { clip } from '../../shared/url'
 import { placeholders } from '../../storage/sql/statements'
@@ -53,11 +54,8 @@ export async function recordBots(
     const path = botPath(item.path)
     if (!crawler || !path) continue
     const sent = typeof item.ts === 'number' && Number.isFinite(item.ts) ? item.ts : now
-    const ts = Math.max(oldest, Math.min(now, Math.trunc(sent)))
-    statements.push({
-      sql: 'INSERT INTO bot_requests (site_id, ts, crawler, category, path) VALUES (?, ?, ?, ?, ?)',
-      params: [site.id, ts, crawler.name, crawler.category, path],
-    })
+    const slot = slotOf(Math.max(oldest, Math.min(now, Math.trunc(sent))))
+    statements.push({ sql: UPSERT_COUNT, params: [site.id, slot, crawler.name, crawler.category, path, 1] })
   }
   for (let start = 0; start < statements.length; start += BATCH_STATEMENTS) {
     await ctx.storage.batch(statements.slice(start, start + BATCH_STATEMENTS))
@@ -107,7 +105,7 @@ export async function botStats(
 ): Promise<BotStats> {
   const filter = filterPart(filters)
   const base = {
-    sql: `site_id = ? AND ts >= ? AND ts < ?${filter.sql}`,
+    sql: `site_id = ? AND slot >= ? AND slot < ?${filter.sql}`,
     params: [site.id, query.from, query.to, ...filter.params],
   }
   const buckets = bucketTable(query)
@@ -115,30 +113,30 @@ export async function botStats(
   const [series, categories, crawlers, pages, recent, any] = await Promise.all([
     ctx.storage.query<{ bucket: number; requests: number }>(
       `WITH ${buckets.sql}
-       SELECT b.bucket, COUNT(r.ts) AS requests
-       FROM b LEFT JOIN bot_requests r ON r.site_id = ? AND r.ts >= b.low AND r.ts < b.high${seriesFilter.sql}
+       SELECT b.bucket, COALESCE(SUM(r.requests), 0) AS requests
+       FROM b LEFT JOIN bot_counts r ON r.site_id = ? AND r.slot >= b.low AND r.slot < b.high${seriesFilter.sql}
        GROUP BY b.bucket`,
       [site.id, ...seriesFilter.params],
     ),
     ctx.storage.query<{ key: BotCategory; requests: number }>(
-      `SELECT category AS key, COUNT(*) AS requests FROM bot_requests WHERE ${base.sql} GROUP BY category ORDER BY requests DESC`,
+      `SELECT category AS key, SUM(requests) AS requests FROM bot_counts WHERE ${base.sql} GROUP BY category ORDER BY requests DESC`,
       base.params,
     ),
     ctx.storage.query<{ key: string; category: BotCategory; requests: number }>(
-      `SELECT crawler AS key, MIN(category) AS category, COUNT(*) AS requests FROM bot_requests WHERE ${base.sql}
+      `SELECT crawler AS key, MIN(category) AS category, SUM(requests) AS requests FROM bot_counts WHERE ${base.sql}
        GROUP BY crawler ORDER BY requests DESC, key LIMIT ${TOP}`,
       base.params,
     ),
     ctx.storage.query<{ key: string; requests: number }>(
-      `SELECT path AS key, COUNT(*) AS requests FROM bot_requests WHERE ${base.sql}
+      `SELECT path AS key, SUM(requests) AS requests FROM bot_counts WHERE ${base.sql}
        GROUP BY path ORDER BY requests DESC, key LIMIT ${TOP}`,
       base.params,
     ),
     ctx.storage.query<BotRequest>(
-      `SELECT ts, crawler, category, path FROM bot_requests WHERE ${base.sql} ORDER BY ts DESC, path, crawler LIMIT ${RECENT}`,
+      `SELECT slot AS ts, crawler, category, path, requests FROM bot_counts WHERE ${base.sql} ORDER BY slot DESC, path, crawler LIMIT ${RECENT}`,
       base.params,
     ),
-    ctx.storage.query('SELECT 1 AS found FROM bot_requests WHERE site_id = ? LIMIT 1', [site.id]),
+    ctx.storage.query('SELECT 1 AS found FROM bot_counts WHERE site_id = ? LIMIT 1', [site.id]),
   ])
   const by = new Map(series.map((row) => [row.bucket, row.requests]))
   return {

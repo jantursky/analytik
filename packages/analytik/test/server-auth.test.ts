@@ -106,6 +106,33 @@ describe('admin login', () => {
   })
 })
 
+describe('admin password check', () => {
+  // Each guess comes from its own address, so the login limit never hides the response under test.
+  const guess = (password: unknown, n: number) => login(password, { 'cf-connecting-ip': `198.51.100.${100 + n}` })
+
+  it('answers a guess of another length exactly like a same-length wrong guess', async () => {
+    server = await testServer()
+    const sameLength = await guess('x'.repeat(PASSWORD.length), 1)
+    const shorter = await guess('x', 2)
+    const longer = await guess('x'.repeat(PASSWORD.length + 40), 3)
+    const bodies = await Promise.all([sameLength, shorter, longer].map((r) => r.text()))
+    for (const response of [sameLength, shorter, longer]) expect(response.status).toBe(401)
+    expect(bodies[1]).toBe(bodies[0])
+    expect(bodies[2]).toBe(bodies[0])
+    expect(bodies[0]).toContain('wrong password')
+  })
+
+  it('still accepts the configured password', async () => {
+    server = await testServer()
+    expect((await guess(PASSWORD, 4)).status).toBe(200)
+  })
+
+  it('rejects a prefix of the configured password', async () => {
+    server = await testServer()
+    expect((await guess(PASSWORD.slice(0, -1), 5)).status).toBe(401)
+  })
+})
+
 describe('admin options', () => {
   it('answers 401 everywhere when no admin is configured', async () => {
     server = await testServer('memory', { admin: undefined })

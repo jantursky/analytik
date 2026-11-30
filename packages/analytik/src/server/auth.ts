@@ -1,7 +1,7 @@
 import type { Context as HonoContext, MiddlewareHandler } from 'hono'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 
-import { hmacSha256, timingSafeEqual, toBase64Url } from '../shared/crypto'
+import { hmacSha256, sha256Hex, timingSafeEqual, toBase64Url } from '../shared/crypto'
 import { DAY, MINUTE } from '../shared/time'
 import { AnalytikError, type Context } from './context'
 import { authorizeKey, bearerOf } from './key-access'
@@ -17,6 +17,14 @@ const LOGIN_ATTEMPTS = 10
 
 const isPasswordAuth = (admin: Context['admin']): admin is AdminPasswordAuth =>
   !!admin && 'password' in admin && 'secret' in admin
+
+/**
+ * Compares a submitted admin password with the configured one. Both are reduced to SHA-256 digests first, so the
+ * comparison always runs over the same length and the configured password's length does not show in the timing.
+ */
+async function passwordMatches(given: string, expected: string): Promise<boolean> {
+  return timingSafeEqual(await sha256Hex(given), await sha256Hex(expected))
+}
 
 async function sign(secret: string, value: string): Promise<string> {
   return `${value}.${toBase64Url(await hmacSha256(secret, value))}`
@@ -93,7 +101,7 @@ export async function login(ctx: Context, c: HonoContext, password: unknown): Pr
   if ((await hit(ctx, key, LOGIN_WINDOW)) > LOGIN_ATTEMPTS) {
     throw new AnalytikError('too many failed logins, try again in 15 minutes', 429)
   }
-  if (typeof password !== 'string' || !timingSafeEqual(password, admin.password)) {
+  if (typeof password !== 'string' || !(await passwordMatches(password, admin.password))) {
     throw new AnalytikError('wrong password', 401)
   }
   await reset(ctx, key)
@@ -131,7 +139,7 @@ export async function confirmPassword(ctx: Context, c: HonoContext, password: un
   if ((await hit(ctx, key, LOGIN_WINDOW)) > LOGIN_ATTEMPTS) {
     throw new AnalytikError('too many wrong passwords, try again in 15 minutes', 429)
   }
-  if (typeof password !== 'string' || !timingSafeEqual(password, admin.password)) {
+  if (typeof password !== 'string' || !(await passwordMatches(password, admin.password))) {
     // Not 401: the session is fine, and the dashboard signs out on a 401.
     throw new AnalytikError('wrong password', 403)
   }

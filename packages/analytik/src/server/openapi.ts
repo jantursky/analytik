@@ -112,7 +112,7 @@ export const DESCRIPTIONS: Readonly<Record<string, Described>> = {
     response: 'Rows with counts.',
   },
   'GET /sites/:id/bots': {
-    summary: 'Crawler and AI bot traffic.',
+    summary: 'Crawler and AI bot traffic, counted per 15-minute slot.',
     query: [
       ...RANGE,
       text('crawler', 'Only this crawler. Repeat for several.'),

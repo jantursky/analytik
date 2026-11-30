@@ -6,6 +6,15 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Changed
+
+- Bots: crawler requests are stored as counts per 15-minute slot instead of one row per request. Run `analytik upgrade` to migrate `bot_requests` into `bot_counts`; back up the database first.
+
+### Fixed
+
+- The admin password check no longer reveals the password's length through response timing.
+- Strict mode: IPv6 addresses count by their /64 prefix, so rotating privacy addresses no longer split one visitor.
+
 ## [1.32.0]
 
 ### Added

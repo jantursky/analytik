@@ -1,3 +1,4 @@
+import { UPSERT_COUNT, slotOf } from '../shared/bot-counts'
 import { classify } from '../shared/channels'
 import { sha256Hex } from '../shared/crypto'
 import { DAY, MINUTE, startOfBucket } from '../shared/time'
@@ -383,21 +384,23 @@ export async function seedDemo(storage: Storage, options: SeedOptions = {}): Pro
 
   // Crawler requests, so the Bots view has something to show, and vitals of sampled page loads. Re-seeding replaces
   // both: the tables have no natural id.
-  for (const table of ['bot_requests', 'vitals']) {
+  for (const table of ['bot_counts', 'vitals']) {
     statements.push({ sql: `DELETE FROM ${table} WHERE site_id = ?`, params: [siteId] })
   }
   const at = (day: number): number => Math.min(now, first + day * DAY + between(0, DAY - 1))
+  // Requests are stored as counts per 15-minute slot, as the server records them.
   for (let day = 0; day < days; day++) {
     for (let request = between(4, 12); request > 0; request--) {
       const [crawler, category] = pick(DEMO_CRAWLERS)
+      const ts = at(day)
       statements.push(
         {
-          sql: 'INSERT INTO bot_requests (site_id, ts, crawler, category, path) VALUES (?, ?, ?, ?, ?)',
-          params: [siteId, at(day), crawler, category, pick(NEXT)],
+          sql: UPSERT_COUNT,
+          params: [siteId, slotOf(ts), crawler, category, pick(NEXT), 1],
         },
         {
           sql: 'INSERT INTO vitals (site_id, ts, path, lcp, inp, cls) VALUES (?, ?, ?, ?, ?, ?)',
-          params: [siteId, at(day), pick(NEXT), between(1100, 4200), between(60, 420), between(0, 25) / 100],
+          params: [siteId, ts, pick(NEXT), between(1100, 4200), between(60, 420), between(0, 25) / 100],
         },
       )
     }

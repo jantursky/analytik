@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { DAY, HOUR } from '../src/shared/time'
+import { DAY, HOUR, MINUTE } from '../src/shared/time'
 import { classifyCrawler } from '../src/shared/ua'
 import type { BotStats, Overview, Site } from '../src/shared/types'
 import { CHROME, START, type TestServer, testServer } from './helpers/server'
@@ -64,13 +64,33 @@ describe('POST /v1/bots', () => {
       ],
     })
     expect(await response.json()).toEqual({ ok: true, recorded: 2, skipped: 2 })
-    const rows = await server.rows('SELECT crawler, category, path FROM bot_requests ORDER BY crawler')
+    const rows = await server.rows('SELECT crawler, category, path FROM bot_counts ORDER BY crawler')
     expect(rows).toEqual([
       { crawler: 'ChatGPT-User', category: 'answers', path: '/pricing' },
       { crawler: 'GPTBot', category: 'training', path: '/blog/a' },
     ])
-    const columns = Object.keys((await server.rows('SELECT * FROM bot_requests'))[0] ?? {})
-    expect(columns).toEqual(['site_id', 'ts', 'crawler', 'category', 'path'])
+    const columns = Object.keys((await server.rows('SELECT * FROM bot_counts'))[0] ?? {})
+    expect(columns).toEqual(['site_id', 'slot', 'crawler', 'category', 'path', 'requests'])
+  })
+
+  it('counts repeated requests in one slot, one row per crawler and page', async () => {
+    // START is 12:00 UTC. 11:59, 11:58 and 11:46 fall in the 11:45 slot; 11:44 falls in 11:30.
+    await report({
+      requests: [
+        { userAgent: GPT, path: '/same', ts: START - 1 * MINUTE },
+        { userAgent: GPT, path: '/same', ts: START - 2 * MINUTE },
+        { userAgent: GPT, path: '/same', ts: START - 14 * MINUTE },
+        { userAgent: GPT, path: '/same', ts: START - 16 * MINUTE },
+      ],
+    })
+    const rows = await server.rows<{ slot: number; requests: number }>(
+      'SELECT slot, requests FROM bot_counts WHERE path = ? ORDER BY slot',
+      ['/same'],
+    )
+    expect(rows).toEqual([
+      { slot: START - 30 * MINUTE, requests: 1 },
+      { slot: START - 15 * MINUTE, requests: 3 },
+    ])
   })
 
   it('clamps timestamps to now and to the retention window', async () => {
@@ -82,7 +102,9 @@ describe('POST /v1/bots', () => {
         { userAgent: GPT, path: '/ok', ts: START - HOUR },
       ],
     })
-    const rows = await server.rows<{ path: string; ts: number }>('SELECT path, ts FROM bot_requests ORDER BY path')
+    const rows = await server.rows<{ path: string; ts: number }>(
+      'SELECT path, slot AS ts FROM bot_counts ORDER BY path',
+    )
     expect(rows).toEqual([
       { path: '/future', ts: START },
       { path: '/ok', ts: START - HOUR },
@@ -97,7 +119,7 @@ describe('POST /v1/bots', () => {
     expect((await report({})).status).toBe(400)
     const many = Array.from({ length: 501 }, () => ({ userAgent: GPT, path: '/' }))
     expect((await report({ requests: many })).status).toBe(400)
-    expect(await server.rows('SELECT * FROM bot_requests')).toEqual([])
+    expect(await server.rows('SELECT * FROM bot_counts')).toEqual([])
   })
 
   it('splits large batches into several statements', async () => {
@@ -175,6 +197,25 @@ describe('bot stats', () => {
       method: 'DELETE',
       json: { confirm: site.domain, password: 'correct horse battery staple' },
     })
-    expect(await server.rows('SELECT * FROM bot_requests')).toEqual([])
+    expect(await server.rows('SELECT * FROM bot_counts')).toEqual([])
+  })
+})
+
+describe('bot counts by local day', () => {
+  it('counts each request on exactly one local day in a UTC+05:45 time zone', async () => {
+    // Asia/Kathmandu is UTC+05:45: local midnight on 10 March is 18:15 UTC on 9 March.
+    const localMidnight = Date.UTC(2026, 2, 9, 18, 15)
+    await report({
+      requests: [
+        { userAgent: GPT, path: '/late', ts: localMidnight - 1 * MINUTE },
+        { userAgent: GPT, path: '/start', ts: localMidnight },
+        { userAgent: GPT, path: '/later', ts: localMidnight + 14 * MINUTE },
+        { userAgent: GPT, path: '/next', ts: localMidnight + 1 * DAY },
+      ],
+    })
+    const day = (from: number) => server.analytik.stats.bots(site.id, { from, to: from + DAY })
+    expect((await day(localMidnight - DAY)).total).toBe(1)
+    expect((await day(localMidnight)).total).toBe(2)
+    expect((await day(localMidnight + DAY)).total).toBe(1)
   })
 })
