@@ -162,6 +162,15 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
+      # The registry can take a minute to serve a version that was just published.
+      - name: Wait for the version on npm
+        run: |
+          for i in $(seq 1 30); do
+            npm view "analytik@${TAG#v}" version > /dev/null 2>&1 && exit 0
+            sleep 10
+          done
+          echo "analytik@${TAG#v} is not on npm" >&2
+          exit 1
       - name: Pin the template to this version
         working-directory: packages/analytik/templates/docker
         run: npm pkg set "dependencies.analytik=${TAG#v}"
