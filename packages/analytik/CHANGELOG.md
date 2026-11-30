@@ -6,6 +6,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.34.0]
+
 ### Added
 
 - Tracker: `data-hash-routing` for hash routers, properties on page views (`data-props`, `analytik.pageview(props)`), and opt-in scroll-depth and form goals in `analytik-extras.js`.
