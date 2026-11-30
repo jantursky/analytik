@@ -25,7 +25,7 @@ const GATE = { statements: 92, branches: 85, functions: 95, lines: 95 }
 // Per-file floor on statements: no single gated file may fall below it, however well the group as a whole does.
 // Set from the measured per-file numbers (lowest file 80.00), so it passes today and fails on a drop.
 const FILE_FLOOR = 80
-const GATED = 'src/{shared,server,storage,adapters,migrate,tracker,client,react,dashboard}/**/*.{ts,tsx}'
+const GATED = 'src/{shared,server,storage,adapters,migrate,testing,tracker,client,react,dashboard}/**/*.{ts,tsx}'
 
 export default defineConfig({
   plugins: [react()],

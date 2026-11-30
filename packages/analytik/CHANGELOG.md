@@ -6,6 +6,18 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.37.0]
+
+### Added
+
+- `analytik/testing`: an in-memory server with a site, a clock and a tracker-style `postEvent`, for testing code that embeds Analytik.
+- Docs: testing reference and a performance and sizing page. Scale tests with 100,000 events and query-plan checks.
+- `railway.json` in the Docker template.
+
+### Changed
+
+- Matching a payment to a checkout click no longer pattern-matches every event name in SQL.
+
 ## [1.36.1]
 
 ### Added

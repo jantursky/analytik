@@ -10,5 +10,6 @@ export default defineMeta({
     'docker',
     'bun-node-sqlite',
     'backups-retention-and-upgrades',
+    'performance-and-sizing',
   ],
 })

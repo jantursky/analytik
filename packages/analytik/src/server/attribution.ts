@@ -50,11 +50,46 @@ const CHECKOUT_HOSTS = [
 ]
 const CHECKOUT_GOALS = ['checkout', 'buy', 'purchase']
 
-/** SQL condition on events aliased `e`: an outbound click to a checkout host or a goal named like a purchase. */
-const IS_CHECKOUT_CLICK = (() => {
-  const like = (words: string[]) => words.map((word) => `LOWER(e.name) LIKE '%${word}%'`).join(' OR ')
-  return `((e.type = 'outbound' AND (${like(CHECKOUT_HOSTS)})) OR (e.type = 'goal' AND (${like(CHECKOUT_GOALS)})))`
-})()
+/** At most this many names of each kind go into the query: D1 allows 100 bound values per statement. */
+const MAX_NAMES = 40
+
+const containsAny = (name: string, words: string[]): boolean => {
+  const lower = name.toLowerCase()
+  return words.some((word) => lower.includes(word))
+}
+
+/**
+ * The names, in the window, of outbound clicks to a checkout host and of goals named like a purchase. Found from the
+ * names alone (one pass over the name index, not a pattern match on every event), so the query for the visitors can
+ * match them exactly.
+ */
+async function checkoutNames(
+  ctx: Context,
+  siteId: string,
+  from: number,
+  to: number,
+): Promise<{ outbound: string[]; goals: string[] }> {
+  const rows = await ctx.storage.query<{ type: string; name: string }>(
+    `SELECT DISTINCT type, name FROM events WHERE site_id = ? AND type IN ('outbound', 'goal') AND ts BETWEEN ? AND ?
+       AND name IS NOT NULL`,
+    [siteId, from, to],
+  )
+  const pick = (type: string, words: string[]) =>
+    rows
+      .filter((row) => row.type === type && containsAny(row.name, words))
+      .map((row) => row.name)
+      .slice(0, MAX_NAMES)
+  return { outbound: pick('outbound', CHECKOUT_HOSTS), goals: pick('goal', CHECKOUT_GOALS) }
+}
+
+/** SQL condition on events aliased `e` for exactly these names, and its bound values. */
+const clickCondition = (names: { outbound: string[]; goals: string[] }): { sql: string; params: string[] } => {
+  const marks = (list: string[]) => list.map(() => '?').join(', ')
+  const parts: string[] = []
+  if (names.outbound.length > 0) parts.push(`(e.type = 'outbound' AND e.name IN (${marks(names.outbound)}))`)
+  if (names.goals.length > 0) parts.push(`(e.type = 'goal' AND e.name IN (${marks(names.goals)}))`)
+  return { sql: `(${parts.join(' OR ')})`, params: [...names.outbound, ...names.goals] }
+}
 
 interface Evidence {
   site: SiteRecord
@@ -112,14 +147,17 @@ const fromEmail: Rule = (ctx, { site, facts }) =>
 const fromTiming: Rule = async (ctx, { site, facts, renewal }) => {
   if (facts.kind !== 'payment' || renewal || site.privacyMode === 'strict') return null
   const from = facts.ts - CLICK_LOOKBACK
+  const names = await checkoutNames(ctx, site.id, from, facts.ts + 2 * MINUTE)
+  if (names.outbound.length === 0 && names.goals.length === 0) return null
+  const click = clickCondition(names)
   // Visitors with another payment around this one already have their purchase explained.
   const candidates = await ctx.storage.query<{ visitor_id: string; clicked: number }>(
     `SELECT e.visitor_id, MAX(e.ts) AS clicked FROM events e
-     WHERE e.site_id = ? AND e.ts BETWEEN ? AND ? AND ${IS_CHECKOUT_CLICK}
+     WHERE e.site_id = ? AND e.ts BETWEEN ? AND ? AND ${click.sql}
        AND e.visitor_id NOT IN (SELECT p.visitor_id FROM payments p WHERE p.site_id = ? AND p.kind = 'payment'
          AND p.visitor_id IS NOT NULL AND p.id <> ? AND p.ts BETWEEN ? AND ?)
      GROUP BY e.visitor_id ORDER BY clicked DESC LIMIT 50`,
-    [site.id, from, facts.ts + 2 * MINUTE, site.id, facts.id, from, facts.ts + CLICK_LOOKBACK],
+    [site.id, from, facts.ts + 2 * MINUTE, ...click.params, site.id, facts.id, from, facts.ts + CLICK_LOOKBACK],
   )
   if (candidates.length <= 1) return candidates[0]?.visitor_id ?? null
 

@@ -47,6 +47,36 @@ if (optionsStart === -1) {
   }
 }
 
+// Every member of the testing helpers (src/testing/index.ts) must be named in reference/testing.mdx.
+const testingSource = readFileSync(join(root, 'packages/analytik/src/testing/index.ts'), 'utf8')
+const testingPage = readFileSync(join(referenceDir, 'testing.mdx'), 'utf8')
+const members = (name) => {
+  const start = testingSource.indexOf(`export interface ${name} `)
+  if (start === -1) return []
+  const body = testingSource.slice(start).split('\n').slice(1)
+  const found = []
+  for (const line of body) {
+    if (line === '}') break
+    const match = /^ {2}(?:readonly )?(\w+)\??[:(]/.exec(line)
+    if (match) found.push(match[1])
+  }
+  return found
+}
+if (!testingSource.includes('export async function createTestAnalytik'))
+  failures.push('createTestAnalytik is missing from src/testing')
+for (const name of ['TestAnalytik', 'TestAnalytikOptions']) {
+  const list = members(name)
+  if (list.length === 0) failures.push(`${name} not found in packages/analytik/src/testing/index.ts`)
+  for (const member of list) {
+    // A row names the member in backticks, with or without its call parentheses: `postEvent(event?)`, `domain`.
+    if (!testingPage.includes('`' + member)) {
+      failures.push(`testing helper "${member}" has no row in apps/docs/docs/reference/testing.mdx`)
+    }
+  }
+}
+if (!testingPage.includes('createTestAnalytik('))
+  failures.push('reference/testing.mdx does not document createTestAnalytik')
+
 // The security page lists the settings it names in its "Settings on this page" table; each must still occur in the source.
 const securityPage = readFileSync(join(root, 'apps/docs/docs/guides/security-and-privacy.mdx'), 'utf8')
 const settingsTable = securityPage.split('## Settings on this page')[1]?.split('\n## ')[0] ?? ''

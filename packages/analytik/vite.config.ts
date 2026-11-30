@@ -26,6 +26,8 @@ const entries = {
   'adapters/creem': 'src/adapters/creem.ts',
   'adapters/gumroad': 'src/adapters/gumroad.ts',
   migrate: 'src/migrate/index.ts',
+  // For tests of code that embeds analytik; no other entry imports it (see test/testing-isolation.test.ts).
+  testing: 'src/testing/index.ts',
   cli: 'src/cli.ts',
   // Browser side. The tracker script (dist/analytik.js) is a separate IIFE build below.
   client: 'src/client/index.ts',

@@ -1,0 +1,50 @@
+---
+title: Testing helpers
+description: 'analytik/testing: a real server on an in-memory database with one site, a controllable clock and a helper that posts events like the tracker, for testing code that embeds Analytik.'
+---
+
+`analytik/testing` gives your own tests a real Analytik server without a database to set up. It runs the same code and SQL as production on an in-memory SQLite database, so what passes here passes on D1, SQLite files and Postgres.
+
+It needs Node 22.19 or newer, or Bun (the in-memory database uses `node:sqlite` or `bun:sqlite`). It is for tests only: nothing else in the package imports it, so importing `analytik/server` never pulls it in.
+
+```ts
+import { createTestAnalytik } from 'analytik/testing'
+import { afterEach, expect, it } from 'vitest'
+
+let test: Awaited<ReturnType<typeof createTestAnalytik>>
+afterEach(() => test.close())
+
+it('counts a page view', async () => {
+  test = await createTestAnalytik()
+  await test.postEvent({ u: 'https://example.com/pricing' })
+  const summary = await test.summary()
+  expect(summary.pageviews).toMatchObject({ value: 1 })
+})
+```
+
+## createTestAnalytik(options)
+
+Returns a `Promise<TestAnalytik>`. The options are everything `createAnalytik` takes except `storage`, `admin` and `now`, plus:
+
+| Option        | Meaning                                                                                                        |
+| ------------- | -------------------------------------------------------------------------------------------------------------- |
+| `domain`      | The test site's domain. Default `example.com`.                                                                 |
+| `privacyMode` | The site's privacy mode: `strict` (default), `enriched` or `persistent`.                                       |
+| `now`         | Unix ms the clock starts at. Default now. The clock moves only when an event is posted or `advance` is called. |
+
+## The test instance
+
+| Member                        | What it does                                                                                                                                                                        |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `analytik`                    | The server, with everything `createAnalytik` returns (`app`, `ingest`, `recordPayment`, `stats` and the rest).                                                                      |
+| `storage`                     | The in-memory database, for reading rows.                                                                                                                                           |
+| `siteId`, `apiKey`            | The test site's id and its API key (for calls under `/v1`).                                                                                                                         |
+| `request(path, init?)`        | A request to the API as the admin, for example `request('/sites/' + siteId + '/overview?...')`. Paths are relative to the API base.                                                 |
+| `postEvent(event?, headers?)` | Posts a tracker event as a browser would, with the test site's id and a pageview of its home page filled in, and moves the clock on by a millisecond. Resolves with the `Response`. |
+| `summary(range?)`             | The site's overview for the day of the clock, or for `{ from, to }` as ISO dates. Throws when the server refuses.                                                                   |
+| `reset()`                     | Deletes everything recorded for the site, keeping the site and its key.                                                                                                             |
+| `advance(ms)`                 | Moves the clock on.                                                                                                                                                                 |
+| `now`                         | The clock in Unix ms.                                                                                                                                                               |
+| `close()`                     | Closes the database. Call it after each test.                                                                                                                                       |
+
+`postEvent` takes the tracker's own short field names (`t` type, `u` address, `n` name, `r` referrer, `p` properties), see [tracker attributes](/reference/tracker-attributes) and [the event body](/reference/http-api#event-body). It sends a Chrome user agent and a fixed client address by default; override either in `headers`.

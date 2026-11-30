@@ -49,6 +49,10 @@ SQLite allows one writer: run exactly one container.
 
 The Deploy to Render button in the [README](https://github.com/jantursky/analytik#deploy) reads `render.yaml` and creates the service and a Postgres database. It asks for `ADMIN_PASSWORD`.
 
+## Railway
+
+The Docker template includes a `railway.json` that selects the Dockerfile and the `/api/health` check. In a Railway project, deploy `packages/analytik/templates/docker` (or a copy made with `npx analytik@latest create my-stats --target docker`) from GitHub, add a Postgres service, and set `DATABASE_URL` to its reference variable, `ADMIN_PASSWORD`, `SESSION_SECRET` and `TRUST_PROXY=forwarded`. There is no one-click button for it yet: Railway buttons need a template published from a Railway account.
+
 ## Upgrade
 
 With the published image, pull a new tag and recreate the container. With the compose project, raise the `analytik` version in `package.json` (or run `npx analytik upgrade`) and `docker compose up -d --build`. The schema updates itself on start. See [backups and upgrades](/deploy/backups-retention-and-upgrades) before a big jump.

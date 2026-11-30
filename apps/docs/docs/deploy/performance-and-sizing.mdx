@@ -1,0 +1,30 @@
+---
+title: Performance and sizing
+description: Measured query and export times on a site with 100,000 events, how the reports use indexes, and what to expect from SQLite, D1 and Postgres as a site grows.
+---
+
+These numbers come from the library's own scale test: one site with 25,000 sessions and 100,000 events over 30 days, on an in-memory SQLite database. The machine was an Apple M5 Pro, and one run each, so read them as an order of magnitude, not a promise. Your database, network and hardware change them.
+
+| Request, over 30 days                                 | Time   |
+| ----------------------------------------------------- | ------ |
+| Overview (visitors, page views, bounce, duration)     | 23 ms  |
+| Time series, by day                                   | 18 ms  |
+| Breakdown by country                                  | 18 ms  |
+| Breakdown by page (joins events to sessions)          | 210 ms |
+| Full JSON export, 33.7 MB, streamed                   | 0.7 s  |
+| Writing the 125,000 rows in batches of 500 statements | 0.5 s  |
+
+## Why it stays fast
+
+- Every report reads one time range of one site through an index (`sessions_site_time`, `events_site_type_ts`, `payments_site_time`), so a month of a big site is not a scan of the table. The scale test asserts this from `EXPLAIN QUERY PLAN` for the breakdowns by source, country, page and referrer, and fails if a plan turns into a table scan.
+- Matching a payment to a click on checkout reads the event names in a short window first and then matches them exactly, instead of a pattern match over every event.
+- Export and retention read and delete in pages (a `LIMIT` on every read), so a site of any size can be exported or purged without holding it in memory.
+
+## Sizing
+
+- **SQLite file** (Bun, Node, Docker): one writer, so run one process. A single small server handles a busy blog; the limit is more often the disk than the CPU.
+- **Cloudflare D1**: the same SQL. Reports are reads of one site's time range; mind the limit of 100 bound values per statement and the size of the database on your plan.
+- **Postgres**: use a pooled connection on serverless platforms, see [Vercel and Supabase](/deploy/vercel-supabase). The reports use the same indexes.
+- Set `retentionDays` before you collect, so the tables stay the size you meant. See [backups, retention and upgrades](/deploy/backups-retention-and-upgrades).
+
+Run the same check on your data: `bun run test` in the repository includes `test/server-scale.test.ts`, which seeds and checks the 100,000-event site in a few seconds.
