@@ -162,10 +162,10 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      # The registry can take a minute to serve a version that was just published.
+      # The registry can take several minutes to serve a version that was just published (up to 20 minutes here).
       - name: Wait for the version on npm
         run: |
-          for i in $(seq 1 30); do
+          for i in $(seq 1 120); do
             npm view "analytik@${TAG#v}" version > /dev/null 2>&1 && exit 0
             sleep 10
           done
