@@ -6,6 +6,12 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.33.1]
+
+### Changed
+
+- Docs: migration guides for Plausible and Umami, one page per framework plus plain HTML, and the earlier features documented; a reference check fails `bun run check` when an export or server option is missing.
+
 ## [1.33.0]
 
 ### Changed

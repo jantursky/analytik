@@ -1,0 +1,111 @@
+---
+title: Migrating from Umami
+description: Move a site from Umami to Analytik. Which reports map to which, how events and the tracker script translate, importing Umami's history with the built-in importer, the parallel run and the cut-over checklist.
+---
+
+Umami is the easiest move, because Analytik reads Umami's data directly. History comes across with [the Umami importer](/guides/importing-data#umami): visits, pageviews and custom events, with their properties. The steps below cover the export, the switch and the checks.
+
+## Concept map
+
+| Umami                                  | Analytik                                                                                          |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Website                                | Site. Its domain is set when you create it; see [Getting started](/getting-started#create-a-site) |
+| Visitors, visits, pageviews (Overview) | Summary tiles on Overview, with a definition for each tile                                        |
+| Realtime                               | Realtime view, which shows the last five minutes                                                  |
+| URL, entry and exit pages              | `page`, `entry` and `exit` dimensions                                                             |
+| Referrers, UTM fields                  | `referrer`, `source`, `medium`, `campaign`, `term` and `content` dimensions                       |
+| Channels                               | `channel` dimension                                                                               |
+| Browsers, OS, devices                  | `browser`, `os` and `device` dimensions                                                           |
+| Countries, regions, cities             | `country`, `region` and `city` dimensions                                                         |
+| Events (`data-umami-event`)            | Goals, with their properties and a breakdown by each property                                     |
+| Event data (properties)                | Goal properties, filtered and broken down with `prop:<key>`                                       |
+| Compare date ranges                    | Period comparison on each view                                                                    |
+
+Umami's `tag` and `distinctId` have no direct counterpart. Use an event property for a tag, and `analytik.identify()` for a known user.
+
+## Swap the snippet
+
+Umami's script takes the website id and the host. Analytik's script takes the site id and loads from your own origin:
+
+```html
+<!-- before -->
+<script defer src="https://cloud.umami.is/script.js" data-website-id="WEBSITE_ID"></script>
+
+<!-- after -->
+<script defer src="/js/analytik.js" data-site="SITE_ID"></script>
+```
+
+Copy the file as shown in [Getting started](/getting-started#add-the-script). If the page and the server are on different origins, set `data-api` to the server's address; see [the tracker attributes](/reference/tracker-attributes).
+
+Some Umami attributes have a direct equivalent:
+
+| Umami attribute                                                          | Analytik                                                                                                                                   |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `data-do-not-track`                                                      | Do Not Track is respected by the tracker; what is stored depends on the site's [privacy mode](/concepts/privacy-modes)                     |
+| `data-exclude-search`                                                    | Query strings are dropped. Keep one key with `data-keep-query`; see [keeping query keys](/reference/tracker-attributes#keeping-query-keys) |
+| `data-domains`                                                           | The site's domain, set in the dashboard or with `allowLocalhost` for local work                                                            |
+| `data-auto-track="false"`                                                | Not needed. Stop the script by leaving it out of the page                                                                                  |
+| `data-tag`                                                               | No equivalent; add an event property                                                                                                       |
+| `data-exclude-hash`, `data-before-send`, `data-salt`, `data-distinct-id` | No equivalent. Analytik's salt is server-side; see [privacy modes](/concepts/privacy-modes)                                                |
+
+## Events
+
+Umami's event attributes become Analytik's. The name stays the same, and each property keeps its key:
+
+```html
+<!-- Umami -->
+<button data-umami-event="Signup button" data-umami-event-plan="pro">Start free</button>
+
+<!-- Analytik -->
+<button data-analytik-event="signup" data-analytik-plan="pro">Start free</button>
+```
+
+In JavaScript, `umami.track()` becomes `analytik.track()` and takes the same arguments:
+
+```js
+umami.track('signup', { plan: 'pro' }) // before
+analytik.track('signup', { plan: 'pro' }) // after
+```
+
+`umami.identify(id, data)` becomes `analytik.identify({ userId, ...data })`. Analytik stores an identity only on a site in `enriched` or `persistent` mode; see [the tracker guide](/guides/tracker#consent-and-opt-out).
+
+Umami allows event names of up to 50 characters and strings of up to 500 characters in data. Analytik cuts attribute values at 255 characters, so keep long text out of properties.
+
+## Import the history
+
+Export the three tables from Umami's database, and import them with the command shown in [Importing data](/guides/importing-data#umami). Umami Cloud has its own export under **Settings**, **Data**, **Export**, which is gzip-compressed CSV, one website at a time, and emailed as a link. Its columns are not the database's columns, so use the database export when you can, or check the Cloud file against the table in the importing guide before you import it.
+
+The importer applies pending migrations and reads every file before it writes, so a wrong file stores nothing. Run it against a copy of the site first. Each import can be listed and removed under **Imported data** in the dashboard.
+
+## Parallel run
+
+Run both tools for a week before you remove Umami:
+
+1. Add Analytik's snippet next to Umami's, on every page. Both record the same visits.
+2. Compare the pageviews and visitors on the same range each day. Expect small differences: the two tools count visits and bots differently, and Analytik's bot rules are described in [bot traffic](/guides/bot-traffic).
+3. Check every event on a staging page, so each one shows in Analytik's goals list.
+4. Keep Umami until the checks pass.
+
+## Cut-over checklist
+
+- [ ] Umami's data is exported and the importer has run for the history you want.
+- [ ] Analytik's snippet is on every page and Umami's is removed.
+- [ ] Every event has a matching goal in Analytik.
+- [ ] Analytik's snippet is served from your origin. Remove any Umami proxy or rewrite.
+- [ ] Your privacy notice and cookie banner name Analytik and describe what it stores.
+- [ ] Umami's data is still exported and kept, and you know when you can delete the Umami site.
+
+## What is different
+
+- **Data location.** Analytik stores data in your database, so backups and retention are yours; see [backups, retention and upgrades](/deploy/backups-retention-and-upgrades).
+- **Identifiers.** Analytik's default `strict` mode writes no identifier to the device, and the server keeps a monthly-salted hash. `enriched` and `persistent` are opt-in per site; check the modes in [privacy modes](/concepts/privacy-modes) against your consent setup.
+- **Funnels.** Analytik's funnels take page paths and goal names as steps; see [Funnels and goals](/guides/funnels-and-goals).
+- **Revenue.** Payments are credited to sources by the [payments guide](/guides/payments), not by an event property.
+
+## Sources
+
+- Umami export: [docs.umami.is/docs/cloud/export-data](https://docs.umami.is/docs/cloud/export-data)
+- Umami events: [docs.umami.is/docs/track-events](https://docs.umami.is/docs/track-events)
+- Umami tracker functions and attributes: [docs.umami.is/docs/tracker-functions](https://docs.umami.is/docs/tracker-functions), [docs.umami.is/docs/tracker-configuration](https://docs.umami.is/docs/tracker-configuration)
+
+Checked on the dates these guides were last updated. Umami may change its pages; if a path above has moved, the vendor's docs index is the place to look.

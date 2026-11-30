@@ -1,0 +1,27 @@
+---
+title: Express
+description: Mount Analytik in Express 5 with @hono/node-server, without a mount path, so the server sees the full /api URL.
+---
+
+Tested with Express 5 and `@hono/node-server`. Create the shared server file first, as on the [frameworks index](/guides/frameworks#one-shared-file).
+
+Express needs the Node request turned into a web `Request`. `getRequestListener` from `@hono/node-server` does that. Use it without a mount path, because `app.use('/api', ...)` strips the prefix from `req.url` and the server would see `/` instead of `/api/...`. Put it before any body parser.
+
+```ts server.ts
+import { getRequestListener } from '@hono/node-server'
+import express from 'express'
+
+import { analytik } from './analytik'
+
+const listener = getRequestListener(analytik.app.fetch)
+const app = express()
+
+app.use((req, res, next) => (req.url.startsWith('/api') ? listener(req, res) : next()))
+app.use(express.json()) // your own routes
+
+app.listen(3000)
+```
+
+Serve the tracker script from your public folder; see the [tracker script](/guides/frameworks#tracker-script) note on the index.
+
+Check it with `curl http://localhost:3000/api/health`. Requests for paths outside `/api` fall through to your own routes.

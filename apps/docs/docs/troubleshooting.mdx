@@ -43,6 +43,14 @@ Work down the list. Each filtered event still gets a `202`, so scrapers learn no
 5. Does the visit look like a bot? The tracker switches itself off in an automated browser (`navigator.webdriver`) and sends nothing. The server answers `202` and drops any request whose user agent is empty or names a crawler, a headless browser or an HTTP client such as curl, so test with a real browser.
 6. Is the date range or a filter hiding the data? Try **Today** with no filters.
 
+## A view shows an error instead of data
+
+When a view fails to load, it shows the error with a **Retry** button. Retry asks for that view's data again without reloading the page, and the result is announced to screen readers. If the server was briefly down, Retry is usually enough; if it fails again, check the server's logs and the [server diagnostics](/reference/cli#doctor).
+
+## What the summary tiles mean
+
+Each summary tile has a short definition of its metric, opened from the tile's help control by hover, keyboard or touch. Bounce rate, for example, is explained there, so you can check the definition before you compare a number with another tool.
+
 ## A goal's property report is empty
 
 The **Properties** card appears in the Events view once a goal is clicked, and lists only that goal's own properties. It is empty when the goal was sent without any, when the properties were sent as nested objects (only strings, numbers, booleans and `null` are kept), or when the key has other characters than letters, digits, `_`, `.` and `-` or is longer than 64 characters. Sign-in (`identify`) and pageview properties are never read. To count pages that were not found, send a `not_found` goal with the path, see [Break down a goal by its properties](/guides/funnels-and-goals#count-missing-pages).

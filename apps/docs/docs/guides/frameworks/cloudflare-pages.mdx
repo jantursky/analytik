@@ -1,0 +1,33 @@
+---
+title: Cloudflare Pages Functions
+description: Mount Analytik in a Cloudflare Pages catch-all function with D1 storage, passing bindings on so geo headers and request.cf reach the server.
+---
+
+Tested with Cloudflare Pages Functions on Wrangler 4.158, with a local D1 database. Create the shared server file first if you use the `functions` folder for other code; the function below creates its own server, because D1 is bound per request.
+
+A catch-all function under `functions/api`. Use D1 for storage and pass the bindings on as the environment, so the geo headers and `request.cf` reach the server.
+
+```ts functions/api/[[path]].ts
+import { createAnalytik, type Analytik } from 'analytik/server'
+import { d1Storage } from 'analytik/storage/d1'
+
+interface Env {
+  DB: D1Database
+  ADMIN_PASSWORD: string
+  SESSION_SECRET: string
+}
+
+let analytik: Analytik | undefined
+
+export const onRequest: PagesFunction<Env> = (context) => {
+  analytik ??= createAnalytik({
+    storage: d1Storage(context.env.DB),
+    admin: { password: context.env.ADMIN_PASSWORD, secret: context.env.SESSION_SECRET },
+  })
+  return analytik.app.fetch(context.request)
+}
+```
+
+Bind the D1 database as `DB` in the Pages project. Pending migrations apply on the first request. See [Cloudflare Workers and D1](/deploy/cloudflare-workers-d1) for the database.
+
+Serve the tracker script from the Pages static output; see the [tracker script](/guides/frameworks#tracker-script) note on the index.

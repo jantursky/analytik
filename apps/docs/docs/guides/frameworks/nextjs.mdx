@@ -1,0 +1,20 @@
+---
+title: Next.js
+description: Mount Analytik in a Next.js App Router catch-all route, with the base path that matches the default /api.
+---
+
+Tested with Next.js 16.4 (App Router). Create the shared server file first, as on the [frameworks index](/guides/frameworks#one-shared-file).
+
+A catch-all route handler in the App Router. The folder `app/api/[[...path]]` matches the default `basePath`.
+
+```ts app/api/[[...path]]/route.ts
+import { analytik } from '@/analytik'
+
+const handler = (request: Request) => analytik.app.fetch(request)
+
+export { handler as GET, handler as POST, handler as PUT, handler as PATCH, handler as DELETE, handler as OPTIONS }
+```
+
+The server needs the Node.js runtime for Postgres or SQLite, which is the default. The dashboard and the tracker script are separate; see [React](/guides/react) for the Next.js provider, and the [tracker script](/guides/frameworks#tracker-script) note for where `analytik.js` goes.
+
+Check it with `curl http://localhost:3000/api/health`. It should return the health response, not `not found (routes are under /api)`.

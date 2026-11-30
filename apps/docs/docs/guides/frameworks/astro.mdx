@@ -1,0 +1,20 @@
+---
+title: Astro
+description: Mount Analytik in an Astro 7 endpoint with the ALL export, on demand rendering and a server adapter.
+---
+
+Tested with Astro 7.4 and `@astrojs/node`. Create the shared server file first, as on the [frameworks index](/guides/frameworks#one-shared-file).
+
+An endpoint with the `ALL` export. The route must be rendered on demand, so it needs `output: 'server'` or `export const prerender = false`, and a server adapter.
+
+```ts src/pages/api/[...path].ts
+import type { APIRoute } from 'astro'
+
+import { analytik } from '../../analytik'
+
+export const prerender = false
+
+export const ALL: APIRoute = ({ request }) => analytik.app.fetch(request)
+```
+
+Serve the tracker script from `public/`; see the [tracker script](/guides/frameworks#tracker-script) note on the index.

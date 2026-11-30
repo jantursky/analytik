@@ -14,7 +14,10 @@ export default defineMeta({
     'dashboard-embedding',
     'funnels-and-goals',
     'importing-data',
+    'migrate-from-plausible',
+    'migrate-from-umami',
     'mac-menu-bar',
+    'plain-html',
     'frameworks',
   ],
 })

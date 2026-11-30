@@ -1,0 +1,101 @@
+---
+title: Migrating from Plausible
+description: Move a site from Plausible to Analytik. Which reports map to which, how custom events and goals translate, what history you can keep, the parallel run and the cut-over checklist.
+---
+
+Analytik can not import Plausible's history. Plausible exports only aggregated daily totals, and the [importer](/guides/importing-data#supported-sources) needs raw visits and events. Keep Plausible's exports as an archive, and expect Analytik's charts to start on the day of the cut-over. The rest of this guide covers the switch itself.
+
+## Concept map
+
+Plausible's reports are built from the same questions Analytik answers. Names differ, so match them by what they show:
+
+| Plausible report                                                                | Analytik                                                                     |
+| ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Visitors, pageviews, bounce rate, visit duration (Overview)                     | Summary tiles on Overview, with a definition for each tile                   |
+| Sources, UTM campaign, UTM medium, UTM source, UTM term, UTM content, referrers | Sources and campaign breakdowns, with the same `utm_*` fields                |
+| Channels                                                                        | `channel` dimension, derived from the source the same way                    |
+| Pages, entry pages, exit pages                                                  | `page`, `entry` and `exit` dimensions                                        |
+| Countries, regions, cities                                                      | `country`, `region` and `city` dimensions                                    |
+| Browsers, operating systems, devices                                            | `browser`, `os` and `device` dimensions                                      |
+| Outbound links                                                                  | `outbound` events, recorded by the tracker by default                        |
+| Custom events and their properties                                              | Goals, with their properties and a breakdown by each property                |
+| Goal conversion rate                                                            | Goal targets and funnels; see [Funnels and goals](/guides/funnels-and-goals) |
+| Realtime visitors                                                               | Realtime view, which shows the last five minutes                             |
+
+Analytik does not have Plausible's `Imported` data source, Plausible's segment syntax or its Stats API. The Analytik API is described in the [HTTP API reference](/reference/http-api).
+
+## Swap the snippet
+
+Plausible's snippet loads a script from `plausible.io` and sends data to it. Analytik's snippet loads the file you host, and sends data to your own server:
+
+```html
+<!-- before -->
+<script defer data-domain="example.com" src="https://plausible.io/js/script.js"></script>
+
+<!-- after -->
+<script defer src="/js/analytik.js" data-site="SITE_ID"></script>
+```
+
+The file is `dist/analytik.js` in the package. Copy it into your static folder as shown in [Getting started](/getting-started#add-the-script). The tracker sends to the same origin under `/api`, so the server has to be on that origin, or set `data-api` to its full address; see [the tracker attributes](/reference/tracker-attributes).
+
+Where Plausible used `data-domain`, Analytik uses the site id in `data-site`. The site's domain is set when you create the site, and the server rejects events from other hosts unless `allowLocalhost` is set for local work.
+
+## Custom events and goals
+
+Plausible needs a goal for each custom event, and so does Analytik. Each one maps to a goal name.
+
+**Declarative clicks.** Plausible's class form `plausible-event-name=Signup` becomes `data-analytik-event` on the same element. Properties are `data-analytik-<key>`:
+
+```html
+<!-- Plausible: <button class="plausible-event-name=Signup+Click plausible-event-plan=pro">
+     Analytik: -->
+<button data-analytik-event="signup" data-analytik-plan="pro">Start free</button>
+```
+
+Analytik goal names are written as you pass them, so pick the names once and keep them. Plausible shows a space for a `+`; Analytik keeps the name as written, `signup` in the example above.
+
+**JavaScript calls.** `plausible('Signup', { props: { plan: 'pro' } })` becomes:
+
+```js
+analytik.track('signup', { plan: 'pro' })
+```
+
+The call is queued until the script loads, so it is safe to put it in an early handler. Plausible's `callback` and `revenue` options have no direct counterpart here. For revenue, record payments with the [payments guide](/guides/payments), which credits them to the source.
+
+**Goals must exist.** Plausible shows nothing for an event without a goal. Analytik records every event it receives, and a goal in the dashboard is what gives it a conversion rate and a target. Create one for each event you want to report on, under the goals list, after the first event arrives.
+
+**Pageview goals.** Analytik has no separate pageview goal. A page path is a funnel step of type `page`, so a Plausible pageview goal such as `/thank-you` becomes a funnel step with that path. See [Define a funnel](/guides/funnels-and-goals#define-a-funnel).
+
+## Parallel run
+
+Run both tools for a week before you stop Plausible:
+
+1. Add Analytik's snippet next to Plausible's, on every page. Both record the same visits; neither affects the other.
+2. Each day, compare the pageviews and visitors on the same range in both dashboards. Expect Analytik to count a little differently: it does not record visitors that its bot rules drop, and it uses the privacy mode set on the site.
+3. Check every goal from the mapping above on a staging page, so each one shows up in Analytik's goals list.
+4. Keep the Plausible snippet until the checks pass.
+
+## Cut-over checklist
+
+- [ ] Plausible's export is saved: Site settings, **Imports & exports**, **Export data**, **Prepare download**. The download is a ZIP of CSV files and it is emailed when ready. It leaves out data imported into Plausible.
+- [ ] Analytik's snippet is on every page and the Plausible snippet is removed.
+- [ ] Every custom event has a matching goal in Analytik.
+- [ ] Your reports and bookmarks point to Analytik's pages.
+- [ ] Your server or CDN no longer sends traffic to `plausible.io`. Remove any proxy you set up for Plausible.
+- [ ] Your privacy notice and cookie banner name Analytik and describe what it stores; see [privacy modes](/concepts/privacy-modes).
+- [ ] You still have the Plausible export, and you know when you can delete the Plausible site.
+
+## What is different
+
+- **History.** Plausible's data stays in Plausible. Analytik starts empty on the day of the cut-over.
+- **Data location.** Analytik stores data in your own database, so backups and retention are yours to run; see [backups, retention and upgrades](/deploy/backups-retention-and-upgrades).
+- **Cookies and identifiers.** Analytik's default mode, `strict`, writes no identifier to the visitor's device. The server keeps a monthly-salted hash, not the IP address. Choose the mode per site; see [privacy modes](/concepts/privacy-modes).
+- **Script.** Analytik's script is served from your own origin, so ad blockers that block `plausible.io` do not block it. An ad blocker can still block a path it recognises; see [the tracker guide](/guides/tracker).
+- **Identity.** `analytik.identify()` links a signed-in user to their visits. It is ignored on a `strict` site.
+
+## Sources
+
+- Plausible export and import: [plausible.io/docs/export-stats](https://plausible.io/docs/export-stats), [plausible.io/docs/csv-import](https://plausible.io/docs/csv-import)
+- Plausible goals: [plausible.io/docs/custom-event-goals](https://plausible.io/docs/custom-event-goals), [plausible.io/docs/goal-conversions](https://plausible.io/docs/goal-conversions), [plausible.io/docs/pageview-goals](https://plausible.io/docs/pageview-goals)
+
+Checked on the dates these guides were last updated. Plausible may change its pages; if a path above has moved, the vendor's docs index is the place to look.

@@ -1,0 +1,42 @@
+---
+title: Plain HTML quickstart
+description: Add Analytik to a static HTML site with the tracker script and a server, with no framework and no build step.
+---
+
+This is the shortest path when your site is plain HTML. You need a running Analytik server; the [getting started guide](/getting-started) builds one with Bun or Node and SQLite in a few minutes.
+
+## 1. Copy the tracker script
+
+Copy `analytik.js` from the package into a folder your site serves, for example `public/js/`:
+
+```bash
+mkdir -p public/js && cp node_modules/analytik/dist/analytik.js public/js/analytik.js
+```
+
+Copy it again after you upgrade the package.
+
+## 2. Add the script to every page
+
+Put this in the `<head>` of each page, with your site id from the dashboard or the `POST /api/sites` response:
+
+```html
+<script defer src="/js/analytik.js" data-site="SITE_ID" data-api="https://analytics.example.com/api"></script>
+```
+
+If the page and the server share an origin, leave out `data-api`; the tracker then sends to `/api` on the same origin. For local work, add `data-allow-localhost`, and set `allowLocalhost` on the site. The attributes are in the [tracker attributes reference](/reference/tracker-attributes).
+
+## 3. Check the first pageview
+
+Open the page, wait three seconds or scroll (the first pageview is sent after the first interaction or three seconds of visibility), and check the live view:
+
+```bash
+curl -b cookies.txt "https://analytics.example.com/api/sites/SITE_ID/realtime"
+```
+
+## Notes for a static site
+
+- **Content Security Policy.** If the page sets a CSP, allow the script from your origin and the request to the API origin. Add the API origin to `connect-src`.
+- **Cookies.** The default `strict` mode writes no cookie. Only `persistent` mode writes first-party cookies; see [privacy modes](/concepts/privacy-modes).
+- **Not-found pages.** Mark a 404 page with `<meta name="analytik-404">` to record it; see [downloads and not-found pages](/guides/tracker#downloads-and-not-found-pages).
+
+For a framework, see the [frameworks index](/guides/frameworks).

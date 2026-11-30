@@ -1,0 +1,18 @@
+---
+title: Nuxt
+description: Mount Analytik in a Nuxt 4 server route under /api, with the h3 request conversion for h3 1 and h3 2.
+---
+
+Tested with Nuxt 4.6. Create the shared server file first, as on the [frameworks index](/guides/frameworks#one-shared-file); in Nuxt it lives at `server/analytik.ts`.
+
+A server route in `server/routes`, which is not prefixed, so the file path is the whole path.
+
+```ts server/routes/api/[...path].ts
+import { analytik } from '~~/server/analytik'
+
+export default defineEventHandler((event) => analytik.app.fetch(toWebRequest(event)))
+```
+
+Nuxt 4.6 runs on h3 1, where `toWebRequest` exists. On h3 2 the event already holds the web request: use `event.req` instead of `toWebRequest(event)`.
+
+Serve the tracker script from `public/`; see the [tracker script](/guides/frameworks#tracker-script) note on the index.

@@ -1,0 +1,47 @@
+---
+title: Frameworks
+description: Set up Analytik in Next.js, Express, Nuxt, SvelteKit, Astro, Cloudflare Pages Functions or plain HTML, with the base path each framework's route needs.
+---
+
+Pick your framework for its own page with the install, route file and tracker steps:
+
+- [Next.js](/guides/frameworks/nextjs), App Router catch-all route
+- [Express](/guides/frameworks/express), with the Node request converted
+- [Nuxt](/guides/frameworks/nuxt), server route
+- [SvelteKit](/guides/frameworks/sveltekit), fallback handler
+- [Astro](/guides/frameworks/astro), endpoint with `ALL`
+- [Cloudflare Pages Functions](/guides/frameworks/cloudflare-pages), D1 storage
+- [Plain HTML](/guides/plain-html), with no framework and no build step
+
+Using something else? See [Any other framework](#any-other-framework) below. For Hono, Bun and Node on their own, see [Getting started](/getting-started).
+
+Each page was tested with a specific framework version; the version is on the page. The server is one web-standard handler: it takes a `Request` and returns a `Response`. Any framework that can pass a request to a function can host it.
+
+## The base path rule
+
+The server answers under `basePath`, `/api` by default. The route in your framework must hand it the full request URL, and the two must agree: a route at `/api/...` goes with the default, a route at `/stats/...` needs `basePath: '/stats'`. When they disagree every call answers 404, and the message says which prefix the server expected: `not found (routes are under /api)`. See [Troubleshooting](/troubleshooting).
+
+## One shared file
+
+Create the server once and import it from the route. A serverless host starts the module again on a cold start, so use a pooled Postgres URL there, as in [Vercel and Supabase](/deploy/vercel-supabase). On a long-running server a SQLite file works.
+
+```ts analytik.ts
+import { createAnalytik } from 'analytik/server'
+import { postgresStorage } from 'analytik/storage/postgres'
+import postgres from 'postgres'
+
+export const analytik = createAnalytik({
+  storage: postgresStorage(postgres(process.env.DATABASE_URL!, { prepare: false, max: 1 })),
+  admin: { password: process.env.ADMIN_PASSWORD!, secret: process.env.SESSION_SECRET! },
+})
+```
+
+Every framework page imports `analytik` from this file and calls `analytik.app.fetch(request)`. Do not read the body before that call.
+
+## Any other framework
+
+Pass the web `Request` to `analytik.app.fetch` and return its `Response`, with the route and `basePath` agreeing as above. If the framework gives you a Node request instead, convert it with `getRequestListener` as on the [Express page](/guides/frameworks/express).
+
+## Tracker script
+
+None of these routes serve `analytik.js`. Copy it from the package into your public folder, or load it from your own domain, as described in the [tracker guide](/guides/tracker), and point `data-api` at the route you made.

@@ -1,0 +1,18 @@
+---
+title: SvelteKit
+description: Mount Analytik in a SvelteKit 3 route with a fallback handler, covering the #lib alias and SvelteKit 2's $lib.
+---
+
+Tested with SvelteKit 3.1 (and 2.70). Create the shared server file first, as on the [frameworks index](/guides/frameworks#one-shared-file).
+
+A `+server.ts` with a `fallback` handler answers every method. The rest parameter folder `[...path]` matches `/api/*`. SvelteKit 3 replaced the `$lib` alias with `#lib`, which a new project maps in the `imports` field of `package.json`. On SvelteKit 2, import from `$lib/server/analytik` instead.
+
+```ts src/routes/api/[...path]/+server.ts
+import type { RequestHandler } from './$types'
+
+import { analytik } from '#lib/server/analytik'
+
+export const fallback: RequestHandler = ({ request }) => analytik.app.fetch(request)
+```
+
+Serve the tracker script from `static/`; see the [tracker script](/guides/frameworks#tracker-script) note on the index.
