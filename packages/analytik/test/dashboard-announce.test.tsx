@@ -51,7 +51,8 @@ describe('view change announcements', () => {
     await pick(container, 'Past 30 days')
     await pick(container, 'Past 90 days')
     await pick(container, 'Past 24 hours')
-    await waitFor(() => status(container) || null, 200)
+    // Wait for the last change itself: an earlier announcement of the same burst must not end the wait.
+    await waitFor(() => (status(container) === 'Updated Overview: Past 24 hours' ? true : null), 200)
     expect(status(container)).toBe('Updated Overview: Past 24 hours')
   })
 

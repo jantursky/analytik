@@ -22,6 +22,8 @@ async function open(
   extra: { siteId?: string; theme?: 'dark'; urlState?: boolean; shortcuts?: boolean } = {},
 ) {
   const result = await render(<Dashboard api="/api" fetcher={api.fetcher} view={view} {...extra} />)
+  // The shell, the sign-in screen or an error appears once its lazy chunks and first requests finish: wait for that.
+  await waitFor(() => result.container.querySelector('.analytik-nav-item, h1, [role="alert"]'), { timeout: 10_000 })
   await settled()
   return { ...result, api }
 }
@@ -1579,8 +1581,9 @@ describe('Dashboard views', () => {
     expect(container.querySelector('.analytik-range')).toBeNull()
     expect(container.querySelector('.analytik-live-count')?.textContent).toBe('3 visitors on example.com')
     const [recent, older] = texts(container, '.analytik-timeline li')
-    expect(recent).toMatch(/^Visitor from Germany visited \/pricing\d+s ago$/)
-    expect(older).toBe('A visitor completed signup1m ago')
+    // The fixture's times are taken when the file loads, so the age text depends on how long the run took: check the form.
+    expect(recent).toMatch(/^Visitor from Germany visited \/pricing.+ago$/)
+    expect(older).toMatch(/^A visitor completed signup\d+m ago$/)
     expect(container.querySelector('.analytik-map')?.getAttribute('aria-label')).toBe(
       'Visitor locations: Berlin, Germany (2), Unknown location (1)',
     )

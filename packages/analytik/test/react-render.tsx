@@ -35,9 +35,44 @@ export async function render(ui: ReactNode) {
   }
 }
 
-/** Lets pending promises and the React updates they cause settle. */
+/**
+ * Waits until `find` returns something truthy, polling inside act so React updates it causes are flushed. `options` is
+ * the time budget: a number counts polls of 10 ms (the old `tries` argument), or pass `{ timeout }` in milliseconds.
+ * The budget only bounds a failure; a success returns as soon as the condition holds.
+ */
+export async function waitFor<T>(
+  find: () => T | null | undefined,
+  options: number | { timeout?: number } = {},
+): Promise<T> {
+  const timeout = typeof options === 'number' ? options * 10 : (options.timeout ?? 5000)
+  const deadline = performance.now() + timeout
+  for (;;) {
+    const found = find()
+    if (found) return found
+    if (performance.now() >= deadline) throw new Error(`waitFor timed out after ${timeout} ms`)
+    await actAsync(() => new Promise((resolve) => setTimeout(resolve, 10)))
+  }
+}
+
+/**
+ * Lets pending promises and the React updates they cause settle: waits until the DOM has not changed for 10 ms and
+ * at least one macrotask has run since the call. Depends on what happens, not on how many ticks pass.
+ */
 export async function settled(): Promise<void> {
-  for (let i = 0; i < 5; i++) await actAsync(() => new Promise((resolve) => setTimeout(resolve, 0)))
+  const started = performance.now()
+  let lastChange = started
+  const observer = new MutationObserver(() => {
+    lastChange = performance.now()
+  })
+  observer.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true })
+  try {
+    await waitFor(() => {
+      const now = performance.now()
+      return now - started > 0 && now - lastChange >= 10
+    })
+  } finally {
+    observer.disconnect()
+  }
 }
 
 export async function click(element: Element | null | undefined): Promise<void> {

@@ -176,6 +176,24 @@ describe('Tooltip', () => {
   })
 })
 
+describe('Tooltip with tap', () => {
+  it('toggles its label on a press, which hover alone cannot do on a touch screen', async () => {
+    const { container } = await render(
+      <Tooltip label="Why this number" tap>
+        <button type="button" aria-label="Explain" />
+      </Tooltip>,
+    )
+    const button = container.querySelector<HTMLButtonElement>('button')!
+    const shown = () => document.querySelector('.analytik-tooltip')?.textContent ?? null
+    expect(shown()).toBeNull()
+    await click(button)
+    expect(shown()).toBe('Why this number')
+    await click(button)
+    await settled()
+    expect(shown()).toBeNull()
+  })
+})
+
 describe('SiteTile', () => {
   const site = { name: 'Shop', domain: 'shop.example.com' }
   const img = (container: Element) => container.querySelector<HTMLImageElement>('img.analytik-favicon')

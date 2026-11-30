@@ -5,7 +5,7 @@ import { Dashboard } from '../src/dashboard/index'
 import { FLOW_HEIGHT, FLOW_WIDTH, layoutFlow } from '../src/dashboard/views/journey-layout'
 import { fakeApi } from './dashboard-fixtures'
 import { waitFor } from './dashboard-helpers'
-import { click, key, render, settled } from './react-render'
+import { actAsync, click, key, render, settled } from './react-render'
 
 const result: JourneysResult = {
   from: 0,
@@ -151,5 +151,72 @@ describe('Journeys view', () => {
     await waitFor(() => container.querySelector('svg.analytik-journeys'))
     expect(container.textContent).toContain('Showing the last 30 days of the range.')
     expect(container.textContent).toContain('Based on the 5,000 newest sessions of the period.')
+  })
+})
+
+describe('Journeys view: moving the zoomed diagram', () => {
+  // happy-dom reports no layout, so the diagram gets a fixed box for the pointer maths.
+  const boxed = (svg: SVGSVGElement) => {
+    vi.spyOn(svg, 'getBoundingClientRect').mockReturnValue(DOMRect.fromRect({ x: 0, y: 0, width: 640, height: 480 }))
+    Object.assign(svg, { setPointerCapture: () => {}, releasePointerCapture: () => {}, hasPointerCapture: () => true })
+    return svg
+  }
+  const pointer = (type: string, target: Element, x: number, y: number) =>
+    target.dispatchEvent(
+      new PointerEvent(type, { bubbles: true, cancelable: true, button: 0, pointerId: 1, clientX: x, clientY: y }),
+    )
+
+  it('pans with the arrow keys only once zoomed in, and steps back with = and 0', async () => {
+    const { container } = await open()
+    const svg = await waitFor(() => container.querySelector('svg.analytik-journeys'))
+    const frame = container.querySelector('.analytik-journey-frame')
+    const whole = svg.getAttribute('viewBox')
+
+    await key(frame, 'ArrowRight')
+    expect(svg.getAttribute('viewBox')).toBe(whole)
+
+    await key(frame, '=')
+    const zoomed = svg.getAttribute('viewBox')
+    expect(zoomed).not.toBe(whole)
+    await key(frame, 'ArrowRight')
+    expect(svg.getAttribute('viewBox')).not.toBe(zoomed)
+    await key(frame, '0')
+    expect(svg.getAttribute('viewBox')).toBe(whole)
+  })
+
+  it('stops zooming in at the maximum level', async () => {
+    const { container } = await open()
+    await waitFor(() => container.querySelector('svg.analytik-journeys'))
+    const zoomIn = () => container.querySelector<HTMLButtonElement>('button[aria-label="Zoom in"]')
+    for (let i = 0; i < 30 && !zoomIn()?.disabled; i++) await click(zoomIn())
+    expect(zoomIn()?.disabled).toBe(true)
+  })
+
+  it('drags the zoomed diagram, and the click that ends a drag does not filter by the bar', async () => {
+    const { container, api } = await open()
+    const svg = boxed(await waitFor(() => container.querySelector<SVGSVGElement>('svg.analytik-journeys')))
+    await click(container.querySelector('button[aria-label="Zoom in"]'))
+    const zoomed = svg.getAttribute('viewBox')
+    const requests = () => api.find('GET', '/sites/site_1/journeys').length
+
+    await actAsync(() => pointer('pointerdown', svg, 300, 200))
+    await actAsync(() => pointer('pointermove', svg, 340, 200))
+    expect(svg.getAttribute('viewBox')).not.toBe(zoomed)
+    await actAsync(() => pointer('pointerup', svg, 340, 200))
+
+    const before = requests()
+    const bar = container.querySelector('.analytik-journey-node[role="button"]')
+    await click(bar)
+    await settled()
+    expect(requests()).toBe(before)
+  })
+
+  it('does not drag at the whole-diagram level', async () => {
+    const { container } = await open()
+    const svg = boxed(await waitFor(() => container.querySelector<SVGSVGElement>('svg.analytik-journeys')))
+    const whole = svg.getAttribute('viewBox')
+    await actAsync(() => pointer('pointerdown', svg, 300, 200))
+    await actAsync(() => pointer('pointermove', svg, 380, 200))
+    expect(svg.getAttribute('viewBox')).toBe(whole)
   })
 })

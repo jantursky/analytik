@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
+import { AnalytikError } from '../src/server/context'
+import { normalizeAllowlist as normalizeRequestList } from '../src/server/ip-allowlist'
 import { allowedByList, normalizeAllowlist, normalizeEntry, parseAddress } from '../src/shared/ip-allowlist'
 
 describe('normalizeEntry', () => {
@@ -112,5 +114,33 @@ describe('allowedByList', () => {
     expect(parseAddress('192.0.2.1')).toEqual([192, 0, 2, 1])
     expect(parseAddress('::1')).toHaveLength(16)
     expect(parseAddress('nope')).toBeNull()
+  })
+})
+
+describe('a list sent in a request', () => {
+  it('keeps a good list as it is', () => {
+    expect(normalizeRequestList(['203.0.113.7', '2001:db8::/32'])).toEqual(['203.0.113.7', '2001:db8::/32'])
+  })
+
+  it('answers a bad entry with a 400 that names it', () => {
+    let caught: unknown
+    try {
+      normalizeRequestList(['not-an-address'])
+    } catch (error) {
+      caught = error
+    }
+    expect(caught).toBeInstanceOf(AnalytikError)
+    expect((caught as AnalytikError).status).toBe(400)
+    expect((caught as AnalytikError).message).toContain('not-an-address')
+  })
+
+  it('lets an unexpected failure through unchanged, not as a 400', () => {
+    const broken = new Proxy([], {
+      get() {
+        throw new TypeError('broken list')
+      },
+    })
+    expect(() => normalizeRequestList(broken)).toThrow(TypeError)
+    expect(() => normalizeRequestList(broken)).not.toThrow(AnalytikError)
   })
 })

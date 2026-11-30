@@ -8,6 +8,10 @@ import { defineConfig } from 'vitest/config'
 const NODE_TESTS = ['test/{shared,server,storage,adapters,migrate,cli}-*.test.ts']
 const SERVER_SOURCES = 'src/{shared,server,storage,adapters,migrate}/**/*.ts'
 const GATE = { statements: 92, branches: 85, functions: 95, lines: 95 }
+// Per-file floor on statements: no single gated file may fall below it, however well the group as a whole does.
+// Set from the measured per-file numbers (lowest file 80.00), so it passes today and fails on a drop.
+const FILE_FLOOR = 80
+const GATED = 'src/{shared,server,storage,adapters,migrate,tracker,client,react,dashboard}/**/*.{ts,tsx}'
 
 export default defineConfig({
   plugins: [react()],
@@ -35,6 +39,8 @@ export default defineConfig({
           environment: 'happy-dom',
           include: ['test/**/*.test.{ts,tsx}'],
           exclude: [...NODE_TESTS, 'test/browser/**'],
+          // Under coverage and on a busy runner the dashboard renders take several seconds: a ceiling, not a wait.
+          testTimeout: 15_000,
         },
       },
       // Type tests for the public API: `expectTypeOf` only, checked by tsc, nothing runs.
@@ -63,6 +69,7 @@ export default defineConfig({
       thresholds: {
         [SERVER_SOURCES]: GATE,
         'src/{tracker,client,react,dashboard}/**/*.{ts,tsx}': GATE,
+        [GATED]: { statements: FILE_FLOOR, perFile: true },
       },
     },
   },

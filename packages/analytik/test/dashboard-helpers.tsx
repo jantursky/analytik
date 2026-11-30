@@ -30,15 +30,8 @@ HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
   return DOMRect.fromRect({ width: 640, height })
 }
 
-/** Waits until `find` returns something, letting lazy chunks and effects settle in between. */
-export async function waitFor<T>(find: () => T | null | undefined, tries = 50): Promise<T> {
-  for (let i = 0; i < tries; i++) {
-    const found = find()
-    if (found) return found
-    await actAsync(() => new Promise((resolve) => setTimeout(resolve, 10)))
-  }
-  throw new Error('waitFor timed out')
-}
+/** Waits until `find` returns something (see `waitFor` in react-render); a number is a poll budget of 10 ms each. */
+export { waitFor } from './react-render'
 
 /** A pointer press on an element, the way Base UI list items expect it before their click. */
 export async function press(element: Element | null | undefined): Promise<void> {
