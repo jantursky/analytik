@@ -130,7 +130,10 @@ describe('tracker in a real browser', () => {
     expect(doc.cookie).toContain(`analytik_sid=${pageview?.body.sid}`)
     win.analytik('track', 'command_style')
     win.analytik.revenue('purchase', 49.9, { currency: 'eur', orderId: 'o1' })
-    const [, goal, revenue] = await collect(run, 3)
+    // The goal and the revenue are separate requests and WebKit may deliver them in either order, so pick each by type.
+    const requests = await collect(run, 3)
+    const goal = requests.find((r) => r.body.t === 'goal')
+    const revenue = requests.find((r) => r.body.t === 'revenue')
     expect(goal?.body).toMatchObject({ t: 'goal', n: 'command_style', vid: pageview?.body.vid })
     expect(revenue?.body).toMatchObject({ t: 'revenue', a: 49.9, c: 'EUR', o: 'o1' })
   })
