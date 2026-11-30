@@ -105,7 +105,11 @@ describe('the OpenAPI document', () => {
       const required = ((methods.get as { parameters?: Param[] }).parameters ?? []).filter(
         (p) => p.in === 'query' && p.required,
       )
-      const query = required.map((p) => `${p.name}=${p.schema.enum?.[0] ?? 'x'}`).join('&')
+      const query = required
+        .map((p) => `${p.name}=${p.schema.enum?.[0] ?? 'x'}`)
+        // The properties route needs a goal name unless it reads page views.
+        .concat(path.endsWith('/properties') ? ['type=pageview'] : [])
+        .join('&')
       const status = (await asKey(secret, `/v1${url}${query && `?${query}`}`)).status
       expect([200, 404], `${path} answered ${status}`).toContain(status)
     }

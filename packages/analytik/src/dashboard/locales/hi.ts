@@ -1129,4 +1129,9 @@ export default {
   Default: 'डिफ़ॉल्ट',
   Dither: 'Dither',
   ASCII: 'ASCII',
+  'Page path rules': 'पेज पाथ नियम',
+  'One rule per line: exclude /admin/** drops a path, rewrite /user/:id /user/[id] stores another path. * stays within one segment, ** crosses segments. Rules apply to new visits only.':
+    'हर पंक्ति में एक नियम: exclude /admin/** किसी पाथ को छोड़ देता है, rewrite /user/:id /user/[id] दूसरा पाथ सहेजता है। * एक खंड के भीतर रहता है, ** खंडों को पार करता है। नियम केवल नई विज़िट पर लागू होते हैं।',
+  Screen: 'स्क्रीन',
+  'Show more': 'और दिखाएँ',
 } satisfies Messages

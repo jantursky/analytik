@@ -104,18 +104,18 @@ export function publicRoutes(app: Hono, ctx: Context): void {
 
   app.post('/event', async (c) => {
     const text = await readText(c.req.raw, EVENT_LIMIT)
-    if (text === null) return c.json({ error: 'payload too large' }, 413)
+    if (text === null) return c.json({ error: 'payload too large', code: 'payload_too_large' }, 413)
     let payload: unknown
     try {
       payload = JSON.parse(text)
     } catch {
-      return c.json({ error: 'body must be JSON' }, 400)
+      return c.json({ error: 'body must be JSON', code: 'invalid_body' }, 400)
     }
     const request = c.req.raw
     const ip = ctx.clientIp(request)
     const retryAfter = checkIngestLimit(ctx, payload, ip)
     if (retryAfter !== null) {
-      return c.json({ error: 'too many requests' }, 429, { 'retry-after': String(retryAfter) })
+      return c.json({ error: 'too many requests', code: 'rate_limited' }, 429, { 'retry-after': String(retryAfter) })
     }
     const result = await ingest(ctx, {
       payload,
@@ -127,7 +127,7 @@ export function publicRoutes(app: Hono, ctx: Context): void {
       doNotTrack: doNotTrack(request),
       admin: await hasAdminSession(ctx, c),
     })
-    return 'error' in result ? c.json({ error: result.error }, result.status) : c.body(null, 202)
+    return 'error' in result ? c.json({ error: result.error, code: result.code }, result.status) : c.body(null, 202)
   })
 
   // Strict mode keeps nothing on the device, so checkout code asks the server for the ids to put in metadata.

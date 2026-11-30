@@ -19,6 +19,10 @@ export interface AnalytikOptions {
   debug?: boolean
   /** Track the initial pageview and History API navigation. Default true. */
   autoPageviews?: boolean
+  /** Record a page view when the URL fragment is a route (`#/pricing`), for hash routers. Default false. */
+  hashRouting?: boolean
+  /** Properties added to every page view, for example `{ plan: 'pro' }`. */
+  props?: Props
   /** Track clicks on links to other sites. Default true. */
   autoOutbound?: boolean
   /** Track clicks on elements with `data-analytik-event`. Default true. */
@@ -59,8 +63,8 @@ export interface Analytik {
   revenue: (name: string, amount: number, options?: RevenueOptions) => void
   /** Links the visitor to a user. Ignored without consent unless the mode keeps ids. */
   identify: (user: IdentifyInput) => void
-  /** Records a pageview of the current URL unless it was the last one recorded. */
-  pageview: () => void
+  /** Records a pageview of the current URL unless it was the last one recorded. `props` apply to this view only. */
+  pageview: (props?: Props) => void
   /** Ids to put in checkout metadata. `null` when opted out or unavailable. */
   attribution: () => Promise<AttributionIds | null>
   consent: () => void

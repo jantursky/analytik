@@ -87,6 +87,10 @@ const PLACES: Weighted<{ country: string; region: string; city: string; lat: num
   [{ country: 'CA', region: 'ON', city: 'Toronto', lat: 43.65, lon: -79.38 }, 6],
 ]
 
+/** The language and screen size class a seeded visitor reports, by place and device. */
+const LANGUAGES: Record<string, string> = { DE: 'de', FR: 'fr', SK: 'sk', BR: 'pt', JP: 'ja', IN: 'hi' }
+const SCREENS: Record<string, string> = { Desktop: 'xl', Mobile: 'xs', Tablet: 'md' }
+
 const CLIENTS: Weighted<{ browser: string; os: string; device: string }> = [
   [{ browser: 'Chrome', os: 'Mac OS', device: 'Desktop' }, 22],
   [{ browser: 'Chrome', os: 'Windows', device: 'Desktop' }, 20],
@@ -249,8 +253,8 @@ export async function seedDemo(storage: Storage, options: SeedOptions = {}): Pro
       statements.push({
         sql: `INSERT INTO sessions (site_id, id, visitor_id, started_at, last_seen_at, duration, pageviews, goals,
                 hostname, entry_page, exit_page, referrer, referrer_domain, source, channel, utm_source, utm_medium,
-                utm_campaign, utm_term, utm_content, ref, country, region, city, browser, os, device, lat, lon)
-              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                utm_campaign, utm_term, utm_content, ref, country, region, city, browser, os, device, lat, lon, language, screen_bucket)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
               ON CONFLICT DO NOTHING`,
         params: [
           siteId,
@@ -280,6 +284,8 @@ export async function seedDemo(storage: Storage, options: SeedOptions = {}): Pro
           client.device,
           place.lat,
           place.lon,
+          LANGUAGES[place.country] ?? 'en',
+          SCREENS[client.device] ?? 'lg',
         ],
       })
       for (const [type, name, path, at, props] of events) {

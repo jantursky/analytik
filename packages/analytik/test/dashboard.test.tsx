@@ -678,6 +678,25 @@ describe('Dashboard shell', () => {
     expect(api.find('GET', '/sites/site_1/overview').at(-1)?.params.page).toBe('/p0')
   })
 
+  it('loads further rows with Show more once the list reaches a full page', async () => {
+    const first = Array.from({ length: 100 }, (_, i) => row(`/p${i}`, 1000 - i))
+    const { container, api } = await open(
+      fakeApi({
+        'GET /sites/:id/breakdown': ({ params }) =>
+          params.dimension !== 'page' ? [] : params.offset === '100' ? [row('/later-1', 3), row('/later-2', 2)] : first,
+      }),
+    )
+    const pages = byText(container, 'Pages', 'h2')?.closest('section')
+    expect(byText(pages!, 'Show more', 'button')).toBeUndefined()
+    await click(byText(pages!, 'Details', 'button'))
+    await click(byText(pages!, 'Show more', 'button'))
+    await settled()
+    expect(pages?.querySelectorAll('.analytik-bar')).toHaveLength(102)
+    expect(api.find('GET', '/sites/site_1/breakdown').at(-1)?.params.offset).toBe('100')
+    // A short page ends the list.
+    expect(byText(pages!, 'Show more', 'button')).toBeUndefined()
+  })
+
   it('filters by clicking a row, shows removable chips and refetches', async () => {
     const { container, api } = await open()
     await click(byText(container, 'Organic Search', '.analytik-bar-label')?.closest('button'))
@@ -1793,11 +1812,24 @@ describe('Settings', () => {
       allowLocalhost: true,
       ignoredIps: ['1.2.3.4', '5.6.7.8'],
       ignoreAdmins: false,
+      pathRules: [],
     })
     await fill(byLabel(container, 'Keep data for (days)'), '')
     await submit(container.querySelector('form'))
     await settled()
     expect((api.find('PATCH', '/sites/site_1')[2]?.body as { retentionDays: unknown }).retentionDays).toBeNull()
+  })
+
+  it('saves page path rules typed one per line', async () => {
+    const { container, api } = await open(fakeApi(), 'settings')
+    await section(container, 'Privacy')
+    await fill(byLabel(container, 'Page path rules'), 'exclude /admin/**\n\n  rewrite /user/:id /user/[id]  ')
+    await submit(container.querySelector('form'))
+    await settled()
+    expect((api.find('PATCH', '/sites/site_1')[0]?.body as { pathRules: unknown }).pathRules).toEqual([
+      { type: 'exclude', pattern: '/admin/**' },
+      { type: 'rewrite', pattern: '/user/:id', to: '/user/[id]' },
+    ])
   })
 
   it('adds the current address and offers the ignore links and the admin switch', async () => {

@@ -1138,4 +1138,9 @@ export default {
   Default: 'Standaard',
   Dither: 'Dither',
   ASCII: 'ASCII',
+  'Page path rules': 'Regels voor paginapaden',
+  'One rule per line: exclude /admin/** drops a path, rewrite /user/:id /user/[id] stores another path. * stays within one segment, ** crosses segments. Rules apply to new visits only.':
+    'Eén regel per regel: exclude /admin/** negeert een pad, rewrite /user/:id /user/[id] slaat een ander pad op. * blijft binnen één segment, ** gaat over segmenten heen. Regels gelden alleen voor nieuwe bezoeken.',
+  Screen: 'Scherm',
+  'Show more': 'Meer tonen',
 } satisfies Messages

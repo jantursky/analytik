@@ -8,6 +8,7 @@ import { clip, extractCampaign, hostBelongsTo, isLocalhost, pagePath, parseRefer
 import type { Statement } from '../storage/types'
 import type { Context } from './context'
 import { claimStatements } from './attribution'
+import { applyPathRules } from './path-rules'
 import { recordPayment } from './payments'
 import { effectiveMode, strictVisitorId } from './privacy'
 import { purgeBefore } from './stats/purge'
@@ -29,6 +30,7 @@ interface Payload {
   vid: unknown
   sid: unknown
   sw: number | undefined
+  lg: string | undefined
   n: unknown
   p: unknown
   d: unknown
@@ -60,6 +62,7 @@ function parsePayload(raw: unknown): Payload | string {
     vid: body.vid,
     sid: body.sid,
     sw: typeof body.sw === 'number' && Number.isFinite(body.sw) ? body.sw : undefined,
+    lg: typeof body.lg === 'string' && /^[a-z]{2,3}$/i.test(body.lg) ? body.lg.toLowerCase() : undefined,
     n: body.n,
     p: body.p,
     d: body.d,
@@ -199,6 +202,12 @@ export function sessionUpdate(siteId: string, sessionId: string, change: Session
   }
 }
 
+/** Width of the screen as a size class: xs under 576 px, sm, md, lg, and xl from 1400 px. */
+export function screenBucket(width: number | undefined): string | null {
+  if (width === undefined || !(width > 0)) return null
+  return width < 576 ? 'xs' : width < 768 ? 'sm' : width < 1200 ? 'md' : width < 1400 ? 'lg' : 'xl'
+}
+
 function newSessionStatements(
   site: SiteRecord,
   visit: Visit,
@@ -225,8 +234,8 @@ function newSessionStatements(
     {
       sql: `INSERT INTO sessions (site_id, id, visitor_id, started_at, last_seen_at, hostname, entry_page, exit_page,
               referrer, referrer_domain, source, channel, utm_source, utm_medium, utm_campaign, utm_term, utm_content,
-              ref, country, region, city, browser, os, device, lat, lon)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
+              ref, country, region, city, browser, os, device, lat, lon, language, screen_bucket)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
       params: [
         site.id,
         visit.sessionId,
@@ -254,6 +263,8 @@ function newSessionStatements(
         device,
         geo.lat,
         geo.lon,
+        payload.lg ?? null,
+        screenBucket(payload.sw),
       ],
     },
   ]
@@ -344,17 +355,17 @@ function applyHookChanges(payload: Payload, changed: Partial<HookEvent>, path: s
 /** Validates and stores one tracker event. Shared by `POST /event` and `analytik.ingest()`. */
 export async function ingest(ctx: Context, input: IngestInput): Promise<IngestResult> {
   const payload = parsePayload(input.payload)
-  if (typeof payload === 'string') return { status: 400, error: payload }
-  if (isBot(input.userAgent)) return { status: 202, visitorId: null, sessionId: null, filtered: 'bot' }
+  if (typeof payload === 'string') return { status: 400, error: payload, code: 'invalid_request' }
+  if (!input.server && isBot(input.userAgent)) return { status: 202, visitorId: null, sessionId: null, filtered: 'bot' }
 
   const site = await getSite(ctx, payload.w)
-  if (!site) return { status: 404, error: 'site not found' }
+  if (!site) return { status: 404, error: 'site not found', code: 'invalid_site' }
   const originHost = input.origin ? hostnameOf(input.origin) : null
   if (
     !originAllowed(ctx, site, payload.url.hostname) ||
     (input.origin && !originAllowed(ctx, site, originHost ?? ''))
   ) {
-    return { status: 403, error: 'origin not allowed for this site' }
+    return { status: 403, error: 'origin not allowed for this site', code: 'origin_not_allowed' }
   }
   if (input.ip && ignoresIp(site.ignoredIps, input.ip)) {
     return { status: 202, visitorId: null, sessionId: null, filtered: 'ignored-ip' }
@@ -363,7 +374,9 @@ export async function ingest(ctx: Context, input: IngestInput): Promise<IngestRe
   if (site.paused) return { status: 202, visitorId: null, sessionId: null, filtered: 'paused' }
 
   const now = ctx.now()
-  let path = pagePath(payload.url, ctx.keepQuery)
+  const ruled = applyPathRules(site.pathRules, pagePath(payload.url, ctx.keepQuery))
+  if (ruled === null) return { status: 202, visitorId: null, sessionId: null, filtered: 'path-rule' }
+  let path = ruled
   if (HOOKED.has(payload.t) && ctx.hooks.beforeIngest) {
     const changed = await runHook('beforeIngest', ctx.hooks.beforeIngest, hookEvent(site, payload, path, now))
     if (changed === null) return { status: 202, visitorId: null, sessionId: null, filtered: 'hook' }
@@ -372,7 +385,7 @@ export async function ingest(ctx: Context, input: IngestInput): Promise<IngestRe
   const doNotTrack = ctx.respectDoNotTrack && input.doNotTrack === true
   const mode = effectiveMode(site.privacyMode, payload.m, doNotTrack)
   const visit = await resolveVisit(ctx, site, mode, payload, input, now)
-  if (typeof visit === 'string') return { status: 400, error: visit }
+  if (typeof visit === 'string') return { status: 400, error: visit, code: 'invalid_request' }
   await enforceRetention(ctx, site, now, input.defer)
 
   const accepted: IngestResult = { status: 202, visitorId: visit.visitorId, sessionId: visit.sessionId }
@@ -442,14 +455,14 @@ export async function ingest(ctx: Context, input: IngestInput): Promise<IngestRe
     case 'pageview':
       statements.push(
         sessionUpdate(site.id, visit.sessionId, { pageviews: 1, exitPage: path, seenAt: now }),
-        eventStatement(ctx, site, visit, now, 'pageview', null, path, null),
+        eventStatement(ctx, site, visit, now, 'pageview', null, path, cleanProps(payload.p)),
         ...claimStatements(site.id, visit.visitorId, payload.url, now),
       )
-      hooked = { name: null, props: null }
+      hooked = { name: null, props: cleanProps(payload.p) }
       break
     case 'goal': {
       const name = clip(payload.n, 100)
-      if (!name) return { status: 400, error: 'n (goal name) is required' }
+      if (!name) return { status: 400, error: 'n (goal name) is required', code: 'invalid_request' }
       statements.push(
         sessionUpdate(site.id, visit.sessionId, { goals: 1, seenAt: now }),
         eventStatement(ctx, site, visit, now, 'goal', name, path, cleanProps(payload.p)),
@@ -459,14 +472,14 @@ export async function ingest(ctx: Context, input: IngestInput): Promise<IngestRe
     }
     case 'outbound': {
       const target = clip(payload.n, 500)
-      if (!target) return { status: 400, error: 'n (link target) is required' }
+      if (!target) return { status: 400, error: 'n (link target) is required', code: 'invalid_request' }
       statements.push(touch, eventStatement(ctx, site, visit, now, 'outbound', target, path, null))
       hooked = { name: target, props: null }
       break
     }
     case 'revenue': {
       if (typeof payload.a !== 'number' || !Number.isFinite(payload.a) || payload.a <= 0) {
-        return { status: 400, error: 'a (amount) must be a positive number' }
+        return { status: 400, error: 'a (amount) must be a positive number', code: 'invalid_request' }
       }
       const currency =
         typeof payload.c === 'string' && /^[a-z]{3}$/i.test(payload.c) ? payload.c.toUpperCase() : site.currency

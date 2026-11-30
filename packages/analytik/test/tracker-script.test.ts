@@ -56,6 +56,37 @@ describe('script tag', () => {
     ])
   })
 
+  it('reads data-props, data-hash-routing and data-auto-pageviews', async () => {
+    await load({
+      src: '/analytik.js',
+      'data-site': 'site_1',
+      'data-require-interaction': 'false',
+      'data-props': '{"plan":"pro"}',
+      'data-hash-routing': '',
+    })
+    window.dispatchEvent(new HashChangeEvent('hashchange'))
+    window.location.hash = '#/a'
+    window.dispatchEvent(new HashChangeEvent('hashchange'))
+    const sent = await wire.sent()
+    expect(sent.map((s) => [s.body.u, s.body.p])).toEqual([
+      ['https://example.com/', { plan: 'pro' }],
+      ['https://example.com/#/a', { plan: 'pro' }],
+    ])
+  })
+
+  it('ignores broken data-props and turns automatic page views off with data-auto-pageviews', async () => {
+    await load({
+      src: '/analytik.js',
+      'data-site': 'site_1',
+      'data-require-interaction': 'false',
+      'data-props': '{nope',
+      'data-auto-pageviews': 'false',
+    })
+    expect(await wire.sent()).toEqual([])
+    win.analytik?.pageview()
+    expect((await wire.sent()).map((s) => s.body.p)).toEqual([undefined])
+  })
+
   it('waits for interaction unless turned off, and honours data-auto-* flags', async () => {
     await load({
       src: '/analytik.js',

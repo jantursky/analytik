@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
 
 import { adminMethod } from './auth'
-import { AnalytikError, createContext } from './context'
+import { AnalytikError, type Context, createContext } from './context'
 import { runScheduled } from './email/notify'
 import { ingest } from './ingest'
 import { recordPayment } from './payments'
@@ -9,14 +9,31 @@ import { runRetention } from './retention'
 import { type AdminEnv, adminRoutes } from './routes/admin'
 import { cronRoute } from './routes/cron'
 import { publicRoutes } from './routes/public'
+import { doNotTrack, geoFromRequest } from './request'
 import { requireSite } from './sites'
 import { createStatsApi } from './stats'
-import type { Analytik, CreateAnalytikOptions } from './types'
+import type { Analytik, CreateAnalytikOptions, IngestInput, TrackOptions } from './types'
 
 export { AnalytikError } from './context'
 export type * from './types'
 export type * from '../shared/types'
 export type { Storage, Statement, MigrationResult, Dialect } from '../storage/types'
+
+/** The ingest input for an event a backend records: the tracker's payload, with the request it came from. */
+async function serverEvent(ctx: Context, options: TrackOptions, event: Record<string, unknown>): Promise<IngestInput> {
+  const { site, url, props, request, visitorId, sessionId, defer } = options
+  const ids = visitorId && sessionId ? { m: 'persistent', vid: visitorId, sid: sessionId } : {}
+  const payload = { w: site, u: url, p: props, ...ids, ...event }
+  if (!request) return { payload, defer, server: true }
+  return {
+    payload,
+    ip: ctx.clientIp(request),
+    userAgent: request.headers.get('user-agent'),
+    geo: await (ctx.geo ?? geoFromRequest)(request),
+    doNotTrack: doNotTrack(request),
+    defer,
+  }
+}
 
 /**
  * Creates the analytics server: a Hono app with the tracker, API, webhook and admin routes, plus the same
@@ -37,11 +54,11 @@ export function createAnalytik(options: CreateAnalytikOptions): Analytik {
 
   const app = new Hono().basePath(ctx.basePath)
   app.onError((error, c) => {
-    if (error instanceof AnalytikError) return c.json({ error: error.message }, error.status)
+    if (error instanceof AnalytikError) return c.json({ error: error.message, code: error.code }, error.status)
     console.error(error)
-    return c.json({ error: 'internal error' }, 500)
+    return c.json({ error: 'internal error', code: 'internal_error' }, 500)
   })
-  app.notFound((c) => c.json({ error: `not found (routes are under ${ctx.basePath || '/'})` }, 404))
+  app.notFound((c) => c.json({ error: `not found (routes are under ${ctx.basePath || '/'})`, code: 'not_found' }, 404))
 
   app.get('/health', async (c) => {
     try {
@@ -79,6 +96,14 @@ export function createAnalytik(options: CreateAnalytikOptions): Analytik {
     async ingest(input) {
       await ready()
       return ingest(ctx, input)
+    },
+    async trackPageview({ referrer, ...options }) {
+      await ready()
+      return ingest(ctx, await serverEvent(ctx, options, { t: 'pageview', r: referrer }))
+    },
+    async trackGoal({ name, ...options }) {
+      await ready()
+      return ingest(ctx, await serverEvent(ctx, options, { t: 'goal', n: name }))
     },
     async recordPayment({ siteId, provider = 'api', ...input }) {
       await ready()

@@ -96,13 +96,50 @@ export function createContext(options: CreateAnalytikOptions): Context {
   }
 }
 
-/** An error with an HTTP status; the routes turn it into `{ error }` JSON. */
+/**
+ * Machine-readable error codes: `error` is for people and may change, `code` does not. A status without a more
+ * specific code answers with its general one.
+ */
+export const ERROR_CODES = [
+  'invalid_request',
+  'invalid_body',
+  'invalid_site',
+  'unauthorized',
+  'forbidden',
+  'origin_not_allowed',
+  'not_found',
+  'conflict',
+  'payload_too_large',
+  'rate_limited',
+  'bad_gateway',
+  'internal_error',
+] as const
+export type ErrorCode = (typeof ERROR_CODES)[number]
+
+const STATUS_CODES: Record<number, ErrorCode> = {
+  400: 'invalid_request',
+  401: 'unauthorized',
+  403: 'forbidden',
+  404: 'not_found',
+  409: 'conflict',
+  413: 'payload_too_large',
+  429: 'rate_limited',
+  502: 'bad_gateway',
+}
+
+/** The code for a status, when no more specific one was given. */
+export const errorCode = (status: number): ErrorCode => STATUS_CODES[status] ?? 'internal_error'
+
+/** An error with an HTTP status; the routes turn it into `{ error, code }` JSON. */
 export class AnalytikError extends Error {
+  readonly code: ErrorCode
   constructor(
     message: string,
     readonly status: 400 | 401 | 403 | 404 | 409 | 413 | 429 | 502 = 400,
+    code?: ErrorCode,
   ) {
     super(message)
     this.name = 'AnalytikError'
+    this.code = code ?? errorCode(status)
   }
 }

@@ -30,14 +30,14 @@ describe('not found', () => {
     server = await testServer()
     const response = await server.request('/nope')
     expect(response.status).toBe(404)
-    expect(await response.json()).toEqual({ error: 'not found (routes are under /api)' })
+    expect(await response.json()).toMatchObject({ error: 'not found (routes are under /api)' })
   })
 
   it('names a custom base path', async () => {
     server = await testServer('memory', { basePath: '/stats' })
     const response = await server.analytik.app.request('https://analytics.example.com/stats/nope')
     expect(response.status).toBe(404)
-    expect(await response.json()).toEqual({ error: 'not found (routes are under /stats)' })
+    expect(await response.json()).toMatchObject({ error: 'not found (routes are under /stats)' })
   })
 })
 

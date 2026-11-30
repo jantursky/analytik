@@ -103,14 +103,16 @@ createAnalytik({
 
 ## The returned object
 
-| Member                 | Type                                                          | Description                                                                                                                                                                |
-| ---------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `app`                  | `Hono`                                                        | The HTTP app. Export its `fetch`, or mount it with `app.route`.                                                                                                            |
-| `storage`              | `Storage`                                                     | The driver you passed in.                                                                                                                                                  |
-| `scheduled(options?)`  | `(options?: { url?: string }) => Promise<ScheduledResult>`    | Sends the summary if it is due and the tracker-down alerts. Safe to call every hour; each email goes out once. `url` is the dashboard address for the link in the summary. |
-| `ingest(input)`        | `(input: IngestInput) => Promise<IngestResult>`               | Record an event from server code, such as SSR or a queue consumer. Validated like an HTTP request body.                                                                    |
-| `recordPayment(input)` | `(input: RecordPaymentInput) => Promise<RecordPaymentResult>` | Store a payment, with the same attribution as `POST /v1/payments`.                                                                                                         |
-| `stats`                | `StatsApi`                                                    | The queries behind the admin routes, as functions.                                                                                                                         |
+| Member                   | Type                                                          | Description                                                                                                                                                                |
+| ------------------------ | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app`                    | `Hono`                                                        | The HTTP app. Export its `fetch`, or mount it with `app.route`.                                                                                                            |
+| `storage`                | `Storage`                                                     | The driver you passed in.                                                                                                                                                  |
+| `scheduled(options?)`    | `(options?: { url?: string }) => Promise<ScheduledResult>`    | Sends the summary if it is due and the tracker-down alerts. Safe to call every hour; each email goes out once. `url` is the dashboard address for the link in the summary. |
+| `ingest(input)`          | `(input: IngestInput) => Promise<IngestResult>`               | Record an event from server code, such as SSR or a queue consumer. Validated like an HTTP request body.                                                                    |
+| `trackPageview(options)` | `(options: TrackPageviewOptions) => Promise<IngestResult>`    | Record a page view from server code with typed options. See [trackPageview and trackGoal](#trackpageview-and-trackgoal).                                                   |
+| `trackGoal(options)`     | `(options: TrackGoalOptions) => Promise<IngestResult>`        | Record a goal from server code, such as a sign-up handled by an API route.                                                                                                 |
+| `recordPayment(input)`   | `(input: RecordPaymentInput) => Promise<RecordPaymentResult>` | Store a payment, with the same attribution as `POST /v1/payments`.                                                                                                         |
+| `stats`                  | `StatsApi`                                                    | The queries behind the admin routes, as functions.                                                                                                                         |
 
 ### ingest
 
@@ -126,6 +128,17 @@ const result = await analytik.ingest({
   userAgent: request.headers.get('user-agent'),
 })
 if (result.status !== 202) console.warn(result.error)
+```
+
+### trackPageview and trackGoal
+
+Typed calls for backends, so you do not build the tracker's payload by hand. Both take `site` (the site id), `url` (the page as a full URL), optional `props`, and optional `request`: with it, its address, user agent, location and Do Not Track decide who the visitor is and whether the event is dropped, exactly as for the tracker. Without it the call counts as your own backend and skips the crawler check. `trackPageview` also takes `referrer`, `trackGoal` takes the goal `name`. For a `persistent` site pass `visitorId` and `sessionId` from the browser's cookies; without both the event counts as `strict`. The result is an `IngestResult`; a rejected one has a stable `code`.
+
+```ts
+export async function POST(request: Request) {
+  await analytik.trackGoal({ site: 'SITE_ID', name: 'signup', url: 'https://example.com/signup', request })
+  return new Response(null, { status: 204 })
+}
 ```
 
 ### recordPayment

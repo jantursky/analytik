@@ -92,7 +92,7 @@ export function createEngine(options: AnalytikOptions): AnalytikClient {
   const d = document
   const loc = location
   const nav = navigator as Navigator & { globalPrivacyControl?: boolean }
-  const { site, domain, keepQuery: keep = [] } = options
+  const { site, domain, keepQuery: keep = [], hashRouting = false } = options
   const mode: PrivacyMode = options.mode === 'enriched' || options.mode === 'persistent' ? options.mode : 'strict'
   const api = (options.api ?? '/api').replace(/\/+$/, '')
   const log = options.debug ? (...args: unknown[]) => console.info('[analytik]', ...args) : noop
@@ -168,12 +168,23 @@ export function createEngine(options: AnalytikOptions): AnalytikClient {
     }
   }
 
+  /** `de` for `de-AT`. */
+  const language = (): string | undefined => nav.language.split('-')[0]?.toLowerCase().slice(0, 3)
+
   function send(type: EventType, extra: Extra = {}, beacon = false, href = loc.href): void {
     if (optedOut()) {
       log('opted out, not sent:', type)
       return
     }
-    const body: TrackerPayload = { w: site, t: type, u: cleanUrl(href, keep), sw: screen.width, ...ids(), ...extra }
+    const body: TrackerPayload = {
+      w: site,
+      t: type,
+      u: cleanUrl(href, keep, hashRouting),
+      sw: screen.width,
+      lg: language(),
+      ...ids(),
+      ...extra,
+    }
     const json = JSON.stringify(body)
     const url = api + '/event'
     log(type, body)
@@ -277,8 +288,10 @@ export function createEngine(options: AnalytikOptions): AnalytikClient {
       }, every * 1000)
     : undefined
 
-  function pageview(): void {
-    const href = cleanUrl(loc.href, keep)
+  function pageview(props?: Props): void {
+    // An anchor link on a hash-routed site is not a page.
+    if (hashRouting && lastPage && loc.hash && !/^#!?\//.test(loc.hash)) return
+    const href = cleanUrl(loc.href, keep, hashRouting)
     if (samePage(href)) return
     flush(false)
     last = href
@@ -287,7 +300,7 @@ export function createEngine(options: AnalytikOptions): AnalytikClient {
     whenOpen(() => {
       pings = 0
       since = visible() ? Date.now() : 0
-      send('pageview', { r: referrer }, false, href)
+      send('pageview', { r: referrer, p: sanitizeProps({ ...options.props, ...props }) }, false, href)
     })
   }
 
@@ -357,7 +370,7 @@ export function createEngine(options: AnalytikOptions): AnalytikClient {
     try {
       const response = await fetch(api + '/attribution', {
         method: 'POST',
-        body: JSON.stringify({ w: site, u: cleanUrl(loc.href, keep), m, sid }),
+        body: JSON.stringify({ w: site, u: cleanUrl(loc.href, keep, hashRouting), m, sid }),
         credentials: 'omit',
         headers: { 'Content-Type': 'text/plain' },
       })
@@ -373,8 +386,9 @@ export function createEngine(options: AnalytikOptions): AnalytikClient {
 
   if (options.autoPageviews !== false) {
     patchHistory()
-    on(w, NAVIGATE, pageview)
-    on(w, 'popstate', pageview)
+    on(w, NAVIGATE, () => pageview())
+    on(w, 'popstate', () => pageview())
+    if (hashRouting) on(w, 'hashchange', () => pageview())
     pageview()
   }
 

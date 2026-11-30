@@ -1142,4 +1142,9 @@ export default {
   Default: 'По умолчанию',
   Dither: 'Dither',
   ASCII: 'ASCII',
+  'Page path rules': 'Правила путей страниц',
+  'One rule per line: exclude /admin/** drops a path, rewrite /user/:id /user/[id] stores another path. * stays within one segment, ** crosses segments. Rules apply to new visits only.':
+    'Одно правило в строке: exclude /admin/** отбрасывает путь, rewrite /user/:id /user/[id] сохраняет другой путь. * остаётся в пределах одного сегмента, ** охватывает несколько сегментов. Правила действуют только для новых визитов.',
+  Screen: 'Экран',
+  'Show more': 'Показать ещё',
 } satisfies Messages

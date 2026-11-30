@@ -1139,4 +1139,9 @@ export default {
   Default: 'Predvolený',
   Dither: 'Dither',
   ASCII: 'ASCII',
+  'Page path rules': 'Pravidlá ciest stránok',
+  'One rule per line: exclude /admin/** drops a path, rewrite /user/:id /user/[id] stores another path. * stays within one segment, ** crosses segments. Rules apply to new visits only.':
+    'Jedno pravidlo na riadok: exclude /admin/** zahodí cestu, rewrite /user/:id /user/[id] uloží inú cestu. * ostáva v jednom segmente, ** presahuje segmenty. Pravidlá platia len pre nové návštevy.',
+  Screen: 'Obrazovka',
+  'Show more': 'Zobraziť viac',
 } satisfies Messages

@@ -1,6 +1,7 @@
 import type { Hono } from 'hono'
 
 import type { RandomBytes } from '../shared/ids'
+import type { ErrorCode } from './context'
 import type { EmailOptions, ScheduledResult } from './email/types'
 import type {
   BotFilters,
@@ -196,6 +197,8 @@ export interface IngestInput {
   geo?: Geo | null
   /** Do Not Track or Global Privacy Control was sent. */
   doNotTrack?: boolean
+  /** The site's own backend recorded this: there is no browser, so the crawler check is skipped. */
+  server?: boolean
   /** The request carries a valid admin session; the site's `ignoreAdmins` switch decides what that means. */
   admin?: boolean
   /**
@@ -205,11 +208,41 @@ export interface IngestInput {
   defer?: (work: Promise<unknown>) => void
 }
 
-export type IngestFiltered = 'bot' | 'ignored-ip' | 'admin' | 'paused' | 'hook'
+export type IngestFiltered = 'bot' | 'ignored-ip' | 'admin' | 'paused' | 'hook' | 'path-rule'
 
 export type IngestResult =
   | { status: 202; visitorId: string | null; sessionId: string | null; filtered?: IngestFiltered }
-  | { status: 400 | 403 | 404; error: string }
+  | { status: 400 | 403 | 404; error: string; code: ErrorCode }
+
+/** What a backend passes to `trackPageview` and `trackGoal` besides the event itself. */
+export interface TrackOptions {
+  /** The site id. */
+  site: string
+  /** The page the visitor is on, as a full URL (`https://example.com/pricing?utm_source=news`). */
+  url: string
+  /** Properties, cleaned like those of the tracker. */
+  props?: Props
+  /**
+   * The visitor's request. Its address, user agent, location and Do Not Track decide who the visitor is in `strict`
+   * and `enriched` mode and whether the event is dropped (ignored address, crawler), as for the tracker.
+   */
+  request?: Request
+  /** For a `persistent` site: the ids the browser holds in its cookies. Without both, the event counts as `strict`. */
+  visitorId?: string
+  sessionId?: string
+  /** Takes work that may finish after the response, such as `waitUntil` on Workers. */
+  defer?: (work: Promise<unknown>) => void
+}
+
+export interface TrackPageviewOptions extends TrackOptions {
+  /** The page the visitor came from, for the source of a new visit. */
+  referrer?: string
+}
+
+export interface TrackGoalOptions extends TrackOptions {
+  /** The goal name, at most 100 characters. */
+  name: string
+}
 
 export interface RecordPaymentInput extends PaymentInput {
   siteId: string
@@ -307,6 +340,10 @@ export interface Analytik {
   app: Hono
   storage: Storage
   ingest(input: IngestInput): Promise<IngestResult>
+  /** Records a page view from the server, for pages rendered there. Same rules and result as `ingest`. */
+  trackPageview(options: TrackPageviewOptions): Promise<IngestResult>
+  /** Records a goal from the server, such as a sign-up handled by an API route. Same rules as `ingest`. */
+  trackGoal(options: TrackGoalOptions): Promise<IngestResult>
   recordPayment(input: RecordPaymentInput): Promise<RecordPaymentResult>
   stats: StatsApi
   /**

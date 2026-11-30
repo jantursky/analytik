@@ -25,6 +25,33 @@ afterEach(() => {
   Reflect.deleteProperty(navigator, 'globalPrivacyControl')
 })
 
+describe('hash routing and page view props', () => {
+  it('records a page view per route fragment only when hashRouting is on', async () => {
+    start({ hashRouting: true })
+    history.pushState({}, '', '/start?utm_source=news#/pricing')
+    history.pushState({}, '', '/start?utm_source=news#faq')
+    expect((await wire.sent()).map((s) => s.body.u)).toEqual([
+      'https://example.com/start?utm_source=news',
+      'https://example.com/start?utm_source=news#/pricing',
+    ])
+  })
+
+  it('ignores fragment changes by default', async () => {
+    start()
+    location.hash = '#/pricing'
+    window.dispatchEvent(new HashChangeEvent('hashchange'))
+    expect(await wire.types()).toEqual(['pageview'])
+  })
+
+  it('adds default props to every page view and per-view props to one', async () => {
+    const client = start({ props: { plan: 'pro' }, autoPageviews: false })
+    client.pageview({ variant: 'b' })
+    history.pushState({}, '', '/next')
+    client.pageview()
+    expect((await wire.sent()).map((s) => s.body.p)).toEqual([{ plan: 'pro', variant: 'b' }, { plan: 'pro' }])
+  })
+})
+
 describe('pageviews', () => {
   it('sends a strict pageview without ids, private params or fragment', async () => {
     Object.defineProperty(document, 'referrer', { configurable: true, value: 'https://news.example.org/a?x=1' })
@@ -39,6 +66,7 @@ describe('pageviews', () => {
         u: 'https://example.com/start?utm_source=news',
         r: 'https://news.example.org/a',
         sw: screen.width,
+        lg: 'en',
         m: 'strict',
       },
     })

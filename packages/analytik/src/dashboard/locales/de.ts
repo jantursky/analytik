@@ -1141,4 +1141,9 @@ export default {
   Default: 'Standard',
   Dither: 'Dither',
   ASCII: 'ASCII',
+  'Page path rules': 'Regeln für Seitenpfade',
+  'One rule per line: exclude /admin/** drops a path, rewrite /user/:id /user/[id] stores another path. * stays within one segment, ** crosses segments. Rules apply to new visits only.':
+    'Eine Regel pro Zeile: exclude /admin/** verwirft einen Pfad, rewrite /user/:id /user/[id] speichert einen anderen Pfad. * bleibt in einem Segment, ** geht über Segmente hinaus. Regeln gelten nur für neue Besuche.',
+  Screen: 'Bildschirm',
+  'Show more': 'Mehr anzeigen',
 } satisfies Messages

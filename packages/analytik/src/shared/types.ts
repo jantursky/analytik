@@ -28,6 +28,8 @@ export type Dimension =
   | 'browser'
   | 'os'
   | 'device'
+  | 'screen'
+  | 'language'
   | 'event'
   | 'outbound'
   | 'goal'
@@ -79,6 +81,8 @@ export interface Site {
   ignoredIps: string[]
   /** Events from browsers with an admin session are dropped (same-origin setups only). */
   ignoreAdmins: boolean
+  /** Rules applied to page paths before they are stored, at most 50; the first that matches decides. */
+  pathRules: PathRule[]
   /** Targets for goals, at most 20. */
   targets: GoalTarget[]
   /** Share of page views, in percent, that measure Core Web Vitals; 0 turns it off. */
@@ -95,6 +99,12 @@ export interface Site {
   /** Hash of the icon the server stored for the site; null when it holds none. Changes when the icon does. */
   iconHash: string | null
 }
+
+/**
+ * A path rule. The pattern must start with `/`: `*` matches within one segment, `**` across segments and `:name`
+ * is one segment. `exclude` drops what matches; `rewrite` stores `to` instead.
+ */
+export type PathRule = { type: 'exclude'; pattern: string } | { type: 'rewrite'; pattern: string; to: string }
 
 /** The details of a site that can be taken over from its own website. */
 export type SyncField = 'name' | 'color' | 'icon'
@@ -251,6 +261,8 @@ export interface TrackerPayload {
   vid?: string
   sid?: string
   sw?: number
+  /** Primary language of the browser, such as `de`. */
+  lg?: string
   n?: string
   p?: Props
   d?: number

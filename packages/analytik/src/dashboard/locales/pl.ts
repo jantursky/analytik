@@ -1143,4 +1143,9 @@ export default {
   Default: 'Domyślny',
   Dither: 'Dither',
   ASCII: 'ASCII',
+  'Page path rules': 'Reguły ścieżek stron',
+  'One rule per line: exclude /admin/** drops a path, rewrite /user/:id /user/[id] stores another path. * stays within one segment, ** crosses segments. Rules apply to new visits only.':
+    'Jedna reguła na wiersz: exclude /admin/** odrzuca ścieżkę, rewrite /user/:id /user/[id] zapisuje inną ścieżkę. * zostaje w jednym segmencie, ** obejmuje wiele segmentów. Reguły dotyczą tylko nowych wizyt.',
+  Screen: 'Ekran',
+  'Show more': 'Pokaż więcej',
 } satisfies Messages

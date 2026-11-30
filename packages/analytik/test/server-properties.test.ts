@@ -198,3 +198,48 @@ describe.each(storageKinds())('goal properties on %s', (kind) => {
     })
   })
 })
+
+describe.each(storageKinds())('page view properties on %s', (kind) => {
+  let server: TestServer
+  afterEach(() => server.close())
+
+  it('stores props on page views, reports them with type=pageview and filters sessions by them', async () => {
+    server = await testServer(kind)
+    const siteId = (await server.createSite({ privacyMode: 'persistent' })).site.id
+    const view = async (id: string, url: string, p?: Record<string, unknown>) => {
+      await server.event({
+        w: siteId,
+        t: 'pageview',
+        u: url,
+        m: 'persistent',
+        vid: `visitor-${id}`,
+        sid: `session-${id}`,
+        ...(p && { p }),
+      })
+    }
+    await view('0001', 'https://example.com/', { plan: 'pro' })
+    await view('0002', 'https://example.com/#/pricing', { plan: 'pro' })
+    await view('0003', 'https://example.com/', { plan: 'free' })
+
+    const keys = await server.adminJson<PropertiesResult>(`/sites/${siteId}/properties?${RANGE}&type=pageview`)
+    expect(keys.keys).toEqual([{ key: 'plan', events: 3 }])
+    const values = await server.adminJson<PropertiesResult>(
+      `/sites/${siteId}/properties?${RANGE}&type=pageview&key=plan`,
+    )
+    expect(values.values).toEqual([
+      { value: 'pro', visitors: 2, events: 2 },
+      { value: 'free', visitors: 1, events: 1 },
+    ])
+    const pages = await server.adminJson<{ key: string }[]>(`/sites/${siteId}/breakdown?${RANGE}&dimension=page`)
+    expect(pages.map((row) => row.key).sort()).toEqual(['/', '/#/pricing'])
+    const filtered = await server.adminJson<Overview>(`/sites/${siteId}/overview?${RANGE}&prop%3Aplan=pro`)
+    expect(filtered.visitors.value).toBe(2)
+  })
+
+  it('requires a goal name unless it reads page views', async () => {
+    server = await testServer(kind)
+    const siteId = (await server.createSite()).site.id
+    const response = await server.admin(`/sites/${siteId}/properties?${RANGE}`)
+    expect(response.status).toBe(400)
+  })
+})

@@ -22,6 +22,20 @@ describe('cleanUrl', () => {
   })
 })
 
+describe('cleanUrl with hash routing', () => {
+  it('keeps a route fragment without its query, and drops anchors and tokens', () => {
+    expect(cleanUrl('https://example.com/#/pricing', [], true)).toBe('https://example.com/#/pricing')
+    expect(cleanUrl('https://example.com/#!/docs/a', [], true)).toBe('https://example.com/#/docs/a')
+    expect(cleanUrl('https://example.com/#/cb?token=abc&utm_source=mail', [], true)).toBe('https://example.com/#/cb')
+    expect(cleanUrl('https://example.com/#faq', [], true)).toBe('https://example.com/')
+    expect(cleanUrl('https://example.com/#access_token=x', [], true)).toBe('https://example.com/')
+  })
+
+  it('drops every fragment by default', () => {
+    expect(cleanUrl('https://example.com/#/pricing')).toBe('https://example.com/')
+  })
+})
+
 describe('cleanReferrer', () => {
   it('keeps origin and path only', () => {
     expect(cleanReferrer('https://news.example.org/item?id=1&email=a#c')).toBe('https://news.example.org/item')

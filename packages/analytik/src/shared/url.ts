@@ -30,15 +30,17 @@ export function cleanPath(pathname: string): string {
 }
 
 /**
- * The page path to store: the normalized pathname plus the `keepQuery` keys that are not private.
- * Campaign tags and fragments are read elsewhere and never stored in the path.
+ * The page path to store: the normalized pathname plus the `keepQuery` keys that are not private, and a fragment
+ * that is a route (`#/pricing`, `#!/pricing`), which hash routers use; other fragments are never stored.
+ * Campaign tags are read elsewhere and never stored in the path.
  */
 export function pagePath(url: URL, keepQuery: readonly string[] = []): string {
   const kept = [...url.searchParams].filter(([key]) => {
     const lower = key.toLowerCase()
     return keepQuery.includes(lower) && !PRIVATE_PARAMS.has(lower)
   })
-  const path = cleanPath(url.pathname)
+  const route = /^#!?(\/[^?]*)/.exec(url.hash)?.[1]
+  const path = cleanPath(url.pathname) + (route ? '#' + cleanPath(route) : '')
   return kept.length ? `${path}?${new URLSearchParams(kept).toString()}`.slice(0, MAX_PATH) : path
 }
 

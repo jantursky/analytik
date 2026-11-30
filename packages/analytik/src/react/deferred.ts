@@ -20,7 +20,7 @@ export function createDeferred(): DeferredAnalytik {
     track: (...args) => run((c) => c.track(...args)),
     revenue: (...args) => run((c) => c.revenue(...args)),
     identify: (...args) => run((c) => c.identify(...args)),
-    pageview: () => run((c) => c.pageview()),
+    pageview: (...args) => run((c) => c.pageview(...args)),
     attribution: () => new Promise((resolve) => run((c) => resolve(c.attribution()))),
     consent: () => run((c) => c.consent()),
     withdrawConsent: () => run((c) => c.withdrawConsent()),

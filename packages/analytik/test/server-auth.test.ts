@@ -194,7 +194,7 @@ describe('admin options', () => {
         body: JSON.stringify({ w: 'site-00001', t: 'pageview', u: 'https://example.com/' }),
       })
       expect(response.status).toBe(500)
-      expect(await response.json()).toEqual({ error: 'internal error' })
+      expect(await response.json()).toMatchObject({ error: 'internal error' })
       expect(errors).toHaveLength(1)
     } finally {
       console.error = original

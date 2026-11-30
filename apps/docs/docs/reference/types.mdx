@@ -56,11 +56,16 @@ type Dimension =
   | 'browser'
   | 'os'
   | 'device'
+  | 'screen'
+  | 'language'
   | 'event'
   | 'outbound'
   | 'goal'
 
 type Props = Record<string, string | number | boolean | null>
+
+/** `*` matches within one segment, `**` across segments, `:name` is one segment. */
+type PathRule = { type: 'exclude'; pattern: string } | { type: 'rewrite'; pattern: string; to: string }
 ```
 
 ## Site
@@ -81,6 +86,8 @@ interface Site {
   ignoredIps: string[]
   /** Events from browsers holding an admin session are dropped; needs dashboard and tracker on one origin. */
   ignoreAdmins: boolean
+  /** Rules applied to page paths before they are stored, at most 50; the first that matches decides. */
+  pathRules: PathRule[]
   /** Targets for goals, at most 20. */
   targets: GoalTarget[]
   /** Percent of page views, 0 to 100, that measure Core Web Vitals; 0 turns it off. */

@@ -29,6 +29,7 @@ export const site: Site = {
   paused: false,
   ignoredIps: ['10.0.0.1'],
   ignoreAdmins: false,
+  pathRules: [],
   targets: [],
   vitalsSample: 0,
   color: null,

@@ -7,12 +7,14 @@ const ALWAYS_KEPT = /^(utm_\w+|ref|source|payment_id|session_id|subscription_id)
 
 /**
  * Drops the fragment and every query parameter except campaign keys, payment return ids and `keep`.
- * Private parameters are dropped even when listed in `keep`.
+ * Private parameters are dropped even when listed in `keep`. With `hashRouting`, a fragment that is a route
+ * (`#/pricing`, `#!/pricing`) stays without its query; any other fragment is dropped.
  */
-export function cleanUrl(href: string, keep: readonly string[] = []): string {
+export function cleanUrl(href: string, keep: readonly string[] = [], hashRouting = false): string {
   try {
     const url = new URL(href)
-    url.hash = ''
+    const route = hashRouting ? /^#!?(\/[^?]*)/.exec(url.hash) : null
+    url.hash = route?.[1] ? '#' + route[1] : ''
     for (const key of [...url.searchParams.keys()]) {
       if (PRIVATE_KEY.test(key) || !(ALWAYS_KEPT.test(key) || keep.includes(key))) url.searchParams.delete(key)
     }

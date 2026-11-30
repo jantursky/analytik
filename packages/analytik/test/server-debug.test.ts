@@ -18,7 +18,7 @@ describe('debug test data', () => {
     expect(await server.adminJson('/debug')).toEqual({ enabled: false })
     const refused = await server.admin('/debug/generate', { method: 'POST', json: {} })
     expect(refused.status).toBe(404)
-    expect(await refused.json()).toEqual({ error: 'debug tools are off; pass debug: true to createAnalytik()' })
+    expect(await refused.json()).toMatchObject({ error: 'debug tools are off; pass debug: true to createAnalytik()' })
     expect((await server.admin('/debug/sites', { method: 'DELETE' })).status).toBe(404)
     expect((await server.request('/debug/generate', { method: 'POST', body: '{}' })).status).toBe(401)
   })
@@ -129,7 +129,7 @@ describe('debug test data', () => {
     const refuse = async (json: unknown, error: string) => {
       const response = await server?.admin('/debug/generate', { method: 'POST', json })
       expect(response?.status).toBe(400)
-      expect(await response?.json()).toEqual({ error })
+      expect(await response?.json()).toMatchObject({ error })
     }
     await refuse({ sites: 0 }, 'sites must be a whole number from 1 to 20')
     await refuse({ days: 1.5 }, 'days must be a whole number from 0 to 730')

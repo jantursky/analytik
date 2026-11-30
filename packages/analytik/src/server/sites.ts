@@ -6,6 +6,7 @@ import {
   DEFAULT_GROUPS,
   type DefaultsGroup,
   type GoalTarget,
+  type PathRule,
   type PaymentProvider,
   type PrivacyMode,
   type Site,
@@ -14,6 +15,7 @@ import {
 } from '../shared/types'
 import { cleanDomain } from '../shared/url'
 import { AnalytikError, type Context } from './context'
+import { parsePathRules } from './path-rules'
 
 export const PROVIDERS: readonly PaymentProvider[] = [
   'stripe',
@@ -50,6 +52,7 @@ interface SiteRow {
   paused: number
   ignored_ips: string
   ignore_admins: number
+  path_rules: string
   targets: string
   vitals_sample: number
   share_token: string | null
@@ -80,6 +83,7 @@ function toRecord(row: SiteRow): SiteRecord {
     paused: Boolean(row.paused),
     ignoreAdmins: Boolean(row.ignore_admins),
     ignoredIps: parseJson<string[]>(row.ignored_ips, []),
+    pathRules: parseJson<PathRule[]>(row.path_rules, []),
     targets: parseJson<GoalTarget[]>(row.targets, []),
     vitalsSample: row.vitals_sample,
     createdAt: row.created_at,
@@ -117,7 +121,7 @@ export async function getSite(ctx: Pick<Context, 'storage'>, id: string): Promis
 
 export async function requireSite(ctx: Pick<Context, 'storage'>, id: string): Promise<SiteRecord> {
   const site = await getSite(ctx, id)
-  if (!site) throw new AnalytikError('site not found', 404)
+  if (!site) throw new AnalytikError('site not found', 404, 'invalid_site')
   return site
 }
 
@@ -147,6 +151,8 @@ export interface SiteInput {
   ignoredIps?: string[]
   /** Drop events from browsers holding an admin session (needs dashboard and tracker on one origin). */
   ignoreAdmins?: boolean
+  /** Exclude and rewrite rules for page paths, at most 50; replaces the list. */
+  pathRules?: PathRule[]
   /** Targets for goals, at most 20; replaces the list. */
   targets?: GoalTarget[]
   /** Percent of page views, 0 to 100, that measure Core Web Vitals; 0 is off. */
@@ -214,6 +220,7 @@ function validate(input: Record<string, unknown>, current: SiteRecord | null): C
     if (typeof input.ignoreAdmins !== 'boolean') fail('ignoreAdmins must be a boolean')
     columns.ignore_admins = input.ignoreAdmins
   }
+  if (input.pathRules !== undefined) columns.path_rules = JSON.stringify(parsePathRules(input.pathRules))
   if (input.targets !== undefined) {
     const list = input.targets
     if (!Array.isArray(list) || list.length > MAX_TARGETS)

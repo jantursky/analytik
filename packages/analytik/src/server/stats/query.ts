@@ -29,6 +29,8 @@ export const SESSION_COLUMNS: Partial<Record<Dimension, string>> = {
   browser: 'browser',
   os: 'os',
   device: 'device',
+  screen: 'screen_bucket',
+  language: 'language',
 }
 
 /** Dimensions that come from events: the event type and the column holding the key. */
@@ -123,7 +125,7 @@ export function filterSql(filters: FilterValues, dialect: Dialect): Fragment {
       const value = jsonText('fe.props', key.slice(PROP_PREFIX.length), dialect)
       const same = names.map((name) => ` AND ${name.sql}`).join('')
       parts.push(
-        `EXISTS (SELECT 1 FROM events fe WHERE fe.site_id = s.site_id AND fe.session_id = s.id AND fe.type = 'goal' AND ${value.sql} IN (${placeholders(values.length)})${same})`,
+        `EXISTS (SELECT 1 FROM events fe WHERE fe.site_id = s.site_id AND fe.session_id = s.id AND fe.type IN ('goal', 'pageview') AND ${value.sql} IN (${placeholders(values.length)})${same})`,
       )
       params.push(...value.params, ...values, ...names.flatMap((name) => name.params))
       continue

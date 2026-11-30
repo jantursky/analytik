@@ -1134,4 +1134,9 @@ export default {
   Default: 'Varsayılan',
   Dither: 'Dither',
   ASCII: 'ASCII',
+  'Page path rules': 'Sayfa yolu kuralları',
+  'One rule per line: exclude /admin/** drops a path, rewrite /user/:id /user/[id] stores another path. * stays within one segment, ** crosses segments. Rules apply to new visits only.':
+    'Satır başına bir kural: exclude /admin/** bir yolu atar, rewrite /user/:id /user/[id] başka bir yolu kaydeder. * tek bir bölüm içinde kalır, ** bölümleri aşar. Kurallar yalnızca yeni ziyaretlere uygulanır.',
+  Screen: 'Ekran',
+  'Show more': 'Daha fazla göster',
 } satisfies Messages

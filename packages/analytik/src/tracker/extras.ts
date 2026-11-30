@@ -1,4 +1,4 @@
-/*! analytik extras | MIT | opt-in: file downloads and not-found pages, sent through window.analytik */
+/*! analytik extras | MIT | opt-in: file downloads, not-found pages, scroll depth and form submissions, sent through window.analytik */
 
 const DEFAULT_EXTENSIONS = ['pdf', 'zip', 'dmg', 'exe', 'csv', 'xlsx', 'docx', 'pptx', 'mp3', 'mp4']
 
@@ -50,6 +50,40 @@ function notFound(): void {
   track('404', from ? { from } : undefined)
 }
 
+// Deepest of 25, 50, 75 and 100 percent of the page reached by scrolling, sent once when the page is hidden or left.
+function trackScroll(): void {
+  let depth = 0
+  let sent = false
+  addEventListener(
+    'scroll',
+    () => {
+      const percent = ((scrollY + innerHeight) / Math.max(document.documentElement.scrollHeight, 1)) * 100
+      depth = Math.max(depth, [100, 75, 50, 25].find((step) => percent >= step) ?? 0)
+    },
+    { passive: true },
+  )
+  const send = (): void => {
+    if (sent || !depth || document.visibilityState === 'visible') return
+    sent = true
+    track('scroll', { depth: String(depth) })
+  }
+  document.addEventListener('visibilitychange', send)
+  addEventListener('pagehide', () => {
+    if (!sent && depth) {
+      sent = true
+      track('scroll', { depth: String(depth) })
+    }
+  })
+}
+
+// Form submissions: only forms the site marks with data-analytik-form="name"; no field is read.
+function onSubmit(event: Event): void {
+  const name = event.target instanceof Element ? event.target.closest('form')?.getAttribute('data-analytik-form') : null
+  if (name) track('form', { form: name.slice(0, 64) })
+}
+
+if (script?.hasAttribute('data-scroll')) trackScroll()
+if (script?.hasAttribute('data-forms')) document.addEventListener('submit', onSubmit, true)
 document.addEventListener('click', onClick, true)
 document.addEventListener('auxclick', onClick, true)
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', notFound, { once: true })

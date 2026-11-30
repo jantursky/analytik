@@ -14,12 +14,20 @@ describe('createClient in a browser', () => {
     client.track('add_to_cart', { sku: 'A1' })
     client.revenue('purchase', 19.99, { currency: 'usd', orderId: 'o1' })
     expect((await wire.sent()).map((s) => s.body)).toEqual([
-      { w: 'shop', t: 'pageview', u: 'https://shop.example.com/cart?utm_medium=email', sw: screen.width, m: 'strict' },
+      {
+        w: 'shop',
+        t: 'pageview',
+        u: 'https://shop.example.com/cart?utm_medium=email',
+        sw: screen.width,
+        lg: 'en',
+        m: 'strict',
+      },
       {
         w: 'shop',
         t: 'goal',
         u: 'https://shop.example.com/cart?utm_medium=email',
         sw: screen.width,
+        lg: 'en',
         m: 'strict',
         n: 'add_to_cart',
         p: { sku: 'A1' },
@@ -29,6 +37,7 @@ describe('createClient in a browser', () => {
         t: 'revenue',
         u: 'https://shop.example.com/cart?utm_medium=email',
         sw: screen.width,
+        lg: 'en',
         m: 'strict',
         n: 'purchase',
         a: 19.99,

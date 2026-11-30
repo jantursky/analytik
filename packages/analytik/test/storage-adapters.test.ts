@@ -33,8 +33,9 @@ describe.each(storageKinds())('%s storage', (kind) => {
       '0014_api_keys',
       '0015_api_key_allowlist',
       '0016_bot_counts',
+      '0017_path_rules_dimensions',
     ])
-    expect(first.version).toBe('0016_bot_counts')
+    expect(first.version).toBe('0017_path_rules_dimensions')
     const second = await storage.migrate()
     expect(second.applied).toEqual([])
     const rows = await storage.query<{ version: string }>('SELECT version FROM schema_migrations')
@@ -55,6 +56,7 @@ describe.each(storageKinds())('%s storage', (kind) => {
       '0014_api_keys',
       '0015_api_key_allowlist',
       '0016_bot_counts',
+      '0017_path_rules_dimensions',
     ])
   })
 
@@ -138,6 +140,7 @@ describe('0002_imported', () => {
       '0014_api_keys',
       '0015_api_key_allowlist',
       '0016_bot_counts',
+      '0017_path_rules_dimensions',
     ])
     expect(await storage.query('SELECT id, imported FROM sessions')).toEqual([{ id: 'a', imported: null }])
     expect(await storage.query('SELECT id, imported FROM events')).toEqual([{ id: 'e', imported: null }])

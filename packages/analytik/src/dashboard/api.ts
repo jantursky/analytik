@@ -235,10 +235,15 @@ export interface ApiClient {
   deleteTestSites(): Promise<{ deleted: number }>
   overview(siteId: string, query: Query): Promise<Overview>
   timeseries(siteId: string, query: Query): Promise<TimeseriesPoint[]>
-  breakdown(siteId: string, dimension: Dimension, query: Query): Promise<BreakdownRow[]>
+  /** `offset` skips rows already shown, for "Show more". */
+  breakdown(siteId: string, dimension: Dimension, query: Query, options?: { offset?: number }): Promise<BreakdownRow[]>
   bots(siteId: string, query: Query, filters?: BotFilters): Promise<BotStats>
   /** The keys of a goal's custom properties, or with `key` the values of one. */
-  properties(siteId: string, query: Query, options: { name: string; key?: string }): Promise<PropertiesResult>
+  properties(
+    siteId: string,
+    query: Query,
+    options: { name: string; key?: string; type?: 'goal' | 'pageview' },
+  ): Promise<PropertiesResult>
   realtime(siteId: string): Promise<Realtime>
   /** How far each goal target is in its own period, whatever range the dashboard shows. */
   targets(siteId: string): Promise<TargetsResult>
@@ -400,6 +405,7 @@ export function createApiClient(api: string, fetcher: Fetcher = (input, init) =>
           paused: false,
           ignoredIps: [],
           ignoreAdmins: false,
+          pathRules: [],
           targets: [],
           vitalsSample: 0,
           nameSynced: false,
@@ -444,7 +450,8 @@ export function createApiClient(api: string, fetcher: Fetcher = (input, init) =>
     deleteTestSites: () => write('DELETE', '/debug/sites'),
     overview: (id, query) => get(`${site(id)}/overview`, queryParams(query)),
     timeseries: (id, query) => get(`${site(id)}/timeseries`, queryParams(query)),
-    breakdown: (id, dimension, query) => get(`${site(id)}/breakdown`, queryParams({ ...query, dimension })),
+    breakdown: (id, dimension, query, options) =>
+      get(`${site(id)}/breakdown`, queryParams({ ...query, dimension, ...options })),
     properties: (id, query, options) => get(`${site(id)}/properties`, queryParams({ ...query, ...options })),
     bots: (id, query, filters = {}) => {
       const params = queryParams(query)

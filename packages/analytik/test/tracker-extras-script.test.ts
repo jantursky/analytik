@@ -5,6 +5,7 @@ type Listener = [string, EventListenerOrEventListenerObject, boolean | AddEventL
 
 const w = window as Window & { analytik?: Global }
 const added: Listener[] = []
+const addedToWindow: Listener[] = []
 
 /** Loads a fresh copy of analytik-extras.js, optionally as if it were the script tag with `attrs`. */
 async function load(attrs: Record<string, string> = {}): Promise<void> {
@@ -34,11 +35,17 @@ beforeEach(() => {
     added.push([type, fn, opts])
     original(type, fn, opts)
   })
+  const originalWindow = window.addEventListener.bind(window)
+  vi.spyOn(window, 'addEventListener').mockImplementation((type, fn, opts) => {
+    addedToWindow.push([type, fn, opts])
+    originalWindow(type, fn, opts)
+  })
   Object.defineProperty(document, 'referrer', { configurable: true, value: '' })
 })
 
 afterEach(() => {
   for (const [type, fn, opts] of added.splice(0)) document.removeEventListener(type, fn, opts)
+  for (const [type, fn, opts] of addedToWindow.splice(0)) window.removeEventListener(type, fn, opts)
   vi.restoreAllMocks()
   vi.resetModules()
   delete w.analytik
@@ -111,5 +118,74 @@ describe('analytik-extras.js', () => {
     await load()
     expect(spy).not.toHaveBeenCalledWith('track', '404', expect.anything())
     expect(spy).not.toHaveBeenCalledWith('track', '404', undefined)
+  })
+
+  describe('scroll depth', () => {
+    function scrollTo(percent: number): void {
+      Object.defineProperty(document.documentElement, 'scrollHeight', { configurable: true, value: 1000 })
+      Object.defineProperty(window, 'innerHeight', { configurable: true, value: 500 })
+      Object.defineProperty(window, 'scrollY', { configurable: true, value: (percent / 100) * 1000 - 500 })
+      window.dispatchEvent(new Event('scroll'))
+    }
+
+    it('sends the deepest step once when the page is left', async () => {
+      const spy = vi.fn()
+      w.analytik = spy
+      await load({ 'data-scroll': '' })
+      scrollTo(60)
+      scrollTo(55)
+      window.dispatchEvent(new Event('pagehide'))
+      window.dispatchEvent(new Event('pagehide'))
+      expect(spy.mock.calls.filter((c) => c[1] === 'scroll')).toEqual([['track', 'scroll', { depth: '50' }]])
+    })
+
+    it('sends nothing when the visitor never scrolled past 25 percent, or without data-scroll', async () => {
+      const spy = vi.fn()
+      w.analytik = spy
+      await load({ 'data-scroll': '' })
+      scrollTo(20)
+      window.dispatchEvent(new Event('pagehide'))
+      expect(spy).not.toHaveBeenCalled()
+    })
+
+    it('is off without data-scroll', async () => {
+      const spy = vi.fn()
+      w.analytik = spy
+      await load()
+      scrollTo(100)
+      window.dispatchEvent(new Event('pagehide'))
+      expect(spy).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('form submissions', () => {
+    function submit(attrs = ''): void {
+      document.body.innerHTML = `<form ${attrs}><input name="email" value="a@b.c"><button></button></form>`
+      document.querySelector('form')?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    }
+
+    it('sends the name of a marked form and nothing else', async () => {
+      const spy = vi.fn()
+      w.analytik = spy
+      await load({ 'data-forms': '' })
+      submit('data-analytik-form="newsletter"')
+      expect(spy).toHaveBeenCalledWith('track', 'form', { form: 'newsletter' })
+    })
+
+    it('ignores unmarked forms', async () => {
+      const spy = vi.fn()
+      w.analytik = spy
+      await load({ 'data-forms': '' })
+      submit()
+      expect(spy).not.toHaveBeenCalled()
+    })
+
+    it('is off without data-forms', async () => {
+      const spy = vi.fn()
+      w.analytik = spy
+      await load()
+      submit('data-analytik-form="x"')
+      expect(spy).not.toHaveBeenCalled()
+    })
   })
 })

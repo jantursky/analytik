@@ -1,6 +1,7 @@
 import { version } from '../../package.json'
 import { DIMENSIONS } from '../shared/dimensions'
 import { BOT_CATEGORIES } from '../shared/ua'
+import { ERROR_CODES } from './context'
 import { KEY_ROUTES } from './key-access'
 import { COMPARISONS } from './stats/query'
 import { EXPORT_TABLES } from './stats/export'
@@ -94,10 +95,11 @@ export const DESCRIPTIONS: Readonly<Record<string, Described>> = {
     response: 'A series of buckets.',
   },
   'GET /sites/:id/properties': {
-    summary: 'The properties of one goal’s events: its keys, or the values of `key`.',
+    summary: 'The properties of one goal’s or of page view events: their keys, or the values of `key`.',
     query: [
       ...RANGE,
-      { ...text('name', 'The goal name.'), required: true },
+      text('name', 'The goal name. Required unless `type` is `pageview`.'),
+      choice('type', 'What to read: a goal (default) or page views.', ['goal', 'pageview']),
       text('key', 'A property key to list the values of.'),
     ],
     response: 'Keys or values with counts.',
@@ -107,6 +109,14 @@ export const DESCRIPTIONS: Readonly<Record<string, Described>> = {
     query: [
       { ...choice('dimension', 'What to group by.', DIMENSIONS), required: true },
       text('limit', 'Rows to return.', { type: 'integer', minimum: 1 }),
+      text(
+        'offset',
+        'Rows to skip. When given, the response has an `X-Total-Count` header with the number of rows in all.',
+        {
+          type: 'integer',
+          minimum: 0,
+        },
+      ),
       ...RANGE,
     ],
     response: 'Rows with counts.',
@@ -320,8 +330,11 @@ export function openApiDocument(): Json {
       schemas: {
         Error: {
           type: 'object',
-          required: ['error'],
-          properties: { error: { type: 'string' } },
+          required: ['error', 'code'],
+          properties: {
+            error: { type: 'string', description: 'For people; the wording may change.' },
+            code: { type: 'string', enum: [...ERROR_CODES], description: 'For programs; stable between releases.' },
+          },
         },
       },
       headers: {

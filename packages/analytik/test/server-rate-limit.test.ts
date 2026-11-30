@@ -50,7 +50,7 @@ describe.each(storageKinds())('event rate limit on %s', (kind) => {
     expect(limited.status).toBe(429)
     expect(limited.headers.get('retry-after')).toMatch(/^\d+$/)
     expect(Number(limited.headers.get('retry-after'))).toBeGreaterThanOrEqual(1)
-    expect(await limited.json()).toEqual({ error: 'too many requests' })
+    expect(await limited.json()).toMatchObject({ error: 'too many requests' })
     expect(await count()).toBe(300)
     expect(await server.rows('SELECT * FROM rate_limits')).toEqual([])
     // Another address is unaffected, and the next minute starts fresh.

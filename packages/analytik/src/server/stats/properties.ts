@@ -10,29 +10,33 @@ export const MAX_KEYS = 20
 export const MAX_VALUES = 50
 
 interface Options {
-  /** The goal whose events are read. */
+  /** The goal whose events are read; ignored for `type: 'pageview'`. */
   name: string
+  /** Read the properties of page views instead of a goal. */
+  type?: 'goal' | 'pageview'
   /** Lists the values of this key; without it, the keys. */
   key?: string
 }
 
 /**
  * The custom properties of one goal's events in the range: its keys with event counts, or the values of one key
- * with visitors and events (at most 50, the rest as `other`). Goal events only, so sign-in properties are never read.
+ * with visitors and events (at most 50, the rest as `other`). Goal or page view events only, so sign-in properties
+ * are never read.
  */
 export async function properties(
   ctx: Context,
   site: SiteRecord,
   query: StatsQuery,
-  { name, key }: Options,
+  { name, key, type = 'goal' }: Options,
 ): Promise<PropertiesResult> {
-  if (!name) throw new AnalytikError('name (the goal) is required')
+  const pageviews = type === 'pageview'
+  if (!pageviews && !name) throw new AnalytikError('name (the goal) is required')
   if (key !== undefined && !isPropKey(key)) throw new AnalytikError('key must be 1 to 64 letters, digits, _ . or -')
   const filters = filterSql(query.filters, query.dialect)
   const from = 'FROM events e JOIN sessions s ON s.site_id = e.site_id AND s.id = e.session_id'
-  const where = `WHERE e.site_id = ? AND e.type = 'goal' AND e.name = ? AND e.ts >= ? AND e.ts < ? AND e.props IS NOT NULL${filters.sql}`
+  const where = `WHERE e.site_id = ? AND e.type = ? AND ${pageviews ? 'e.name IS NULL' : 'e.name = ?'} AND e.ts >= ? AND e.ts < ? AND e.props IS NOT NULL${filters.sql}`
   const base = `${from} ${where}`
-  const params = [site.id, name, query.from, query.to, ...filters.params]
+  const params = [site.id, type, ...(pageviews ? [] : [name]), query.from, query.to, ...filters.params]
 
   if (key === undefined) {
     const each = jsonEach('e.props', query.dialect)

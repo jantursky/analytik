@@ -51,7 +51,7 @@ import { events, payments, realtime, sessionDetail, sessions } from '../stats/ac
 import { botFilters, botStats } from '../stats/bots'
 import { PROP_PREFIX, isFilterKey } from '../../shared/dimensions'
 import type { Dialect } from '../../storage/types'
-import { breakdown } from '../stats/breakdown'
+import { breakdown, breakdownTotal } from '../stats/breakdown'
 import { properties } from '../stats/properties'
 import { createWebhook, deleteWebhook, listWebhooks, testWebhook, updateWebhook } from '../webhooks'
 import { EXPORT_TABLES, exportCsvStream, exportJson, exportNdjson } from '../stats/export'
@@ -397,12 +397,19 @@ export function adminRoutes(app: Hono<AdminEnv>, ctx: Context): void {
   app.get('/sites/:id/properties', async (c) => {
     const key = c.req.query('key')
     const name = c.req.query('name') ?? ''
-    return c.json(await properties(ctx, c.get('site'), query(c), { name, ...(key !== undefined && { key }) }))
+    const type = c.req.query('type') === 'pageview' ? 'pageview' : 'goal'
+    return c.json(await properties(ctx, c.get('site'), query(c), { name, type, ...(key !== undefined && { key }) }))
   })
   app.get('/sites/:id/breakdown', async (c) => {
     const dimension = c.req.query('dimension') ?? ''
     if (!isDimension(dimension)) throw new AnalytikError(`dimension must be one of ${DIMENSIONS.join(', ')}`)
-    return c.json(await breakdown(ctx, c.get('site'), dimension, query(c), limitParam(c, 100)))
+    const offset = c.req.query('offset')
+    if (offset !== undefined && !/^\d+$/.test(offset)) throw new AnalytikError('offset must be a whole number')
+    const rows = await breakdown(ctx, c.get('site'), dimension, query(c), limitParam(c, 100), Number(offset ?? 0))
+    // A client that pages asks for the number of rows there are in all.
+    if (offset !== undefined)
+      c.header('x-total-count', String(await breakdownTotal(ctx, c.get('site'), dimension, query(c))))
+    return c.json(rows)
   })
   app.get('/sites/:id/bots', async (c) =>
     c.json(await botStats(ctx, c.get('site'), query(c), botFilters(new URL(c.req.url).searchParams))),

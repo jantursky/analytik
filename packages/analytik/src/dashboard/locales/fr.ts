@@ -1145,4 +1145,9 @@ export default {
   Default: 'Par défaut',
   Dither: 'Dither',
   ASCII: 'ASCII',
+  'Page path rules': 'Règles de chemin de page',
+  'One rule per line: exclude /admin/** drops a path, rewrite /user/:id /user/[id] stores another path. * stays within one segment, ** crosses segments. Rules apply to new visits only.':
+    'Une règle par ligne : exclude /admin/** ignore un chemin, rewrite /user/:id /user/[id] enregistre un autre chemin. * reste dans un segment, ** traverse les segments. Les règles ne s’appliquent qu’aux nouvelles visites.',
+  Screen: 'Écran',
+  'Show more': 'Afficher plus',
 } satisfies Messages

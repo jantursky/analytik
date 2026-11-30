@@ -19,6 +19,8 @@ export const DIMENSIONS: readonly Dimension[] = [
   'browser',
   'os',
   'device',
+  'screen',
+  'language',
   'event',
   'outbound',
   'goal',

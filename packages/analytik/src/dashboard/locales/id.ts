@@ -1130,4 +1130,9 @@ export default {
   Default: 'Bawaan',
   Dither: 'Dither',
   ASCII: 'ASCII',
+  'Page path rules': 'Aturan jalur halaman',
+  'One rule per line: exclude /admin/** drops a path, rewrite /user/:id /user/[id] stores another path. * stays within one segment, ** crosses segments. Rules apply to new visits only.':
+    'Satu aturan per baris: exclude /admin/** membuang jalur, rewrite /user/:id /user/[id] menyimpan jalur lain. * tetap dalam satu segmen, ** melintasi segmen. Aturan hanya berlaku untuk kunjungan baru.',
+  Screen: 'Layar',
+  'Show more': 'Tampilkan lebih banyak',
 } satisfies Messages

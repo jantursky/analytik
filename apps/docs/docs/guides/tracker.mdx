@@ -23,7 +23,23 @@ The full list is in the [attribute reference](/reference/tracker-attributes). Th
 | `data-allow-localhost`     | Send events from `localhost`. Off by default.                                                                                                       |
 | `data-require-interaction` | Wait for the first interaction or 3 s of visibility before the first pageview. On.                                                                  |
 | `data-keep-query`          | Comma-separated query keys the tracker sends. The server also needs them in `privacy.keepQuery`.                                                    |
+| `data-hash-routing`        | Record a page view per route fragment (`#/pricing`). See [Hash routers](#hash-routers).                                                             |
+| `data-props`               | Properties on every page view. See [Page view properties](#page-view-properties).                                                                   |
 | `data-ping-interval`       | Seconds between activity updates while the page is open. `240`; `0` only on leaving. See [Activity updates](#activity-updates).                     |
+
+## Hash routers
+
+Single-page apps that keep the route in the fragment (`/#/pricing`) record every page as `/` unless you opt in: add `data-hash-routing` and each route change is a page view with the route in its path (`/#/pricing`). Only fragments that start with `#/` or `#!/` count, and only the route path is kept: anchors (`#faq`), tokens in the fragment and the fragment's own query are dropped. Anchor links never count as page views.
+
+## Page view properties
+
+Attach properties to page views, to slice traffic by plan, test variant or language, the way goals carry them:
+
+```html
+<script defer src="/js/analytik.js" data-site="SITE_ID" data-props='{"plan":"pro"}'></script>
+```
+
+`data-props` goes on every page view. For one view, call `analytik.pageview({ variant: 'b' })`; combine it with `data-auto-pageviews="false"` when your router should decide when a page view is sent. The same limits as for goal properties apply. Read them with `GET /sites/:id/properties?type=pageview` (and `&key=plan` for the values), or filter any report with `prop:plan`.
 
 ## Activity updates
 
@@ -65,6 +81,8 @@ The core tracker does not record file downloads or not-found pages, to stay smal
 
 - **Downloads.** A click on a link whose path ends in a listed extension sends a goal named `download` with a `file` property: the path, without query string or fragment. The default list is pdf, zip, dmg, exe, csv, xlsx, docx, pptx, mp3 and mp4. Change it with `data-extensions="epub odt"` on the script tag.
 - **Not-found pages.** A page marked as not found sends one goal named `404` with the referrer's origin and path in a `from` property, when there is a referrer. Mark the page with `<meta name="analytik-404">` in its head, or `data-analytik-404` on `<body>`. Marking is up to your site: the tracker cannot read the HTTP status.
+- **Scroll depth.** With `data-scroll` on the extras script, leaving the page sends one `scroll` goal with `depth` set to 25, 50, 75 or 100, the deepest step reached by scrolling. A page nobody scrolled past a quarter sends nothing.
+- **Forms.** With `data-forms`, submitting a form marked `data-analytik-form="newsletter"` sends a `form` goal with the form's name. Field names and values are never read, and unmarked forms send nothing.
 - **Same rules as every event.** The goals go through the core's consent, Do Not Track and bot rules, and carry no query parameters. Events from the extras wait for the core when it loads after them.
 - **Content-Security-Policy.** The second script needs the same allowance as `analytik.js`, as with [Core Web Vitals](#core-web-vitals).
 - **Where the file comes from.** Copy `analytik/analytik-extras.js` next to `analytik.js`. The standalone server does not serve it yet.

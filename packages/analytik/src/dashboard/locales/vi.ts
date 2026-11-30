@@ -1132,4 +1132,9 @@ export default {
   Default: 'Mặc định',
   Dither: 'Dither',
   ASCII: 'ASCII',
+  'Page path rules': 'Quy tắc đường dẫn trang',
+  'One rule per line: exclude /admin/** drops a path, rewrite /user/:id /user/[id] stores another path. * stays within one segment, ** crosses segments. Rules apply to new visits only.':
+    'Mỗi dòng một quy tắc: exclude /admin/** loại bỏ một đường dẫn, rewrite /user/:id /user/[id] lưu một đường dẫn khác. * nằm trong một đoạn, ** trải qua nhiều đoạn. Quy tắc chỉ áp dụng cho lượt truy cập mới.',
+  Screen: 'Màn hình',
+  'Show more': 'Xem thêm',
 } satisfies Messages

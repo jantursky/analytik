@@ -1127,4 +1127,9 @@ export default {
   Default: 'デフォルト',
   Dither: 'Dither',
   ASCII: 'ASCII',
+  'Page path rules': 'ページパスのルール',
+  'One rule per line: exclude /admin/** drops a path, rewrite /user/:id /user/[id] stores another path. * stays within one segment, ** crosses segments. Rules apply to new visits only.':
+    '1行に1つのルール: exclude /admin/** はパスを破棄し、rewrite /user/:id /user/[id] は別のパスを保存します。* は1つのセグメント内、** は複数のセグメントにまたがります。ルールは新しい訪問にのみ適用されます。',
+  Screen: '画面',
+  'Show more': 'さらに表示',
 } satisfies Messages

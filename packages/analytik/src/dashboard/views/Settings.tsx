@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { type ComponentType, type SubmitEvent, useEffect, useRef, useState } from 'react'
 
-import type { GoalTarget, PaymentProvider, PrivacyMode, Site, TargetPeriod } from '../../shared/types'
+import type { GoalTarget, PathRule, PaymentProvider, PrivacyMode, Site, TargetPeriod } from '../../shared/types'
 import { cleanDomain, domainProblem } from '../../shared/url'
 import type { ExportFormat } from '../api'
 import { useDashboard } from '../context'
@@ -265,6 +265,11 @@ export function VitalsSettings() {
 export function PrivacySettings() {
   const { client, site } = useDashboard()
   const [ignoredIps, setIgnoredIps] = useState(site.ignoredIps.join('\n'))
+  const [pathRules, setPathRules] = useState(
+    site.pathRules
+      .map((rule) => (rule.type === 'rewrite' ? `rewrite ${rule.pattern} ${rule.to}` : `exclude ${rule.pattern}`))
+      .join('\n'),
+  )
   const [ipProblem, setIpProblem] = useState(false)
   const addMyIp = (): void => {
     setIpProblem(false)
@@ -284,8 +289,17 @@ export function PrivacySettings() {
   const ignoreLink = `https://${site.domain}/?analytik_ignore=true`
   const undoLink = `https://${site.domain}/?analytik_ignore=false`
   const { draft, set, submit, outcome } = useSiteForm(
-    ['privacyMode', 'retentionDays', 'ignoredIps', 'ignoreAdmins', 'allowLocalhost'],
+    ['privacyMode', 'retentionDays', 'ignoredIps', 'ignoreAdmins', 'allowLocalhost', 'pathRules'],
     (patch) => {
+      // One rule per line: `exclude /admin/**` or `rewrite /user/:id /user/[id]`; a line that is neither reaches the server as is.
+      patch.pathRules = pathRules
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .map((line) => {
+          const [type, pattern, to] = line.split(/\s+/)
+          return (type === 'exclude' ? { type, pattern } : { type, pattern, to }) as PathRule
+        })
       patch.ignoredIps = ignoredIps
         .split(/[\s,]+/)
         .map((ip) => ip.trim())
@@ -377,6 +391,20 @@ export function PrivacySettings() {
             </span>
           </Field>
         </div>
+        <Field
+          label={t('Page path rules')}
+          hint={t(
+            'One rule per line: exclude /admin/** drops a path, rewrite /user/:id /user/[id] stores another path. * stays within one segment, ** crosses segments. Rules apply to new visits only.',
+          )}
+        >
+          <textarea
+            className="analytik-input"
+            rows={3}
+            spellCheck={false}
+            value={pathRules}
+            onChange={(e) => setPathRules(e.target.value)}
+          />
+        </Field>
         <Field
           label={t('Ignore this browser')}
           hint={t(

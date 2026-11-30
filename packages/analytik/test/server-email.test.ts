@@ -207,7 +207,7 @@ describe('test email', () => {
     mail.fail.error = new Error('domain not verified')
     const failed = await server.admin('/email/test', { method: 'POST', json: {} })
     expect(failed.status).toBe(502)
-    expect(await failed.json()).toEqual({ error: 'domain not verified' })
+    expect(await failed.json()).toMatchObject({ error: 'domain not verified' })
     const bad = await server.admin('/email/test', { method: 'POST', json: { to: 'nope' } })
     expect(bad.status).toBe(400)
   })

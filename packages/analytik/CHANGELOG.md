@@ -6,6 +6,14 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- Tracker: `data-hash-routing` for hash routers, properties on page views (`data-props`, `analytik.pageview(props)`), and opt-in scroll-depth and form goals in `analytik-extras.js`.
+- Path rules per site (Settings, Privacy): exclude paths such as `/admin/**`, or rewrite `/user/:id` before storing.
+- Language and screen size as breakdown and filter dimensions; run `analytik upgrade` (older sessions show as unknown).
+- Breakdowns take `offset` and answer `X-Total-Count`; the dashboard tables have Show more.
+- `trackPageview` and `trackGoal` on the server instance, and a stable `code` in every error response.
+
 ## [1.33.1]
 
 ### Changed

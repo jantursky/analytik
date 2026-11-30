@@ -1,5 +1,5 @@
 /*! analytik | MIT | <script defer src="https://YOUR-HOST/js/analytik.js" data-site="SITE_ID"></script> */
-import type { PrivacyMode } from '../shared/types'
+import type { PrivacyMode, Props } from '../shared/types'
 import { createEngine } from './engine'
 import { replay, toGlobal } from './global'
 import type { AnalytikGlobal } from './types'
@@ -18,6 +18,15 @@ if (script && !w.analytik?.track) {
     return value == null ? fallback : value !== 'false'
   }
   const src = script.getAttribute('src')
+  /** `data-props='{"plan":"pro"}'`; anything that is not a JSON object is ignored. */
+  const parseProps = (json: string | null): Props | undefined => {
+    try {
+      const value: unknown = json ? JSON.parse(json) : undefined
+      return value && typeof value === 'object' && !Array.isArray(value) ? (value as Props) : undefined
+    } catch {
+      return undefined
+    }
+  }
 
   const engine = createEngine({
     site: attr('site') ?? '',
@@ -28,6 +37,9 @@ if (script && !w.analytik?.track) {
     requireInteraction: flag('require-interaction', true),
     keepQuery: attr('keep-query')?.split(/[\s,]+/),
     debug: flag('debug', false),
+    autoPageviews: flag('auto-pageviews', true),
+    hashRouting: flag('hash-routing', false),
+    props: parseProps(attr('props')),
     autoOutbound: flag('auto-outbound', true),
     autoTrackAttrs: flag('auto-track-attrs', true),
     pingInterval: attr('ping-interval') == null ? undefined : Number(attr('ping-interval')),

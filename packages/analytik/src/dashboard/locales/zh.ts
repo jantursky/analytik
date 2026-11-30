@@ -1097,4 +1097,9 @@ export default {
   Default: '默认',
   Dither: 'Dither',
   ASCII: 'ASCII',
+  'Page path rules': '页面路径规则',
+  'One rule per line: exclude /admin/** drops a path, rewrite /user/:id /user/[id] stores another path. * stays within one segment, ** crosses segments. Rules apply to new visits only.':
+    '每行一条规则：exclude /admin/** 丢弃某个路径，rewrite /user/:id /user/[id] 改为保存另一个路径。* 只匹配一段，** 可跨多段。规则只适用于新的访问。',
+  Screen: '屏幕',
+  'Show more': '显示更多',
 } satisfies Messages

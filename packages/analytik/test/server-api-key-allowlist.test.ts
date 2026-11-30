@@ -78,7 +78,7 @@ describe('enforcement', () => {
     expect((await from(secret, LISTED)).status).toBe(200)
     const refused = await from(secret, OTHER)
     expect(refused.status).toBe(403)
-    expect(await refused.json()).toEqual({ error: 'this key cannot be used from this address' })
+    expect(await refused.json()).toMatchObject({ error: 'this key cannot be used from this address' })
   })
 
   it('matches an IPv6 range', async () => {
@@ -91,14 +91,14 @@ describe('enforcement', () => {
     const { secret } = await made({ ipAllowlist: ['0.0.0.0/0'] })
     const refused = await from(secret, null)
     expect(refused.status).toBe(403)
-    expect(await refused.json()).toEqual({ error: 'this key cannot be used from this address' })
+    expect(await refused.json()).toMatchObject({ error: 'this key cannot be used from this address' })
     expect((await events('denied_ip'))[0]?.detail).toBe('unknown')
   })
 
   it('checks the address before scope and site, so a refused address learns nothing about them', async () => {
     const { secret } = await made({ ipAllowlist: [LISTED] })
     const refused = await from(secret, OTHER, '/v1/email')
-    expect(await refused.json()).toEqual({ error: 'this key cannot be used from this address' })
+    expect(await refused.json()).toMatchObject({ error: 'this key cannot be used from this address' })
     expect(((await (await from(secret, LISTED, '/v1/email')).json()) as { error: string }).error).toContain(
       'not available to API keys',
     )

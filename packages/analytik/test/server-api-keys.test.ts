@@ -358,7 +358,7 @@ describe('scopes and sites', () => {
     expect((await asKey(secret, '/summary')).status).toBe(200)
     const write = await asKey(secret, `/sites/${site.id}`, { method: 'PATCH', body: '{"name":"x"}' })
     expect(write.status).toBe(403)
-    expect(await write.json()).toEqual({ error: 'this key is read-only' })
+    expect(await write.json()).toMatchObject({ error: 'this key is read-only' })
   })
 
   it('lets a write key change a site, notes and funnels', async () => {
@@ -443,7 +443,7 @@ describe('scopes and sites', () => {
     const { secret } = await made()
     const write = await asKey(secret, `/v1/sites/${site.id}`, { method: 'PATCH', body: '{"name":"x"}' })
     expect(write.status).toBe(403)
-    expect(await write.json()).toEqual({ error: 'this key is read-only' })
+    expect(await write.json()).toMatchObject({ error: 'this key is read-only' })
     expect((await asKey(secret, '/v1/api-keys')).status).toBe(403)
     const me = await asKey(secret, '/v1/auth/me')
     expect(await me.json()).toMatchObject({ loggedIn: false })

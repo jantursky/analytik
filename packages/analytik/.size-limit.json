@@ -3,7 +3,7 @@
     "name": "Tracker script (analytik.js)",
     "path": "dist/analytik.js",
     "gzip": true,
-    "limit": "4 kB"
+    "limit": "4.3 kB"
   },
   {
     "name": "Core Web Vitals script (analytik-vitals.js, loaded only by sites that measure them)",
@@ -12,7 +12,7 @@
     "limit": "1 kB"
   },
   {
-    "name": "Tracker extras (analytik-extras.js, opt-in: downloads and not-found pages)",
+    "name": "Tracker extras (analytik-extras.js, opt-in: downloads, not-found pages, scroll depth and forms)",
     "path": "dist/analytik-extras.js",
     "gzip": true,
     "limit": "1 kB"
@@ -35,13 +35,13 @@
     "path": "dist/dashboard.js",
     "ignore": ["react", "react-dom", "@base-ui/react", "motion", "recharts"],
     "gzip": true,
-    "limit": "635 kB"
+    "limit": "640 kB"
   },
   {
     "name": "Language catalogs, all together (each is a lazy chunk of about 14 kB for one of seventeen languages, loaded only for that language)",
     "path": "dist/chunks/{sk,cs,de,es,fr,pt,pl,it,nl,ru,tr,ja,zh,ko,id,hi,vi}-*.js",
     "gzip": true,
-    "limit": "425 kB"
+    "limit": "429 kB"
   },
   {
     "name": "Country flags (a lazy chunk, loaded when the first country is shown)",
@@ -85,14 +85,14 @@
     "path": "dist/standalone.js",
     "ignore": ["hono"],
     "gzip": true,
-    "limit": "996 kB"
+    "limit": "1001 kB"
   },
   {
     "name": "Server (the test data generator is a lazy chunk, counted here)",
     "path": "dist/server.js",
     "ignore": ["hono"],
     "gzip": true,
-    "limit": "63 kB"
+    "limit": "64 kB"
   },
   {
     "name": "D1 storage",
@@ -104,7 +104,7 @@
     "name": "Postgres storage",
     "path": "dist/storage/postgres.js",
     "gzip": true,
-    "limit": "3.3 kB"
+    "limit": "3.4 kB"
   },
   {
     "name": "Payment adapters",

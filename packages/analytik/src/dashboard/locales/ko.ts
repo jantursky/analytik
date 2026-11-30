@@ -1120,4 +1120,9 @@ export default {
   Default: '기본',
   Dither: 'Dither',
   ASCII: 'ASCII',
+  'Page path rules': '페이지 경로 규칙',
+  'One rule per line: exclude /admin/** drops a path, rewrite /user/:id /user/[id] stores another path. * stays within one segment, ** crosses segments. Rules apply to new visits only.':
+    '한 줄에 규칙 하나: exclude /admin/** 는 경로를 버리고, rewrite /user/:id /user/[id] 는 다른 경로를 저장합니다. * 는 한 세그먼트 안에서만, ** 는 여러 세그먼트에 걸쳐 일치합니다. 규칙은 새 방문에만 적용됩니다.',
+  Screen: '화면',
+  'Show more': '더 보기',
 } satisfies Messages

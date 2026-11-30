@@ -35,6 +35,8 @@ export const DIMENSION_LABELS: Record<Dimension, string> = {
   browser: msg('Browser'),
   os: msg('OS'),
   device: msg('Device'),
+  screen: msg('Screen'),
+  language: msg('Language'),
   event: msg('Event'),
   outbound: msg('Outbound link'),
   goal: msg('Goal'),
@@ -71,6 +73,8 @@ const PARTS_OF_A_WHOLE = new Set<Dimension>([
   'browser',
   'os',
   'device',
+  'screen',
+  'language',
 ])
 
 /** Dimensions whose rows are page paths or addresses, so a row can offer to copy its URL. */
@@ -127,9 +131,27 @@ export function BreakdownCard({ title, dimensions, metric = 'visitors', limit = 
   const rows = useResource(requestKey('breakdown', site.id, dimension, query), () =>
     client.breakdown(site.id, dimension, query).then((list) => ({ dimension, list })),
   )
+  // Rows beyond the first page, loaded with "Show more"; they belong to one request and are dropped with it.
+  const requestId = requestKey('breakdown', site.id, dimension, query)
+  const [more, setMore] = useState<{ id: string; rows: BreakdownRow[]; done: boolean }>({
+    id: '',
+    rows: [],
+    done: false,
+  })
+  const [loadingMore, setLoadingMore] = useState(false)
+  const extra = more.id === requestId ? more : { id: requestId, rows: [], done: false }
+  const showMore = (): void => {
+    if (!rows.data) return
+    setLoadingMore(true)
+    client
+      .breakdown(site.id, dimension, query, { offset: rows.data.list.length + extra.rows.length })
+      .then((next) => setMore({ id: requestId, rows: [...extra.rows, ...next], done: next.length < EXPANDED_LIMIT }))
+      .catch(() => setMore({ ...extra, id: requestId, done: true }))
+      .finally(() => setLoadingMore(false))
+  }
   const format = metric === 'revenue' ? (v: number) => formatMoney(v, site.currency) : formatNumber
   const shown = rows.data
-  const data = (shown?.list ?? []).filter((r: BreakdownRow) => metric !== 'revenue' || r.revenue)
+  const data = [...(shown?.list ?? []), ...extra.rows].filter((r: BreakdownRow) => metric !== 'revenue' || r.revenue)
   // Shares need every row: a list cut off at the server's limit would leave out part of the whole.
   const total =
     shown && PARTS_OF_A_WHOLE.has(shown.dimension) && shown.list.length < EXPANDED_LIMIT
@@ -171,7 +193,7 @@ export function BreakdownCard({ title, dimensions, metric = 'visitors', limit = 
               }))}
               formatValue={format}
               onSelect={(key) => addFilter(shown.dimension, key)}
-              limit={expanded ? EXPANDED_LIMIT : limit}
+              limit={expanded ? Math.max(EXPANDED_LIMIT, data.length) : limit}
               metric={metric}
               total={total}
             />
@@ -184,6 +206,11 @@ export function BreakdownCard({ title, dimensions, metric = 'visitors', limit = 
                   onClick={() => setExpanded(!expanded)}
                 >
                   {expanded ? t('Fewer') : t('Details')}
+                </button>
+              )}
+              {expanded && shown.list.length >= EXPANDED_LIMIT && !extra.done && (
+                <button type="button" className="analytik-details" disabled={loadingMore} onClick={showMore}>
+                  {t('Show more')}
                 </button>
               )}
               {data.length > 0 && (

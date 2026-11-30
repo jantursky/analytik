@@ -414,7 +414,10 @@ describe('page paths and retention', () => {
       userAgent: CHROME,
     })
     expect(result).toMatchObject({ status: 202 })
-    expect(await server.analytik.ingest({ payload: null })).toEqual({ status: 400, error: 'payload must be an object' })
+    expect(await server.analytik.ingest({ payload: null })).toMatchObject({
+      status: 400,
+      error: 'payload must be an object',
+    })
     expect(await server.analytik.ingest({ payload: { w: site.id, ...page('/') } })).toMatchObject({ filtered: 'bot' })
   })
 })

@@ -402,7 +402,9 @@ export const BLOCKS = {
     description: msg('Countries, regions and cities.'),
     category: 'Audience',
     wide: false,
-    render: () => <BreakdownCard title={t('Geography')} dimensions={['country', 'region', 'city']} limit={8} />,
+    render: () => (
+      <BreakdownCard title={t('Geography')} dimensions={['country', 'region', 'city', 'language']} limit={8} />
+    ),
   },
   pages: {
     name: msg('Pages'),
@@ -416,7 +418,7 @@ export const BLOCKS = {
     description: msg('Browsers, operating systems and device types.'),
     category: 'Audience',
     wide: false,
-    render: () => <BreakdownCard title={t('Devices')} dimensions={['browser', 'os', 'device']} limit={8} />,
+    render: () => <BreakdownCard title={t('Devices')} dimensions={['browser', 'os', 'device', 'screen']} limit={8} />,
   },
   goals: {
     name: msg('Goals'),
