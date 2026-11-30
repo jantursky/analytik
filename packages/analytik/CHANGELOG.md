@@ -6,6 +6,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.33.0]
+
 ### Changed
 
 - Bots: crawler requests are stored as counts per 15-minute slot instead of one row per request. Run `analytik upgrade` to migrate `bot_requests` into `bot_counts`; back up the database first.
