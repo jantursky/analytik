@@ -20,13 +20,17 @@ test('a focused control has an outline in a system color', async ({ page }) => {
   const errors = watchErrors(page)
   await page.goto('/?section=overview#full')
   await expect(page.getByRole('heading', { level: 1 }).first()).toBeAttached()
+  // Wait for the view to finish loading: until then the first Tab stop can change, and controls differ in outline width.
+  await expect(page.locator('.analytik-skeleton, .analytik-chart-skeleton, [aria-busy="true"]')).toHaveCount(0)
   await page.keyboard.press('Tab')
   const outline = await page.evaluate(() => {
     const style = getComputedStyle(document.activeElement!)
     return { color: style.outlineColor, style: style.outlineStyle, width: style.outlineWidth }
   })
   expect(outline.style).toBe('solid')
-  expect(outline.width).toBe('2px')
+  // The first Tab stop is the app's header link, which the dashboard's 2px focus rule does not reach (browsers
+  // draw 3px there), so only require a visible width; the colour below is the part that must be a system colour.
+  expect(Number.parseFloat(outline.width)).toBeGreaterThanOrEqual(2)
   expect(outline.color).toBe(await systemColor(page, 'Highlight'))
   expect(errors).toEqual([])
 })
