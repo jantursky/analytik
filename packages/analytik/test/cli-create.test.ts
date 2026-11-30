@@ -185,6 +185,28 @@ describe('upgrading a project', () => {
     }
   })
 
+  it('writes a Docker project with its own secrets and no database password in the files', () => {
+    const dir = temp('docker')
+    const { io, calls } = fakeIo()
+    const result = createProject({ dir, target: 'docker', version: '1.9.0', deploy: true, password: 'pw' }, io)
+    expect(result.password).toBe('pw')
+    expect(calls).toEqual([])
+    const env = readFileSync(join(dir, '.env'), 'utf8')
+    expect(env).toContain('ADMIN_PASSWORD=pw')
+    expect(env).toMatch(/SESSION_SECRET=\S{32,}/)
+    expect(env).toMatch(/POSTGRES_PASSWORD=\S+/)
+    expect(readFileSync(join(dir, 'package.json'), 'utf8')).toContain('"analytik": "^1.9.0"')
+    expect(readFileSync(join(dir, '.gitignore'), 'utf8')).toContain('.env')
+    for (const file of ['Dockerfile', 'compose.yaml', 'server.mjs', '.dockerignore']) {
+      expect(readFileSync(join(dir, file), 'utf8')).not.toContain('pw')
+    }
+    const { io: upgradeIo, logs } = installer('1.9.0')
+    mkdirSync(join(dir, 'node_modules/analytik'), { recursive: true })
+    writeFileSync(join(dir, 'node_modules/analytik/package.json'), JSON.stringify({ version: '1.9.0' }))
+    upgradeProject({ dir, deploy: true }, upgradeIo)
+    expect(logs.join('\n')).toContain('docker compose up -d --build')
+  })
+
   it('tells a Vercel project how to deploy, reports no change, and names what failed', () => {
     const dir = temp('vercel')
     createProject({ dir, target: 'vercel', version: '1.1.0', deploy: false }, fakeIo().io)
@@ -261,8 +283,13 @@ describe('the create command', () => {
     expect(made.code).toBe(0)
     expect(made.stdout).toContain('npx vercel')
     expect(existsSync(join(vercel, 'api/index.ts'))).toBe(true)
+    const docker = temp('docker-cli')
+    const compose = await run(docker, '--target', 'docker')
+    expect(compose.code).toBe(0)
+    expect(compose.stdout).toContain('docker compose up')
+    expect(existsSync(join(docker, 'Dockerfile'))).toBe(true)
     const refused = await run(temp('nope'), '--target', 'heroku')
     expect(refused.code).toBe(2)
-    expect(refused.stderr).toContain('--target must be one of cloudflare, vercel')
+    expect(refused.stderr).toContain('--target must be one of cloudflare, vercel, docker')
   })
 })

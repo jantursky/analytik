@@ -23,3 +23,4 @@ You'll get an answer within a week. Once a fix is released, the advisory is publ
 - Request sizes are capped. A tracker event may be at most 8 KB, and larger bodies get a 413.
 - Each site has a retention period (`retention_days`), and the admin API can delete everything older than a given date in one request. Set the period before you start collecting.
 - Admins can export all of a site's data as JSON or CSV, for backup. Treat an export file like the database itself.
+- Releases are published to npm with provenance, and the Docker image to GHCR with a build provenance attestation. Each GitHub release carries a CycloneDX SBOM. CodeQL and OpenSSF Scorecard run on the repository, and CI audits the dependencies a consumer installs for high and critical advisories.

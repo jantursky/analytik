@@ -7,6 +7,7 @@ export default defineMeta({
     'cloudflare-workers-d1',
     'vercel-supabase',
     'railway-postgres',
+    'docker',
     'bun-node-sqlite',
     'backups-retention-and-upgrades',
   ],

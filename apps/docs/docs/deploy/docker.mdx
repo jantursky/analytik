@@ -1,0 +1,54 @@
+---
+title: Docker
+description: Run Analytik from the published image or a compose file with Postgres or SQLite, behind a reverse proxy, and upgrade by pulling a new image.
+---
+
+One container serves the dashboard, the tracker script (`/js/analytik.js`) and the API (`/api`). The image is published to the GitHub Container Registry for `linux/amd64` and `linux/arm64` with every release, and carries a build provenance attestation.
+
+```text
+ghcr.io/jantursky/analytik:latest     the newest release
+ghcr.io/jantursky/analytik:1.36       the newest 1.36.x
+ghcr.io/jantursky/analytik:1.36.0     one exact release
+```
+
+## Settings
+
+| Variable         | Meaning                                                                                                                                                              |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ADMIN_PASSWORD` | The dashboard password. Required.                                                                                                                                    |
+| `SESSION_SECRET` | At least 32 random characters (`openssl rand -hex 32`). Required.                                                                                                    |
+| `DATABASE_URL`   | A Postgres connection string. Without it the data goes to a SQLite file.                                                                                             |
+| `DATABASE_PATH`  | The SQLite file, `/data/analytik.db` by default. Keep `/data` on a volume.                                                                                           |
+| `PORT`           | The port in the container, 3000 by default.                                                                                                                          |
+| `TRUST_PROXY`    | Set to `forwarded` behind a proxy that sets `X-Forwarded-For`, so visitors get their own address. See [Bun, Node and SQLite](/deploy/bun-node-sqlite#reverse-proxy). |
+
+The container runs as an unprivileged user and checks `/api/health` itself, so `docker ps` shows whether it is healthy.
+
+## Compose with Postgres
+
+`npx analytik@latest create my-stats --target docker` writes a project with a `Dockerfile`, `compose.yaml`, `server.mjs` and a `.env` that holds a generated dashboard password, session secret and database password:
+
+```bash
+cd my-stats
+docker compose up -d --build
+```
+
+Open http://127.0.0.1:3000 and sign in. The port is bound to `127.0.0.1`; put Caddy or nginx in front for TLS and set `TRUST_PROXY=forwarded` in `.env`. The database is the `analytik-db` volume; do not delete it.
+
+## SQLite on its own
+
+```bash
+docker run -d --name analytik -p 127.0.0.1:3000:3000 -v analytik-data:/data \
+  -e ADMIN_PASSWORD=change-me -e SESSION_SECRET=$(openssl rand -hex 32) \
+  ghcr.io/jantursky/analytik:latest
+```
+
+SQLite allows one writer: run exactly one container.
+
+## Render
+
+The Deploy to Render button in the [README](https://github.com/jantursky/analytik#deploy) reads `render.yaml` and creates the service and a Postgres database. It asks for `ADMIN_PASSWORD`.
+
+## Upgrade
+
+With the published image, pull a new tag and recreate the container. With the compose project, raise the `analytik` version in `package.json` (or run `npx analytik upgrade`) and `docker compose up -d --build`. The schema updates itself on start. See [backups and upgrades](/deploy/backups-retention-and-upgrades) before a big jump.

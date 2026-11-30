@@ -80,6 +80,8 @@ export function upgradeProject(options: UpgradeOptions, io: CreateIo): { from: s
     if (size) io.log(`\n${size}`)
   } else if (existsSync(join(dir, 'vercel.json'))) {
     io.log('\nDeploy it with `npx vercel --prod`, or push to the repository the Vercel project is connected to.')
+  } else if (existsSync(join(dir, 'Dockerfile'))) {
+    io.log('\nRebuild the image with `docker compose up -d --build`.')
   } else {
     io.log('\nDeploy it the way you usually do.')
   }

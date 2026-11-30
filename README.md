@@ -135,7 +135,8 @@ analytik.revenue('purchase', 49.9, { currency: 'EUR', orderId: '1042' })
 | [**Cloudflare Workers**](https://analytik-docs.vercel.app/deploy/cloudflare-workers-d1) | D1                        | The free plan, no server to run (below) |
 | [**Vercel**](https://analytik-docs.vercel.app/deploy/vercel-supabase)                   | Supabase or Neon Postgres | Already hosting your site on Vercel     |
 | [**Railway**](https://analytik-docs.vercel.app/deploy/railway-postgres)                 | Railway Postgres          | A long-running service with a database  |
-| [**Bun or Node**](https://analytik-docs.vercel.app/deploy/bun-node-sqlite)              | SQLite file               | A VPS or a Docker container             |
+| [**Docker**](https://analytik-docs.vercel.app/deploy/docker)                            | Postgres or SQLite file   | A VPS, a NAS or any container host      |
+| [**Bun or Node**](https://analytik-docs.vercel.app/deploy/bun-node-sqlite)              | SQLite file               | Your own server code                    |
 
 ### Cloudflare in one command
 
@@ -152,6 +153,12 @@ It installs the packages, signs you in to Cloudflare, creates the D1 database, d
 
 **Vercel** (a function with Postgres)<br>
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fjantursky%2Fanalytik&root-directory=packages%2Fanalytik%2Ftemplates%2Fvercel&project-name=analytik&env=DATABASE_URL,ADMIN_PASSWORD,SESSION_SECRET&envDescription=A%20pooled%20Postgres%20URL%2C%20the%20dashboard%20password%20and%2032%2B%20random%20characters)
+
+**Render** (the Docker image with Postgres)<br>
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/jantursky/analytik)
+
+**Docker** (compose with Postgres)<br>
+`npx analytik@latest create my-stats --target docker && cd my-stats && docker compose up -d --build`, or run the published image: `docker run -p 3000:3000 -v analytik-data:/data -e ADMIN_PASSWORD=... -e SESSION_SECRET=... ghcr.io/jantursky/analytik`.
 
 The Cloudflare button copies the template to your GitHub and deploys it, and asks for two values on its screen: `ADMIN_PASSWORD` (the password you will sign in with) and `SESSION_SECRET` (32 or more random characters, `openssl rand -hex 32`). The Vercel one does the same for a function with Postgres (Supabase or Neon) and asks for the connection string and the two secrets. `npx analytik@latest create my-stats --target vercel` writes the Vercel project to deploy yourself.
 

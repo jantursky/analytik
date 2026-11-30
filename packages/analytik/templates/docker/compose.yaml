@@ -1,0 +1,36 @@
+# Analytik with Postgres. Set ADMIN_PASSWORD and SESSION_SECRET in .env, then run `docker compose up -d`.
+services:
+  analytik:
+    build:
+      context: .
+      args:
+        ANALYTIK_TARBALL: ${ANALYTIK_TARBALL:-package.json}
+    restart: unless-stopped
+    environment:
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
+      SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET in .env}
+      DATABASE_URL: postgres://analytik:${POSTGRES_PASSWORD:-analytik}@db:5432/analytik
+      # TRUST_PROXY: forwarded
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - '127.0.0.1:3000:3000'
+
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: analytik
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-analytik}
+      POSTGRES_DB: analytik
+    volumes:
+      - analytik-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U analytik']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  analytik-db:

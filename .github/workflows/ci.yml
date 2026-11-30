@@ -177,3 +177,52 @@ jobs:
         run: bun run --filter analytik typecheck
       - name: Unit tests
         run: bun run test
+
+  # The Docker template is built with the packed library, started with Postgres through compose and on its own with
+  # SQLite, and its health route, dashboard and tracker are requested.
+  docker:
+    name: Docker image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: bun install --frozen-lockfile
+      - run: bun run build:lib
+      - name: Build, start and request the image
+        run: scripts/docker-smoke.sh
+      # The release builds for both CPUs and pushes; here the same build runs without pushing, so a problem shows in the
+      # pull request. It installs the newest published library.
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: packages/analytik/templates/docker
+          platforms: linux/amd64,linux/arm64
+          push: false
+
+  # What a consumer installs (the packed library and its peers) has no known high or critical advisory, and an SBOM
+  # of it can be made.
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: bun install --frozen-lockfile
+      - run: bun run build:lib
+      - name: Audit and write the SBOM
+        run: AUDIT=1 scripts/sbom.sh "$RUNNER_TEMP/analytik.cdx.json"

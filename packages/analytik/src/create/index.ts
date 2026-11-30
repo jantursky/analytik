@@ -3,12 +3,12 @@ import { cpSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } 
 import { basename, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-export type CreateTarget = 'cloudflare' | 'vercel'
+export type CreateTarget = 'cloudflare' | 'vercel' | 'docker'
 
-export const CREATE_TARGETS: readonly CreateTarget[] = ['cloudflare', 'vercel']
+export const CREATE_TARGETS: readonly CreateTarget[] = ['cloudflare', 'vercel', 'docker']
 
 export interface CreateOptions {
-  /** Cloudflare Workers with D1 (the default), or a Vercel function with Postgres. */
+  /** Cloudflare Workers with D1 (the default), a Vercel function with Postgres, or a Docker image with Postgres or SQLite. */
   target?: CreateTarget
   /** Where the project is written; must be missing or empty. */
   dir: string
@@ -98,6 +98,12 @@ export function scaffold(
   if (target === 'cloudflare') {
     writeFileSync(join(dir, '.dev.vars'), secrets)
     writeFileSync(join(dir, '.gitignore'), 'node_modules\n.wrangler\n.dev.vars\n')
+  } else if (target === 'docker') {
+    writeFileSync(
+      join(dir, '.env'),
+      `${secrets}POSTGRES_PASSWORD=${io.random(16)}\n# Uncomment behind a reverse proxy that sets X-Forwarded-For (see README.md).\n# TRUST_PROXY=forwarded\n`,
+    )
+    writeFileSync(join(dir, '.gitignore'), 'node_modules\n.env\ndata\n')
   } else {
     writeFileSync(
       join(dir, '.env'),
@@ -119,7 +125,7 @@ export function createProject(options: CreateOptions, io: CreateIo): CreateResul
   const dir = resolve(options.dir)
   const result: CreateResult = { dir, name, password }
   io.log(`Created ${options.dir}`)
-  if (!options.deploy || options.target === 'vercel') return result
+  if (!options.deploy || (options.target ?? 'cloudflare') !== 'cloudflare') return result
 
   const step = (label: string, command: string, args: string[], capture = false): string => {
     io.log(`\n${label}`)

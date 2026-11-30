@@ -35,7 +35,7 @@ npx analytik@latest create my-stats --name shop-stats --no-deploy
 npx analytik@latest create my-stats --target vercel
 ```
 
-`--name` sets the Worker and database name (default: the folder's), `--password` the dashboard password (default: a random one) and `--no-deploy` writes the files only. `--target vercel` writes a Vercel function with Postgres; secrets go to `.env`, and you deploy with `npx vercel`. See [Cloudflare Workers and D1](/deploy/cloudflare-workers-d1).
+`--name` sets the Worker and database name (default: the folder's), `--password` the dashboard password (default: a random one) and `--no-deploy` writes the files only. `--target vercel` writes a Vercel function with Postgres; secrets go to `.env`, and you deploy with `npx vercel`. `--target docker` writes a `Dockerfile`, a `compose.yaml` with Postgres and a `.env` with generated secrets; start it with `docker compose up -d --build`. See [Cloudflare Workers and D1](/deploy/cloudflare-workers-d1) and [Docker](/deploy/docker).
 
 ### upgrade
 

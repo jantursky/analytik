@@ -1,0 +1,15 @@
+{
+  "name": "analytik-docker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "analytik:upgrade": "analytik upgrade"
+  },
+  "dependencies": {
+    "@hono/node-server": "^1.19.0",
+    "analytik": "^1.1.0",
+    "hono": "^4.13.0",
+    "postgres": "^3.4.0"
+  }
+}

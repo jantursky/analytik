@@ -25,7 +25,7 @@ import type { Storage } from './storage/types'
 const USAGE = `Usage: analytik <command> [options]
 
 Commands:
-  create [dir] [--target cloudflare|vercel] [--name <name>] [--password <pw>] [--no-deploy]
+  create [dir] [--target cloudflare|vercel|docker] [--name <name>] [--password <pw>] [--no-deploy]
                                            Make a project that serves the dashboard; on Cloudflare, put it online
   upgrade [dir] [--no-deploy]              Update a project to the newest Analytik and deploy it
   init [--target worker|vercel|bun|node]   Print a server entry file to start from
@@ -362,11 +362,13 @@ async function main(argv: string[]): Promise<number> {
         ? result.url
           ? `Open ${result.url}`
           : 'Open the Worker address printed above'
-        : target === 'vercel'
-          ? `cd ${dir} && npm install, then put your pooled Postgres URL in .env and run \`npx vercel\` (see README.md)`
-          : `cd ${dir} && npm install && npx wrangler d1 create ${result.name}   # then see README.md`
+        : target === 'docker'
+          ? `cd ${dir} && docker compose up -d --build   # then open http://127.0.0.1:3000 (see README.md)`
+          : target === 'vercel'
+            ? `cd ${dir} && npm install, then put your pooled Postgres URL in .env and run \`npx vercel\` (see README.md)`
+            : `cd ${dir} && npm install && npx wrangler d1 create ${result.name}   # then see README.md`
       console.log(
-        `\n${next}\nSign in with the password: ${result.password}\nIt is also in ${dir}/${target === 'vercel' ? '.env' : '.dev.vars'}, which stays out of git.`,
+        `\n${next}\nSign in with the password: ${result.password}\nIt is also in ${dir}/${target === 'cloudflare' ? '.dev.vars' : '.env'}, which stays out of git.`,
       )
       return 0
     }
