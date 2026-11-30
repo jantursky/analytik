@@ -28,7 +28,10 @@ for (const tab of ['site', 'install', 'privacy']) {
   })
 }
 
-test('#install with the options open has no detectable accessibility violations', async ({ page }) => {
+// Firefox 159 (macOS, headless) crashes the page on some axe rules while this panel is open ("Page crashed" in
+// frame.evaluate). The same scan passes in Chromium and WebKit, and the panel is covered there, so Firefox skips it.
+test('#install with the options open has no detectable accessibility violations', async ({ page, browserName }) => {
+  test.skip(browserName === 'firefox', 'Firefox 159 crashes the page during the axe scan of this panel')
   await page.goto('/#install')
   await page.getByRole('button', { name: /More options/ }).click()
   await expect(page.getByLabel('Your analytik host')).toBeVisible()
@@ -106,7 +109,12 @@ for (const theme of ['Light', 'Dark']) {
 }
 
 for (const scheme of SCHEMES) {
-  test(`the command palette in the ${scheme} scheme has no detectable accessibility violations`, async ({ page }) => {
+  test(`the command palette in the ${scheme} scheme has no detectable accessibility violations`, async ({
+    page,
+    browserName,
+  }) => {
+    // Firefox 159 crashes the page during this scan; see the install-options test above.
+    test.skip(browserName === 'firefox', 'Firefox 159 crashes the page during the axe scan of the command palette')
     await page.emulateMedia({ colorScheme: scheme })
     await page.goto('/?section=overview#full')
     await settled(page)
