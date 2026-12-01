@@ -23,7 +23,7 @@
       "dependencies": {
         "analytik": "workspace:*",
         "blume": "^2.2.6",
-        "hono": "^4.13.16",
+        "hono": "^4.13.19",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
       },
@@ -39,7 +39,7 @@
         "@fontsource-variable/figtree": "^5.3.0",
         "@fontsource/geist-mono": "^5.3.0",
         "analytik": "workspace:*",
-        "hono": "^4.13.16",
+        "hono": "^4.13.19",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
         "simple-icons": "^16.36.0",
@@ -57,7 +57,7 @@
     },
     "packages/analytik": {
       "name": "analytik",
-      "version": "1.37.0",
+      "version": "1.43.1",
       "bin": {
         "analytik": "dist/cli.js",
       },
@@ -79,7 +79,7 @@
         "esbuild": "^0.28.2",
         "fast-check": "^4.11.0",
         "happy-dom": "^21.0.4",
-        "hono": "^4.13.16",
+        "hono": "^4.13.19",
         "miniflare": "^4.20260730.0",
         "motion": "^14.10.1",
         "pg": "^8.23.1",
@@ -1417,7 +1417,7 @@
 
     "highlight.js": ["highlight.js@10.7.3", "", {}, "sha512-tzcUFauisWKNHaRkN4Wjl/ZA07gENAjFl3J/c480dprkGTg5EQstgaNFqBfUqCq54kZRIEcreTsAgF/m2quD7A=="],
 
-    "hono": ["hono@4.13.17", "", {}, "sha512-vZIcbkvjOR5hHRWERbGkr8fGfF0GGM1ooYkuH448iO3b2AdVEr3AXZSw4Z3Kn+1L5z0CVoVeyV29VGYmFh05kQ=="],
+    "hono": ["hono@4.13.23", "", {}, "sha512-OS90dj7dcsftEEWCOef8jRbnHE5lbrOq0hNRqjSyPsOnaGZvvfof1KS05hQNb4kUOCfDq1mG3PmHoX37DMnHQg=="],
 
     "hookified": ["hookified@1.15.1", "", {}, "sha512-MvG/clsADq1GPM2KGo2nyfaWVyn9naPiXrqIe4jYjXNZQt238kWyOGrsyc/DmRAQ+Re6yeo6yX/yoNCG5KAEVg=="],
 
