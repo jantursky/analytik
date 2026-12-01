@@ -12,13 +12,14 @@ export const watchErrors = (page: Page): string[] => {
 
 const bodyOf = (request: Request): string => request.postData() ?? ''
 
-/** Resolves with the body of the next tracker request of this type. */
-export const nextTrackerEvent = async (page: Page, type: string): Promise<string> => {
+/** Resolves with the body of the next tracker request of this type, optionally with this event name. */
+export const nextTrackerEvent = async (page: Page, type: string, name?: string): Promise<string> => {
   const request = await page.waitForRequest(
     (candidate) =>
       candidate.url().includes('/api/event') &&
       candidate.method() === 'POST' &&
-      bodyOf(candidate).includes(`"t":"${type}"`),
+      bodyOf(candidate).includes(`"t":"${type}"`) &&
+      (name === undefined || bodyOf(candidate).includes(`"n":"${name}"`)),
   )
   return bodyOf(request)
 }

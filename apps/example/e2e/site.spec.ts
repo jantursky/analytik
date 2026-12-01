@@ -28,7 +28,7 @@ test('walks the shop and reports a revenue event on the thank-you page', async (
 test('sends a goal when a plan is chosen', async ({ page }) => {
   await allowTracking(page)
   await page.goto('/pricing#site')
-  const goal = nextTrackerEvent(page, 'goal')
+  const goal = nextTrackerEvent(page, 'goal', 'plan_select')
   await page.getByRole('button', { name: 'Buy Solo' }).click()
   expect(await goal).toContain('plan_select')
 })

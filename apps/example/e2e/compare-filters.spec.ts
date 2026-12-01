@@ -44,6 +44,8 @@ test('an excluding filter in the address shows as a chip and takes the visits ou
   await expect(visitors).toBeVisible()
   const all = Number((await visitors.innerText()).replace(/,/g, ''))
 
+  // Let the first page finish loading its lazy chunks, or the next navigation cancels them and reports an import error.
+  await page.waitForLoadState('networkidle')
   await page.goto('/?section=overview&range=30d&f.channel=!Direct#full')
   const filters = page.getByRole('group', { name: 'Active filters' })
   await expect(filters).toBeVisible()
@@ -66,6 +68,8 @@ test('a contains filter in the address narrows the visits to the ones that match
   await expect(visitors).toBeVisible()
   const all = Number((await visitors.innerText()).replace(/,/g, ''))
 
+  // Let the first page finish loading its lazy chunks, or the next navigation cancels them and reports an import error.
+  await page.waitForLoadState('networkidle')
   await page.goto('/?section=overview&range=30d&f.source=*oogl*#full')
   await expect(page.getByRole('group', { name: 'Active filters' }).getByText(/oogl/)).toBeVisible()
   await expect.poll(async () => Number((await visitors.innerText()).replace(/,/g, ''))).toBeLessThan(all)
