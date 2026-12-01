@@ -6,6 +6,12 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.43.1]
+
+### Fixed
+
+- Flaky end-to-end tests for goals and filters.
+
 ## [1.43.0]
 
 ### Added
