@@ -1,6 +1,6 @@
 {
   "name": "analytik",
-  "version": "1.37.0",
+  "version": "1.43.0",
   "description": "Privacy-first, cookieless web analytics you host yourself: a Hono server for Cloudflare Workers, Vercel, Bun and Node, D1, Postgres and SQLite storage, a tiny tracker, React bindings and an embeddable dashboard.",
   "license": "MIT",
   "author": {
@@ -211,6 +211,7 @@
     "@vitest/coverage-v8": "5.1.0",
     "circle-flags": "^2.8.3",
     "esbuild": "^0.28.2",
+    "fast-check": "^4.11.0",
     "happy-dom": "^21.0.4",
     "hono": "^4.13.16",
     "miniflare": "^4.20260730.0",

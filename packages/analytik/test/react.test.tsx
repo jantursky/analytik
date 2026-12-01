@@ -1,7 +1,17 @@
 import { useEffect } from 'react'
 import { describe, expect, it, type Mock, vi } from 'vitest'
 
-import { AnalytikProvider, TrackClick, useAnalytik, useTrackPageviews } from '../src/react/index'
+import { renderToString } from 'react-dom/server'
+
+import {
+  AnalytikProvider,
+  TrackClick,
+  useAnalytik,
+  useConsent,
+  useTrackEvent,
+  useTrackPageviews,
+  useTrackVisible,
+} from '../src/react/index'
 import type { Analytik } from '../src/tracker/types'
 import { click, render } from './react-render'
 import { captureWire } from './tracker-harness'
@@ -191,5 +201,142 @@ describe('TrackClick', () => {
       ['plain', undefined],
     ])
     expect(own).toHaveBeenCalledOnce()
+  })
+})
+
+describe('useTrackEvent', () => {
+  it('returns one function that sends the goal with the call’s props added', async () => {
+    const client = fakeClient()
+    const seen: unknown[] = []
+    function Button() {
+      const send = useTrackEvent('signup', { plan: 'pro' })
+      seen.push(send)
+      return (
+        <button type="button" onClick={() => send({ from: 'hero' })}>
+          Go
+        </button>
+      )
+    }
+    const view = await render(
+      <AnalytikProvider client={client}>
+        <Button />
+      </AnalytikProvider>,
+    )
+    await click(view.container.querySelector('button'))
+    expect(client.track).toHaveBeenCalledWith('signup', { plan: 'pro', from: 'hero' })
+    expect(new Set(seen).size).toBe(1)
+  })
+})
+
+describe('useTrackVisible', () => {
+  type Callback = (entries: { isIntersecting: boolean }[]) => void
+  it('sends the goal once, when the element first shows', async () => {
+    const callbacks: Callback[] = []
+    const disconnect = vi.fn()
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(callback: Callback) {
+          callbacks.push(callback)
+        }
+        observe() {}
+        disconnect = disconnect
+      },
+    )
+    try {
+      const client = fakeClient()
+      function Banner() {
+        const ref = useTrackVisible('banner_seen', { props: { id: 'a' } })
+        return <div ref={ref}>Hi</div>
+      }
+      await render(
+        <AnalytikProvider client={client}>
+          <Banner />
+        </AnalytikProvider>,
+      )
+      callbacks[0]?.([{ isIntersecting: false }])
+      expect(client.track).not.toHaveBeenCalled()
+      callbacks[0]?.([{ isIntersecting: true }])
+      callbacks[0]?.([{ isIntersecting: true }])
+      expect(client.track).toHaveBeenCalledOnce()
+      expect(client.track).toHaveBeenCalledWith('banner_seen', { id: 'a' })
+      expect(disconnect).toHaveBeenCalled()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('does nothing where IntersectionObserver is missing', async () => {
+    vi.stubGlobal('IntersectionObserver', undefined)
+    try {
+      const client = fakeClient()
+      function Banner() {
+        return <div ref={useTrackVisible('x')}>Hi</div>
+      }
+      await render(
+        <AnalytikProvider client={client}>
+          <Banner />
+        </AnalytikProvider>,
+      )
+      expect(client.track).not.toHaveBeenCalled()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})
+
+describe('useConsent', () => {
+  function Banner() {
+    const { granted, grant, revoke } = useConsent()
+    return (
+      <div>
+        <output>{String(granted)}</output>
+        <button type="button" onClick={grant}>
+          grant
+        </button>
+        <button type="button" onClick={revoke}>
+          revoke
+        </button>
+      </div>
+    )
+  }
+
+  it('reads an earlier answer, grants and revokes through the client', async () => {
+    localStorage.setItem('analytik_consent', '0')
+    try {
+      const client = fakeClient()
+      const view = await render(
+        <AnalytikProvider client={client}>
+          <Banner />
+        </AnalytikProvider>,
+      )
+      const [grant, revoke] = Array.from(view.container.querySelectorAll('button'))
+      const state = () => view.container.querySelector('output')?.textContent
+      expect(state()).toBe('false')
+      await click(grant ?? null)
+      expect(client.consent).toHaveBeenCalledOnce()
+      expect(state()).toBe('true')
+      await click(revoke ?? null)
+      expect(client.withdrawConsent).toHaveBeenCalledOnce()
+      expect(state()).toBe('false')
+    } finally {
+      localStorage.removeItem('analytik_consent')
+    }
+  })
+})
+
+describe('hooks on the server', () => {
+  it('render without error and send nothing', () => {
+    function All() {
+      const send = useTrackEvent('x')
+      const ref = useTrackVisible('y')
+      const { granted } = useConsent()
+      return (
+        <div ref={ref} data-send={typeof send} data-granted={String(granted)}>
+          ok
+        </div>
+      )
+    }
+    expect(renderToString(<All />)).toContain('data-granted="null"')
   })
 })

@@ -30,6 +30,7 @@ export type Dimension =
   | 'device'
   | 'screen'
   | 'language'
+  | 'hostname'
   | 'event'
   | 'outbound'
   | 'goal'
@@ -484,6 +485,8 @@ export interface FunnelStep {
 export interface FunnelResult {
   funnel: Funnel
   steps: { match: string; visitors: number; dropOff: number | null }[]
+  /** Always `false`: the database counts every event of the range. Kept so older readers still find it. */
+  truncated: boolean
 }
 
 export interface AttributionIds {

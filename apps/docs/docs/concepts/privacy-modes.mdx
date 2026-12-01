@@ -23,6 +23,10 @@ The salt is deleted lazily: the first request that arrives in the next month cre
 
 Do Not Track and Global Privacy Control do not stop counting. A visitor whose browser sends either signal is still counted, and always in `strict` mode, even on a site set to `enriched` or `persistent` (see `privacy.respectDoNotTrack`).
 
+### A daily visitor id
+
+By default a strict-mode visitor keeps one id for the whole month, which keeps monthly visitor counts exact. If you would rather nobody reading the database can follow a visitor for longer than a day, set `privacy: { visitorWindow: 'day' }`. The salt then changes every day, and the salt of an earlier day is deleted when the next day's first request arrives. The cost: a returning visitor counts once for each day in a range longer than a day, so visitor totals over weeks or months run higher. Retention needs the `persistent` mode in either case. The setting is for the whole server, not per site.
+
 What strict mode cannot do, stated plainly:
 
 - A visitor who changes network (Wi-Fi to mobile data, home to office) is counted twice.

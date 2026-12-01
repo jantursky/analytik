@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { createTestAnalytik, type TestAnalytik } from '../src/testing'
+import { createTestAnalytik, seedEvents, type TestAnalytik } from '../src/testing'
 
 describe('analytik/testing', () => {
   let test: TestAnalytik
@@ -48,6 +48,41 @@ describe('analytik/testing', () => {
   it('reports a summary that fails', async () => {
     test = await createTestAnalytik()
     await expect(test.summary({ from: 'not-a-date' })).rejects.toThrow('summary failed')
+  })
+})
+
+describe('seedEvents', () => {
+  const NOW = Date.UTC(2026, 3, 10, 12)
+  const run = async (options: Parameters<typeof seedEvents>[1]) => {
+    const test = await createTestAnalytik({ now: NOW })
+    const seeded = await seedEvents(test, options)
+    const summary = (await test.summary({ from: seeded.from, to: seeded.to })) as Record<string, { value: number }>
+    const goals = await test.request(
+      `/sites/${test.siteId}/breakdown?from=${seeded.from}&to=${seeded.to}&tz=UTC&dimension=goal`,
+    )
+    await test.close()
+    return { seeded, summary, goals: (await goals.json()) as { key: string }[] }
+  }
+
+  it('gives the same numbers for the same seed and other numbers for another', async () => {
+    const one = await run({ seed: 7, visitors: 6, days: 2 })
+    const again = await run({ seed: 7, visitors: 6, days: 2 })
+    const other = await run({ seed: 8, visitors: 6, days: 2 })
+    expect(again.seeded).toEqual(one.seeded)
+    expect(again.summary).toEqual(one.summary)
+    expect(other.seeded.events).not.toBe(one.seeded.events)
+  })
+
+  it('fills the days up to the clock, with visitors, page views and the goal', async () => {
+    const { seeded, summary, goals } = await run({ visitors: 8, days: 3 })
+    expect([seeded.from, seeded.to]).toEqual(['2026-04-08', '2026-04-10'])
+    expect(summary.pageviews?.value).toBeGreaterThanOrEqual(24)
+    expect(summary.visitors?.value).toBe(24)
+    expect(goals.map((row) => row.key)).toEqual(['signup'])
+  })
+
+  it('leaves the goal out when asked', async () => {
+    expect((await run({ goal: null })).goals).toEqual([])
   })
 })
 

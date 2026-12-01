@@ -1,0 +1,54 @@
+---
+title: First-party proxy
+description: Send tracker events through your own domain with createProxyHandler or a rewrite, so ad blockers do not drop them and the visitor's real address still reaches the server.
+---
+
+Some ad blockers drop requests to hosts they know from analytics lists, or to paths such as `/api/event`. If the events go to your own domain under a neutral path, they are far less likely to be blocked.
+
+## A prefix of your own
+
+The simplest change is a different base path. Create the server with `basePath: '/s/api'` and tell the tracker with `data-api`:
+
+```html
+<script defer src="/s/analytik.js" data-site="SITE_ID" data-api="/s/api"></script>
+```
+
+The tracker adds `/event` itself. The [Cloudflare guide](/deploy/cloudflare-workers-d1#ad-blockers-and-first-party-routes) shows a Worker attached to a path of your site. When the analytics server is on another host, use a proxy.
+
+## A proxy on your own domain
+
+`createProxyHandler` takes a `Request` and answers it from the analytics server. It forwards only `…/event` and `…/attribution`, at most 8 KB, with the headers the server needs: the browser, Do Not Track, the location headers of the edge and the visitor's address.
+
+```ts
+import { createProxyHandler } from 'analytik/server'
+
+export const proxy = createProxyHandler({ target: 'https://stats.example.com/api' })
+```
+
+Mount it where your framework hands you a `Request`. In a Next.js App Router route `app/s/[...path]/route.ts`:
+
+```ts
+import { proxy } from '@/proxy'
+
+export const POST = proxy
+export const OPTIONS = proxy
+```
+
+Then point the tracker at it: `data-api="/s"`.
+
+### Keep the visitor's address
+
+In `strict` and `enriched` mode the visitor id comes from the address and browser. A plain rewrite shows the analytics server your own proxy's address, so every visitor looks like one. The handler reads the visitor's address from the platform it runs on (`trustProxy`, default `auto`: Cloudflare, or Vercel when deployed there) and sends it in `X-Forwarded-For`. On the analytics server set `trustProxy: 'forwarded'`, so it reads that header. Behind your own load balancer, pass `trustProxy: 'forwarded'` to the handler as well, or a `clientIp` function that reads your own header.
+
+| Option       | Meaning                                                                                   |
+| ------------ | ----------------------------------------------------------------------------------------- |
+| `target`     | The analytics API with its base path. Required.                                           |
+| `trustProxy` | Where the visitor's address comes from here: `auto`, `cloudflare`, `vercel`, `forwarded`. |
+| `clientIp`   | Your own lookup, `(request) => string \| null`. Overrides `trustProxy`.                   |
+| `fetch`      | Replaces `fetch`, to add a header or a timeout.                                           |
+
+If the proxy cannot reach the server it answers 502 with `code: "bad_gateway"`. Anything but a `POST` or `OPTIONS` to `event` or `attribution` is refused.
+
+### Rewrites without code
+
+A plain rewrite (`next.config` rewrites, a Vercel rewrite, an nginx `proxy_pass`) also works if it passes the visitor's address in `X-Forwarded-For` and the analytics server has `trustProxy: 'forwarded'`. Without that, use `createProxyHandler`.

@@ -1,0 +1,33 @@
+---
+title: Fastify
+description: Mount Analytik in Fastify 5 with @hono/node-server, keeping the raw request body so the server can read it, and serve the tracker script.
+---
+
+Written for Fastify 5 and `@hono/node-server`; not run against every release, so check it with `curl http://localhost:3000/api/health`. Create the shared server file first, as on the [frameworks index](/guides/frameworks#one-shared-file).
+
+Fastify parses request bodies before a route runs, which would leave nothing for Analytik to read. Replace the parsers with one that leaves the stream alone, then hand the Node request to Analytik with `getRequestListener`:
+
+```ts server.ts
+import { getRequestListener } from '@hono/node-server'
+import Fastify from 'fastify'
+
+import { analytik } from './analytik'
+
+const listener = getRequestListener(analytik.app.fetch)
+const app = Fastify()
+
+// Leave the body unread for Analytik. Your own routes need their parsers: register them in a plugin with `app.register`.
+app.register((instance, _options, done) => {
+  instance.removeAllContentTypeParsers()
+  instance.addContentTypeParser('*', (_request, _payload, next) => next(null))
+  instance.all('/api/*', (request, reply) => {
+    reply.hijack()
+    void listener(request.raw, reply.raw)
+  })
+  done()
+})
+
+await app.listen({ port: 3000 })
+```
+
+The plugin scope keeps the changed parsers away from the rest of your app. Serve the tracker script with `@fastify/static` or from a CDN; see the [tracker script](/guides/frameworks#tracker-script) note on the index.

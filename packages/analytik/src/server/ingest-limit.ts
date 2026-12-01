@@ -2,6 +2,8 @@ import { MINUTE } from '../shared/time'
 
 /** Entries kept at most; a flood of spoofed addresses must not grow memory without limit. */
 export const LIMIT_ENTRIES = 10_000
+/** Entries dropped at once when the limiter is full of live windows, so a flood does not cost a scan per request. */
+const EVICT_ENTRIES = LIMIT_ENTRIES / 10
 
 interface Window {
   start: number
@@ -33,12 +35,11 @@ export function createIngestLimiter(): IngestLimiter {
       if (!entry || now - entry.start >= MINUTE) {
         if (!entry && windows.size >= LIMIT_ENTRIES) {
           sweep(now)
-          // Still full: drop the oldest entry (Map keeps insertion order) so the newest client is counted.
+          // Still full of live windows: drop the ones with the fewest requests (oldest first among equals), so a
+          // flood of one-off keys cannot push out a client that is over its limit and reset its count.
           if (windows.size >= LIMIT_ENTRIES) {
-            for (const oldest of windows.keys()) {
-              windows.delete(oldest)
-              break
-            }
+            const fewest = [...windows].sort((a, b) => a[1].count - b[1].count).slice(0, EVICT_ENTRIES)
+            for (const [evicted] of fewest) windows.delete(evicted)
           }
         }
         windows.delete(key)

@@ -16,29 +16,44 @@ export function effectiveMode(site: PrivacyMode, requested: PrivacyMode | undefi
   return LEVEL[requested] < LEVEL[site] ? requested : site
 }
 
+const DAY_PREFIX = 'd:'
+
+/** The salt stored under `key`, created on first use; the table's other keys of the same kind older than it are deleted. */
+async function saltFor(ctx: Context, key: string, at: number): Promise<string> {
+  const cached = ctx.salts.get(key)
+  if (cached) return cached
+  const { storage } = ctx
+  const daily = key.startsWith(DAY_PREFIX)
+  await storage.run('INSERT INTO salts (month, value, created_at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING', [
+    key,
+    randomId(32, ctx.random),
+    at,
+  ])
+  // Month keys (`2026-11`) sort before day keys (`d:2026-11-30`), so each kind is purged on its own.
+  await storage.run(
+    daily
+      ? `DELETE FROM salts WHERE substr(month, 1, 2) = '${DAY_PREFIX}' AND month < ?`
+      : 'DELETE FROM salts WHERE month < ?',
+    [key],
+  )
+  const [row] = await storage.query<{ value: string }>('SELECT value FROM salts WHERE month = ?', [key])
+  // Another instance may have purged the row in between; one more insert settles it.
+  const value = row?.value ?? (await saltFor(ctx, key, at))
+  for (const cachedKey of ctx.salts.keys()) if (cachedKey.startsWith(DAY_PREFIX) === daily) ctx.salts.delete(cachedKey)
+  ctx.salts.set(key, value)
+  return value
+}
+
 /**
  * The salt for the UTC month containing `at`, created on first use. Loading a new month's salt also
  * deletes every older one, which makes the previous month's visitor ids impossible to link again.
  * Newer months are left alone, so an instance whose clock lags can't delete the current salt.
  */
-export async function monthSalt(ctx: Context, at: number): Promise<string> {
-  const month = monthKey(at)
-  const cached = ctx.salts.get(month)
-  if (cached) return cached
-  const { storage } = ctx
-  await storage.run('INSERT INTO salts (month, value, created_at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING', [
-    month,
-    randomId(32, ctx.random),
-    at,
-  ])
-  await storage.run('DELETE FROM salts WHERE month < ?', [month])
-  const [row] = await storage.query<{ value: string }>('SELECT value FROM salts WHERE month = ?', [month])
-  // Another instance may have purged the row in between; one more insert settles it.
-  const value = row?.value ?? (await monthSalt(ctx, at))
-  ctx.salts.clear()
-  ctx.salts.set(month, value)
-  return value
-}
+export const monthSalt = (ctx: Context, at: number): Promise<string> => saltFor(ctx, monthKey(at), at)
+
+/** The salt for the UTC day containing `at`, for `privacy.visitorWindow: 'day'`; older days' salts are deleted. */
+export const daySalt = (ctx: Context, at: number): Promise<string> =>
+  saltFor(ctx, `${DAY_PREFIX}${new Date(at).toISOString().slice(0, 10)}`, at)
 
 /**
  * The part of a client address that identifies a visitor. IPv6 privacy addresses rotate inside one /64, so an IPv6
@@ -53,7 +68,7 @@ export function visitorAddress(ip: string): string {
     .replace(/(.{4})(?!$)/g, '$1:')}/64`
 }
 
-/** Strict-mode visitor id: HMAC of site, network address and user agent under the month salt. Nothing is stored on the device. */
+/** Strict-mode visitor id: HMAC of site, network address and user agent under the month salt (the day salt with `visitorWindow: 'day'`). Nothing is stored on the device. */
 export async function strictVisitorId(
   ctx: Context,
   siteId: string,
@@ -61,7 +76,7 @@ export async function strictVisitorId(
   userAgent: string,
   at: number,
 ): Promise<string> {
-  const salt = await monthSalt(ctx, at)
+  const salt = await (ctx.visitorWindow === 'day' ? daySalt(ctx, at) : monthSalt(ctx, at))
   return toHex(await hmacSha256(salt, `${siteId}\n${visitorAddress(ip)}\n${userAgent}`)).slice(0, 32)
 }
 

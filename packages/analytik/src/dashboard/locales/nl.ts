@@ -756,6 +756,7 @@ export default {
     '{label}, {count, plural, one {# punt} other {# punten}}, piek {peak} om {time}',
   '{label}, {count, plural, one {# point} other {# points}}.':
     '{label}, {count, plural, one {# punt} other {# punten}}.',
+  'Each point merges {size} buckets.': 'Elk punt voegt {size} intervallen samen.',
   '{label}. Drag, or use the arrow keys, to turn the globe.':
     '{label}. Sleep, of gebruik de pijltoetsen, om de wereldbol te draaien.',
   '{list} and {last}': '{list} en {last}',
@@ -1143,4 +1144,6 @@ export default {
     'Eén regel per regel: exclude /admin/** negeert een pad, rewrite /user/:id /user/[id] slaat een ander pad op. * blijft binnen één segment, ** gaat over segmenten heen. Regels gelden alleen voor nieuwe bezoeken.',
   Screen: 'Scherm',
   'Show more': 'Meer tonen',
+  'This funnel matched more events than can be read at once, so its numbers are lower than the real ones.':
+    'Deze funnel bevat meer gebeurtenissen dan in één keer gelezen kunnen worden, dus de cijfers liggen lager dan de werkelijke.',
 } satisfies Messages

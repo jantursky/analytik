@@ -15,7 +15,8 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
-  reporter: process.env.CI ? [['github'], ['list']] : 'list',
+  // The JSON report lets CI list the tests that passed only on a retry (scripts/flaky-annotations.js).
+  reporter: process.env.CI ? [['github'], ['list'], ['json', { outputFile: 'test-results/report.json' }]] : 'list',
   use: {
     baseURL: `http://localhost:${previewPort}`,
     trace: 'retain-on-failure',

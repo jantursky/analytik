@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, MotionConfig } from 'motion/react'
-import { type ComponentType, lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { type ComponentType, lazy, type ReactNode, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 
 import { parseSegments } from '../shared/segments'
 import type { Comparison, Filters, ShareView, Site } from '../shared/types'
@@ -121,6 +121,23 @@ function navFor(chosen: readonly DashboardView[] | undefined, current: Dashboard
   return [item('sites'), ...shown.map(item), item('settings')].filter((entry) => entry !== undefined)
 }
 
+/** What a slot or an extra view is told about the dashboard. */
+export interface DashboardSlotContext {
+  /** The open site; `undefined` while signing in or before the first site exists. */
+  site: Site | undefined
+  /** The open view: a built-in name such as `pages`, or `x:<id>` for an extra view. */
+  view: string
+}
+
+/** A view of your own, shown in the navigation and the command palette after the built-in ones. */
+export interface DashboardExtraView {
+  /** Letters, digits, `-` and `_`. The navigation and the palette know it as `x:<id>`. */
+  id: string
+  label: string
+  /** The content. The dashboard's period and filters are passed in, so it can follow them. */
+  render: (context: { site: Site; from: number; to: number; filters: Filters }) => ReactNode
+}
+
 export interface DashboardProps {
   /** Base URL of the analytik API, e.g. `/api`. */
   api: string
@@ -174,6 +191,12 @@ export interface DashboardProps {
    * a link made in Settings → Sharing. Without it, a `?share=` in the address does the same.
    */
   share?: string
+  /** Content between the navigation and the view, also in a shared dashboard. */
+  header?: (context: DashboardSlotContext) => ReactNode
+  /** Content under the view, above the credits. */
+  footer?: (context: DashboardSlotContext) => ReactNode
+  /** Views of your own after the built-in ones. Not offered in a shared dashboard, which shows only what its link allows. */
+  extraViews?: readonly DashboardExtraView[]
   /** The line under the dashboard saying it is analytik, with links to its source and its author. Default true. */
   credits?: boolean
 }
@@ -261,6 +284,9 @@ export function Dashboard({
   favicons = true,
   syncPreferences = true,
   credits = true,
+  header: headerSlot,
+  footer: footerSlot,
+  extraViews,
   urlState = false,
   shortcuts = true,
   locale,
@@ -286,6 +312,8 @@ export function Dashboard({
   const [viewPicked, setViewPicked] = useState(() => initialViewProp !== undefined || !!initial?.view)
   const [tab, setTab] = useState<SettingsSection | undefined>(initial?.tab as SettingsSection | undefined)
   const [customizing, setCustomizing] = useState(false)
+  // The extra view that is open, if any; the built-in `view` stays as it was behind it.
+  const [extraId, setExtraId] = useState<string>()
   const [range, setRange] = useState(() => initial?.range ?? presetRange('7d', Date.now()))
   const [filters, setFilters] = useState<Filters>(() => initial?.filters ?? {})
   const [compare, setCompare] = useState<Comparison | undefined>(initial?.compare)
@@ -397,6 +425,7 @@ export function Dashboard({
   const { ref: toolbarRef, edges: toolbarEdges } = useScrollEdges<HTMLDivElement>()
   const setView = (next: DashboardView): void => {
     if (allowed && !allowed.includes(next)) return
+    setExtraId(undefined)
     if (next !== 'settings') setTab(undefined)
     const element = main.current
     const toolbar = element?.querySelector('.analytik-toolbar')
@@ -452,7 +481,23 @@ export function Dashboard({
 
   const list = sites.data ?? []
   const site = list.find((s) => s.id === chosenId) ?? list[0]
-  const nav = allowed ? NAV.filter((item) => allowed.includes(item.value)) : navFor(chosenViews, view)
+  const builtIn = allowed ? NAV.filter((item) => allowed.includes(item.value)) : navFor(chosenViews, view)
+  const extras = allowed ? [] : (extraViews ?? [])
+  const extra = extras.find((entry) => entry.id === extraId)
+  const nav: { value: string; label: string }[] = [
+    ...builtIn,
+    ...extras.map((entry) => ({ value: `x:${entry.id}`, label: entry.label })),
+  ]
+  const active = extra ? `x:${extra.id}` : view
+  const go = (value: string): void => {
+    if (value.startsWith('x:')) {
+      if (!extras.some((entry) => `x:${entry.id}` === value)) return
+      // An extra view needs a site, so the sites overview gives way to the overview behind it.
+      if (view === 'sites') setViewState('overview')
+      setViewPicked(true)
+      setExtraId(value.slice(2))
+    } else setView(value as DashboardView)
+  }
 
   // The address follows the whole state. Moving to another site or view adds a history entry, so Back steps through
   // places; anything else (Settings section, range, interval, filters) replaces it, so Back skips the clicks.
@@ -506,7 +551,7 @@ export function Dashboard({
     [view, range.preset === 'custom' ? `${range.from}-${range.to}` : range.preset, compare, filters],
     () =>
       t('Updated {view}: {range}{count, plural, =0 {} one {, # filter} other {, # filters}}', {
-        view: t(current?.label ?? 'All sites'),
+        view: t(extra?.label ?? current?.label ?? 'All sites'),
         range: rangeLabel(range),
         count: Object.keys(filters).length,
       }),
@@ -515,7 +560,7 @@ export function Dashboard({
   const addFilter = (dimension: string, value: string): void => {
     setPendingSegment(undefined)
     setFilters((f) => ({ ...f, [dimension]: value }))
-    if (!current?.ranged) setView('overview')
+    if (!extra && !current?.ranged) setView('overview')
   }
   const openSite = (id: string): void => {
     setChosenId(id)
@@ -533,10 +578,10 @@ export function Dashboard({
     root,
     {
       go: (next) => {
-        if (nav.some((item) => item.value === next)) setView(next)
+        if (nav.some((item) => item.value === next)) go(next)
       },
       step: (direction) => {
-        const next = view !== 'sites' && VIEWS[view].ranged ? shiftRange(range, direction, clock()) : null
+        const next = extra || (view !== 'sites' && VIEWS[view].ranged) ? shiftRange(range, direction, clock()) : null
         if (next) setRange(next)
       },
       refresh,
@@ -618,7 +663,7 @@ export function Dashboard({
           data-edge-end={toolbarEdges.right || undefined}
         >
           <div className="analytik-action-left">
-            <h1 className="analytik-sr-only">{t(current.label)}</h1>
+            <h1 className="analytik-sr-only">{t(extra?.label ?? current.label)}</h1>
             {readOnly ? (
               <span className="analytik-pill analytik-switcher analytik-site-name">
                 <SiteTile site={site} />
@@ -666,7 +711,7 @@ export function Dashboard({
                 }}
               />
             )}
-            {current.ranged && (
+            {(extra !== undefined || current.ranged) && (
               <>
                 <RangePicker range={range} onChange={chooseRange} />
                 <IntervalPicker range={range} onChange={chooseRange} />
@@ -721,9 +766,13 @@ export function Dashboard({
             )}
           </div>
         </div>
-        {current.ranged && <FilterBar filters={filters} onChange={changeFilters} />}
+        {(extra !== undefined || current.ranged) && <FilterBar filters={filters} onChange={changeFilters} />}
         <AnimatePresence mode="wait">
-          {view === 'settings' ? (
+          {extra ? (
+            <div className="analytik-view" key={`x:${extra.id}-${site.id}-${generation}`}>
+              {extra.render({ site, from: range.from, to: range.to, filters })}
+            </div>
+          ) : view === 'settings' ? (
             <Settings key={`${view}-${site.id}-${generation}`} section={tab} onSectionChange={setTab} />
           ) : (
             <View key={`${view}-${site.id}-${generation}`} />
@@ -760,17 +809,17 @@ export function Dashboard({
                       <span className="analytik-brand">
                         <BrandMark />
                       </span>
-                      <NavScroll label={t('Dashboard')} active={view}>
+                      <NavScroll label={t('Dashboard')} active={active}>
                         <ul>
                           {nav.map(({ value, label }) => (
                             <li key={value}>
                               <button
                                 type="button"
                                 className="analytik-nav-item"
-                                aria-current={value === view ? 'page' : undefined}
-                                onClick={() => setView(value)}
+                                aria-current={value === active ? 'page' : undefined}
+                                onClick={() => go(value)}
                               >
-                                {value === view && (
+                                {value === active && (
                                   <motion.span
                                     className="analytik-nav-pill"
                                     layoutId="analytik-nav-pill"
@@ -799,6 +848,7 @@ export function Dashboard({
                     </div>
                   </header>
                 )}
+                {!unauthorized && headerSlot?.({ site, view: active })}
                 {/* Not a <main>: the dashboard is embedded in pages that have their own. */}
                 <div
                   className="analytik-main"
@@ -810,6 +860,7 @@ export function Dashboard({
                 <div className="analytik-sr-only" role="status" aria-live="polite">
                   {announced}
                 </div>
+                {!unauthorized && footerSlot?.({ site, view: active })}
                 {credits && <Credits />}
                 {pending && (
                   <div className="analytik-chord-hint" role="status">
@@ -822,7 +873,7 @@ export function Dashboard({
                       onClose={() => setOverlay(null)}
                       controls={{
                         views: nav,
-                        go: setView,
+                        go,
                         sites: list,
                         siteId: site.id,
                         openSite,

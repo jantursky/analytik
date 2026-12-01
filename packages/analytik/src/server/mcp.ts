@@ -1,7 +1,7 @@
 import type { Context as HonoContext } from 'hono'
 
 import { version } from '../../package.json'
-import { DIMENSIONS } from '../shared/dimensions'
+import { DIMENSIONS, isFilterKey } from '../shared/dimensions'
 import { DAY } from '../shared/time'
 import type { ApiKey, Interval } from '../shared/types'
 import { AnalytikError, type Context } from './context'
@@ -36,7 +36,7 @@ const PERIOD = {
   timezone: text('IANA time zone for days and hours. Default the site’s.'),
   filters: {
     type: 'object',
-    description: `Limit to visits that match, by dimension: ${DIMENSIONS.join(', ')}. For example { "country": "DE" }.`,
+    description: `Limit to visits that match, by dimension: ${DIMENSIONS.join(', ')}. For example { "country": "DE" }. A value can list several with | ({ "country": "DE|AT" }), start with ! to exclude them ({ "channel": "!Direct" }), end with * to match a start ({ "page": "/blog*" }) or have * on both sides to match anywhere ({ "page": "*docs*" }).`,
     additionalProperties: { type: 'string' },
   },
 }
@@ -65,6 +65,7 @@ function period(args: Json, now: number): Record<string, string> {
   if (filters !== undefined) {
     if (!filters || typeof filters !== 'object' || Array.isArray(filters)) fail('filters must be an object')
     for (const [key, value] of Object.entries(filters as Json)) {
+      if (!isFilterKey(key)) throw new AnalytikError(`unknown filter "${key.slice(0, 64)}"`, 400, 'invalid_filter')
       if (typeof value !== 'string') fail(`filter ${key} must be a string`)
       query[key] = value
     }

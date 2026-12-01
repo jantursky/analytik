@@ -760,6 +760,7 @@ export default {
     '{label}, {count, plural, one {# punkt} few {# punkty} many {# punktów} other {# punktów}}, maksimum {peak} o {time}',
   '{label}, {count, plural, one {# point} other {# points}}.':
     '{label}, {count, plural, one {# punkt} few {# punkty} many {# punktów} other {# punktów}}.',
+  'Each point merges {size} buckets.': 'Każdy punkt łączy {size} przedziałów.',
   '{label}. Drag, or use the arrow keys, to turn the globe.':
     '{label}. Przeciągnij lub użyj klawiszy strzałek, aby obrócić globus.',
   '{list} and {last}': '{list} i {last}',
@@ -1148,4 +1149,6 @@ export default {
     'Jedna reguła na wiersz: exclude /admin/** odrzuca ścieżkę, rewrite /user/:id /user/[id] zapisuje inną ścieżkę. * zostaje w jednym segmencie, ** obejmuje wiele segmentów. Reguły dotyczą tylko nowych wizyt.',
   Screen: 'Ekran',
   'Show more': 'Pokaż więcej',
+  'This funnel matched more events than can be read at once, so its numbers are lower than the real ones.':
+    'Ten lejek objął więcej zdarzeń, niż można odczytać naraz, więc jego liczby są niższe od rzeczywistych.',
 } satisfies Messages

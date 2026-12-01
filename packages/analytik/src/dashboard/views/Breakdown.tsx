@@ -37,6 +37,7 @@ export const DIMENSION_LABELS: Record<Dimension, string> = {
   device: msg('Device'),
   screen: msg('Screen'),
   language: msg('Language'),
+  hostname: msg('Domain'),
   event: msg('Event'),
   outbound: msg('Outbound link'),
   goal: msg('Goal'),
@@ -75,6 +76,7 @@ const PARTS_OF_A_WHOLE = new Set<Dimension>([
   'device',
   'screen',
   'language',
+  'hostname',
 ])
 
 /** Dimensions whose rows are page paths or addresses, so a row can offer to copy its URL. */

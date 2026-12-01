@@ -6,6 +6,37 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.43.0]
+
+### Added
+
+- `POST /v1/events`: a backend records page views and goals, one or up to 100, with dates and idempotency keys.
+- `createProxyHandler()` in `analytik/server` for a first-party route that keeps the visitor's address; guides for server-side tracking and the proxy.
+- Guides to move from GA4, Matomo, GoatCounter and PostHog; deploy pages for Fly.io, Render and Netlify with a `fly.toml` template; framework guides for Hono, Fastify, React Router and TanStack Start.
+- React hooks `useTrackEvent`, `useTrackVisible` and `useConsent`.
+- `statsCache.ttlMs` (default 10 s): the aggregate stats are kept briefly per site, scope and query; a performance guide.
+- `seedEvents()` and `createFakeFetch()` in `analytik/testing`.
+- `Dashboard` props `header`, `footer` and `extraViews`; the `ThemeToken` type and a guide listing every theme variable.
+- Filters can list several values (`DE|AT`), exclude with `!` (`channel=!Direct`) and match anywhere with `*docs*`; a `hostname` (Domain) breakdown and filter.
+- `rateLimit.store: 'database'` to share the event limit across serverless instances, `limits.eventsPerSession`, and `privacy.visitorWindow: 'day'` for a visitor id that changes daily.
+- Funnel results carry `truncated`, which is always `false` now that the database counts every event.
+
+### Changed
+
+- Funnels are counted in the database, so a large range is no longer cut at 200,000 events.
+- Charts draw at most 400 points; a longer series merges neighbouring buckets and says so.
+- The OpenAPI document declares the JSON of every read route, and tests check real answers against it.
+- Size limits: dashboard bundle 641.5 kB to 643.4 kB (measured 643.3 kB), language catalogs 430 kB to 430.6 kB, server 68.5 kB to 70.3 kB (70.25 kB: response schemas, stats cache, funnel SQL), whole package 1003 kB to 1004.7 kB (1004.62 kB). New entry: `StatTile` alone, 215 kB (measured 205.15 kB).
+- `check-reference` also checks the CLI commands and the API routes against the docs.
+- The in-process stats API and the MCP tools answer `invalid_filter` for an unknown filter key instead of ignoring it.
+
+### Fixed
+
+- A path rule with stacked wildcards such as `/**/**/**/**/**/**/**/**/x` could keep the server busy for minutes on a long path; rules are now matched in linear time.
+- Selecting text in a table row no longer opens the row; a function among the `<AnalytikProvider>` options now warns in development.
+- A client could add pings and goals to another visitor's session by sending its `sid`; the session is now continued only by its own visitor.
+- A flood of spoofed addresses no longer resets the count of a client that is over the event limit.
+
 ## [1.37.0]
 
 ### Added

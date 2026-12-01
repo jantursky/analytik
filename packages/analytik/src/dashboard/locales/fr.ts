@@ -761,6 +761,7 @@ export default {
     '{label}, {count, plural, one {# point} other {# points}}, pic {peak} à {time}',
   '{label}, {count, plural, one {# point} other {# points}}.':
     '{label}, {count, plural, one {# point} other {# points}}.',
+  'Each point merges {size} buckets.': 'Chaque point regroupe {size} intervalles.',
   '{label}. Drag, or use the arrow keys, to turn the globe.':
     '{label}. Faites glisser, ou utilisez les flèches du clavier, pour tourner le globe.',
   '{list} and {last}': '{list} et {last}',
@@ -1150,4 +1151,6 @@ export default {
     'Une règle par ligne : exclude /admin/** ignore un chemin, rewrite /user/:id /user/[id] enregistre un autre chemin. * reste dans un segment, ** traverse les segments. Les règles ne s’appliquent qu’aux nouvelles visites.',
   Screen: 'Écran',
   'Show more': 'Afficher plus',
+  'This funnel matched more events than can be read at once, so its numbers are lower than the real ones.':
+    'Cet entonnoir a rassemblé plus d’événements qu’on ne peut en lire d’un coup ; ses chiffres sont donc inférieurs aux chiffres réels.',
 } satisfies Messages

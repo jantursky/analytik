@@ -137,7 +137,24 @@ interface Visit {
   sessionId: string
   /** The session row exists already. */
   known: boolean
+  /** What the existing session holds, for the caps on events and engaged time. */
+  session?: { startedAt: number; duration: number; events: number }
 }
+
+interface SessionRow {
+  id: string
+  visitor_id: string
+  started_at: number | string
+  duration: number | string
+  pageviews: number | string
+  goals: number | string
+}
+
+const sessionOf = (row: SessionRow): NonNullable<Visit['session']> => ({
+  startedAt: Number(row.started_at),
+  duration: Number(row.duration),
+  events: Number(row.pageviews) + Number(row.goals),
+})
 
 /** Finds or opens the visit an event belongs to. */
 async function resolveVisit(
@@ -150,28 +167,35 @@ async function resolveVisit(
 ): Promise<Visit | string> {
   if (mode === 'persistent') {
     if (!isId(payload.vid) || !isId(payload.sid)) return 'vid and sid are required in persistent mode'
-    const [row] = await ctx.storage.query('SELECT 1 AS found FROM sessions WHERE site_id = ? AND id = ?', [
-      site.id,
-      payload.sid,
-    ])
-    return { visitorId: payload.vid, sessionId: payload.sid, known: !!row }
+    return continueSession(ctx, site.id, payload.vid, payload.sid)
   }
   const visitorId = await strictVisitorId(ctx, site.id, input.ip ?? '', input.userAgent ?? '', now)
   if (mode === 'enriched' && isId(payload.sid)) {
-    const [row] = await ctx.storage.query('SELECT 1 AS found FROM sessions WHERE site_id = ? AND id = ?', [
-      site.id,
-      payload.sid,
-    ])
-    return { visitorId, sessionId: payload.sid, known: !!row }
+    return continueSession(ctx, site.id, visitorId, payload.sid)
   }
-  const [recent] = await ctx.storage.query<{ id: string }>(
-    `SELECT id FROM sessions WHERE site_id = ? AND visitor_id = ? AND last_seen_at > ?
-     ORDER BY last_seen_at DESC LIMIT 1`,
+  const [recent] = await ctx.storage.query<SessionRow>(
+    `SELECT id, visitor_id, started_at, duration, pageviews, goals FROM sessions
+     WHERE site_id = ? AND visitor_id = ? AND last_seen_at > ? ORDER BY last_seen_at DESC LIMIT 1`,
     [site.id, visitorId, now - SESSION_WINDOW],
   )
   return recent
-    ? { visitorId, sessionId: recent.id, known: true }
+    ? { visitorId, sessionId: recent.id, known: true, session: sessionOf(recent) }
     : { visitorId, sessionId: randomId(20, ctx.random), known: false }
+}
+
+/**
+ * The session a client-supplied id names, when it is the sender's own. An id that does not exist yet is taken as
+ * the new session's id; one that belongs to another visitor is never continued or reused: the sender gets a new
+ * session, so nobody can add pings and goals to a session they only know the id of.
+ */
+async function continueSession(ctx: Context, siteId: string, visitorId: string, sid: string): Promise<Visit> {
+  const [row] = await ctx.storage.query<SessionRow>(
+    'SELECT id, visitor_id, started_at, duration, pageviews, goals FROM sessions WHERE site_id = ? AND id = ?',
+    [siteId, sid],
+  )
+  if (!row) return { visitorId, sessionId: sid, known: false }
+  if (row.visitor_id === visitorId) return { visitorId, sessionId: sid, known: true, session: sessionOf(row) }
+  return { visitorId, sessionId: randomId(20, ctx.random), known: false }
 }
 
 /** What one hit changes on its session's counters. */
@@ -373,7 +397,7 @@ export async function ingest(ctx: Context, input: IngestInput): Promise<IngestRe
   if (site.ignoreAdmins && input.admin) return { status: 202, visitorId: null, sessionId: null, filtered: 'admin' }
   if (site.paused) return { status: 202, visitorId: null, sessionId: null, filtered: 'paused' }
 
-  const now = ctx.now()
+  const now = input.at ?? ctx.now()
   const ruled = applyPathRules(site.pathRules, pagePath(payload.url, ctx.keepQuery))
   if (ruled === null) return { status: 202, visitorId: null, sessionId: null, filtered: 'path-rule' }
   let path = ruled
@@ -387,6 +411,15 @@ export async function ingest(ctx: Context, input: IngestInput): Promise<IngestRe
   const visit = await resolveVisit(ctx, site, mode, payload, input, now)
   if (typeof visit === 'string') return { status: 400, error: visit, code: 'invalid_request' }
   await enforceRetention(ctx, site, now, input.defer)
+  // A session that holds the most page views and goals a visit can have takes no more of them (pings and
+  // identify still go through); the tracker is told 202 so it does not retry.
+  if (
+    visit.session &&
+    visit.session.events >= ctx.limits.eventsPerSession &&
+    (payload.t === 'pageview' || payload.t === 'goal')
+  ) {
+    return { status: 202, visitorId: visit.visitorId, sessionId: visit.sessionId, filtered: 'session-cap' }
+  }
 
   const accepted: IngestResult = { status: 202, visitorId: visit.visitorId, sessionId: visit.sessionId }
 
@@ -404,7 +437,9 @@ export async function ingest(ctx: Context, input: IngestInput): Promise<IngestRe
         vitals.cls,
       ])
     }
-    const ms = Math.max(0, Math.min(MAX_PING, Math.round(Number(payload.d) || 0)))
+    let ms = Math.max(0, Math.min(MAX_PING, Math.round(Number(payload.d) || 0)))
+    // Engaged time cannot exceed the time the session has lasted, plus one update's worth sent on leaving.
+    if (visit.session) ms = Math.min(ms, Math.max(0, now - visit.session.startedAt + MAX_PING - visit.session.duration))
     if (visit.known) {
       const update = sessionUpdate(site.id, visit.sessionId, { duration: ms, seenAt: now })
       await ctx.storage.run(update.sql, update.params)

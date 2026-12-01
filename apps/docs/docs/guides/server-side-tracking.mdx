@@ -1,0 +1,59 @@
+---
+title: Server-side tracking
+description: Record page views and goals from your backend with POST /v1/events or the trackPageview and trackGoal functions, with batches, dates and idempotency keys.
+---
+
+Most events come from the [tracker](/guides/tracker) in the browser. Some cannot: an API call, a webhook, a page served from a cache or an edge function, or traffic you only see in your logs. Your backend can record those itself, with the site API key from the site's settings.
+
+## Over HTTP
+
+`POST /v1/events` takes one event or a list of up to 100, with the site API key as a Bearer token:
+
+```bash
+curl -X POST https://stats.example.com/api/v1/events \
+  -H "Authorization: Bearer $ANALYTIK_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "type": "pageview",
+    "url": "https://example.com/pricing?utm_source=news",
+    "referrer": "https://news.example.org/",
+    "ip": "203.0.113.9",
+    "userAgent": "Mozilla/5.0 ...",
+    "timestamp": "2026-03-16T08:00:00Z",
+    "idempotencyKey": "log-8841"
+  }'
+```
+
+| Field                    | Meaning                                                                                                                                                              |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`                   | `pageview` (default) or `goal`.                                                                                                                                      |
+| `url`                    | The page, as a full URL on the site's domain. Required.                                                                                                              |
+| `name`                   | The goal name, up to 100 characters. Required for a goal.                                                                                                            |
+| `props`                  | Goal or page view properties, cleaned like the tracker's.                                                                                                            |
+| `referrer`               | Where the visitor came from, for the source of a new visit.                                                                                                          |
+| `ip`, `userAgent`        | The visitor's address and browser. They tell visitors apart in `strict` and `enriched` mode and are never stored. Without a user agent the crawler check is skipped. |
+| `doNotTrack`             | `true` when the visitor sent Do Not Track or Global Privacy Control; the event is then counted in `strict` mode.                                                     |
+| `visitorId`, `sessionId` | For a `persistent` site, the ids the browser holds. Send both or neither.                                                                                            |
+| `timestamp`              | When it happened, in milliseconds or ISO 8601. Not more than a day old and not in the future. Default now.                                                           |
+| `idempotencyKey`         | Up to 128 characters. An event sent again with the same key within a day is recorded once, so a retry is safe. A refused event does not use up its key.              |
+
+The site's rules apply as they do to the tracker: a paused site, ignored addresses, [path rules](/reference/http-api#path-rules), crawlers and `beforeIngest` hooks can drop an event. The answer says what happened to each:
+
+```json
+{ "ok": true, "accepted": 1, "results": [{ "status": "accepted", "visitorId": "…", "sessionId": "…" }] }
+```
+
+`status` is `accepted`, `duplicate`, `filtered` (with `filtered` naming the reason, such as `paused` or `path-rule`) or `error` (with `error` and `code`). A single event that is refused answers with its own status, such as 400 or 403. In a batch the request succeeds and each result carries its own error.
+
+The key is trusted to name the visitor's address and browser, so keep it on your server.
+
+## From code
+
+On a server that runs Analytik, call the same thing without HTTP. `request` is the visitor's request, and its address, user agent and Do Not Track decide who the visitor is:
+
+```ts
+await analytik.trackPageview({ site: 'SITE_ID', url: 'https://example.com/pricing', request })
+await analytik.trackGoal({ site: 'SITE_ID', url: 'https://example.com/', name: 'signup', request })
+```
+
+Both are described in the [server API](/reference/server-api). `POST /v1/goals` is the older way to attach a goal to a visitor you already know by id or email.

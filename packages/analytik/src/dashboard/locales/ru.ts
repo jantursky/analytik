@@ -757,6 +757,7 @@ export default {
     '{label}, {count, plural, one {# точка} few {# точки} many {# точек} other {# точек}}, максимум {peak} в {time}',
   '{label}, {count, plural, one {# point} other {# points}}.':
     '{label}, {count, plural, one {# точка} few {# точки} many {# точек} other {# точек}}.',
+  'Each point merges {size} buckets.': 'Каждая точка объединяет интервалов: {size}.',
   '{label}. Drag, or use the arrow keys, to turn the globe.':
     '{label}. Чтобы повернуть глобус, перетаскивайте его или используйте стрелки.',
   '{list} and {last}': '{list} и {last}',
@@ -1147,4 +1148,6 @@ export default {
     'Одно правило в строке: exclude /admin/** отбрасывает путь, rewrite /user/:id /user/[id] сохраняет другой путь. * остаётся в пределах одного сегмента, ** охватывает несколько сегментов. Правила действуют только для новых визитов.',
   Screen: 'Экран',
   'Show more': 'Показать ещё',
+  'This funnel matched more events than can be read at once, so its numbers are lower than the real ones.':
+    'Эта воронка охватила больше событий, чем можно прочитать за один раз, поэтому её числа ниже реальных.',
 } satisfies Messages

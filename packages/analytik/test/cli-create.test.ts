@@ -197,9 +197,14 @@ describe('upgrading a project', () => {
     expect(env).toMatch(/POSTGRES_PASSWORD=\S+/)
     expect(readFileSync(join(dir, 'package.json'), 'utf8')).toContain('"analytik": "^1.9.0"')
     expect(readFileSync(join(dir, '.gitignore'), 'utf8')).toContain('.env')
-    for (const file of ['Dockerfile', 'compose.yaml', 'server.mjs', '.dockerignore']) {
+    for (const file of ['Dockerfile', 'compose.yaml', 'server.mjs', '.dockerignore', 'fly.toml', 'railway.json']) {
       expect(readFileSync(join(dir, file), 'utf8')).not.toContain('pw')
     }
+    // Fly: one volume for SQLite, the health route and the proxy setting the container expects.
+    const fly = readFileSync(join(dir, 'fly.toml'), 'utf8')
+    expect(fly).toContain('path = "/api/health"')
+    expect(fly).toContain('TRUST_PROXY = "forwarded"')
+    expect(fly).toContain('destination = "/data"')
     const { io: upgradeIo, logs } = installer('1.9.0')
     mkdirSync(join(dir, 'node_modules/analytik'), { recursive: true })
     writeFileSync(join(dir, 'node_modules/analytik/package.json'), JSON.stringify({ version: '1.9.0' }))

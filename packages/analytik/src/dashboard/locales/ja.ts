@@ -746,6 +746,7 @@ export default {
   '{label}, {count, plural, one {# point} other {# points}}, peak {peak} at {time}':
     '{label}、{count, plural, other {# 点}}、最大値 {peak}({time})',
   '{label}, {count, plural, one {# point} other {# points}}.': '{label}、{count, plural, other {# 点}}。',
+  'Each point merges {size} buckets.': '各点は {size} 区間をまとめたものです。',
   '{label}. Drag, or use the arrow keys, to turn the globe.': '{label}。ドラッグまたは矢印キーで地球儀を回転できます。',
   '{list} and {last}': '{list}、{last}',
   '{metrics} over time': '{metrics}の推移',
@@ -1132,4 +1133,6 @@ export default {
     '1行に1つのルール: exclude /admin/** はパスを破棄し、rewrite /user/:id /user/[id] は別のパスを保存します。* は1つのセグメント内、** は複数のセグメントにまたがります。ルールは新しい訪問にのみ適用されます。',
   Screen: '画面',
   'Show more': 'さらに表示',
+  'This funnel matched more events than can be read at once, so its numbers are lower than the real ones.':
+    'このファネルは一度に読み取れる数を超えるイベントに一致したため、表示の数値は実際より少なくなっています。',
 } satisfies Messages

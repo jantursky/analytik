@@ -62,54 +62,57 @@ export async function deleteFunnel(ctx: Context, siteId: string, id: string): Pr
   return changes > 0
 }
 
-function stepMatcher(step: FunnelStep): (event: { type: string; name: string | null; path: string | null }) => boolean {
-  if (step.type === 'goal') return (event) => event.type === 'goal' && event.name === step.match
+/** The SQL condition that picks the events of one step, and its values. */
+function stepCondition(step: FunnelStep): { sql: string; params: unknown[] } {
+  if (step.type === 'goal') return { sql: `(e.type = 'goal' AND e.name = ?)`, params: [step.match] }
   if (step.match.endsWith('*')) {
-    const prefix = step.match.slice(0, -1)
-    return (event) => event.type === 'pageview' && (event.path ?? '').startsWith(prefix)
+    const prefix = prefixMatch('e.path', step.match.slice(0, -1))
+    return { sql: `(e.type = 'pageview' AND ${prefix.sql})`, params: prefix.params }
   }
-  return (event) => event.type === 'pageview' && event.path === step.match
+  return { sql: `(e.type = 'pageview' AND e.path = ?)`, params: [step.match] }
 }
 
-/** Visitors who completed the steps in order within the range, and how many dropped off at each step. */
+/**
+ * Visitors who completed the steps in order within the range, and how many dropped off at each step. The database
+ * does the work: for each step, the first matching event of each visitor that comes after the visitor's event of the
+ * step before (events are ordered by time, then id), so no row cap applies and `truncated` is always false.
+ */
 export async function funnelResult(
   ctx: Context,
   site: SiteRecord,
   funnel: Funnel,
   query: StatsQuery,
 ): Promise<FunnelResult> {
-  const conditions: string[] = []
-  const params: unknown[] = []
-  for (const step of funnel.steps) {
-    if (step.type === 'goal') {
-      conditions.push(`(e.type = 'goal' AND e.name = ?)`)
-      params.push(step.match)
-    } else if (step.match.endsWith('*')) {
-      const prefix = prefixMatch('e.path', step.match.slice(0, -1))
-      conditions.push(`(e.type = 'pageview' AND ${prefix.sql})`)
-      params.push(...prefix.params)
-    } else {
-      conditions.push(`(e.type = 'pageview' AND e.path = ?)`)
-      params.push(step.match)
-    }
-  }
   const filters = filterSql(query.filters, query.dialect)
-  const rows = await ctx.storage.query<{ visitor_id: string; type: string; name: string | null; path: string | null }>(
-    `SELECT e.visitor_id, e.type, e.name, e.path FROM events e
-     JOIN sessions s ON s.site_id = e.site_id AND s.id = e.session_id
-     WHERE e.site_id = ? AND e.ts >= ? AND e.ts < ? AND (${conditions.join(' OR ')})${filters.sql}
-     ORDER BY e.ts, e.id LIMIT 200000`,
-    [site.id, query.from, query.to, ...params, ...filters.params],
+  const params: unknown[] = []
+  const stages = funnel.steps.map((step, index) => {
+    const condition = stepCondition(step)
+    // The first event of each visitor for this step, after the event the visitor reached the step before with.
+    const after =
+      index === 0
+        ? ''
+        : `JOIN step${index - 1} p ON p.visitor_id = e.visitor_id AND (e.ts > p.ts OR (e.ts = p.ts AND e.id > p.id))`
+    params.push(site.id, query.from, query.to, ...condition.params, ...filters.params)
+    // MATERIALIZED: each step is computed once, not again for every step after it.
+    return `step${index} AS MATERIALIZED (
+      SELECT visitor_id, ts, id FROM (
+        SELECT e.visitor_id, e.ts, e.id, ROW_NUMBER() OVER (PARTITION BY e.visitor_id ORDER BY e.ts, e.id) AS rn
+        FROM events e
+        JOIN sessions s ON s.site_id = e.site_id AND s.id = e.session_id
+        ${after}
+        WHERE e.site_id = ? AND e.ts >= ? AND e.ts < ? AND ${condition.sql}${filters.sql}
+      ) ranked WHERE rn = 1
+    )`
+  })
+  const rows = await ctx.storage.query<{ step: number | string; n: number | string }>(
+    `WITH ${stages.join(',\n')}
+     ${funnel.steps.map((_, index) => `SELECT ${index} AS step, COUNT(*) AS n FROM step${index}`).join('\n UNION ALL ')}`,
+    params,
   )
-  const matchers = funnel.steps.map(stepMatcher)
-  const reached = new Map<string, number>()
-  for (const row of rows) {
-    const at = reached.get(row.visitor_id) ?? 0
-    if (matchers[at]?.(row)) reached.set(row.visitor_id, at + 1)
-  }
-  const counts = funnel.steps.map((_, index) => [...reached.values()].filter((done) => done > index).length)
+  const counts = funnel.steps.map((_, index) => Number(rows.find((row) => Number(row.step) === index)?.n ?? 0))
   return {
     funnel,
+    truncated: false,
     steps: funnel.steps.map((step, index) => {
       const previous = index === 0 ? undefined : counts[index - 1]
       const visitors = counts[index] ?? 0

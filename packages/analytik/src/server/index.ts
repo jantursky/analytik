@@ -15,6 +15,7 @@ import { createStatsApi } from './stats'
 import type { Analytik, CreateAnalytikOptions, IngestInput, TrackOptions } from './types'
 
 export { AnalytikError } from './context'
+export { createProxyHandler, type ProxyOptions } from './proxy'
 export type * from './types'
 export type * from '../shared/types'
 export type { Storage, Statement, MigrationResult, Dialect } from '../storage/types'

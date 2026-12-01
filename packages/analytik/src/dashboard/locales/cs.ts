@@ -756,6 +756,7 @@ export default {
     '{label}, {count, plural, one {# bod} few {# body} other {# bodů}}, maximum {peak} v čase {time}',
   '{label}, {count, plural, one {# point} other {# points}}.':
     '{label}, {count, plural, one {# bod} few {# body} other {# bodů}}.',
+  'Each point merges {size} buckets.': 'Každý bod spojuje {size} intervalů.',
   '{label}. Drag, or use the arrow keys, to turn the globe.': '{label}. Glóbus otočíte tažením nebo šipkami.',
   '{list} and {last}': '{list} a {last}',
   '{metrics} over time': '{metrics} v čase',
@@ -1142,4 +1143,6 @@ export default {
     'Jedno pravidlo na řádek: exclude /admin/** zahodí cestu, rewrite /user/:id /user/[id] uloží jinou cestu. * zůstává v jednom segmentu, ** přesahuje segmenty. Pravidla platí jen pro nové návštěvy.',
   Screen: 'Obrazovka',
   'Show more': 'Zobrazit více',
+  'This funnel matched more events than can be read at once, so its numbers are lower than the real ones.':
+    'Tento trychtýř zachytil více událostí, než lze najednou přečíst, takže jeho čísla jsou nižší než skutečná.',
 } satisfies Messages

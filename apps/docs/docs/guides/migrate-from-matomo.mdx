@@ -1,0 +1,93 @@
+---
+title: Migrating from Matomo
+description: Move a site from Matomo to Analytik. Which reports map to which, how trackEvent calls translate, importing visits from the Reporting API, the parallel run and the cut-over checklist.
+---
+
+Matomo's Reporting API returns raw visits, and Analytik reads them with [the Matomo importer](/guides/importing-data#matomo): visits, their page views, events and goals. The steps below cover the export, the switch and the checks.
+
+## Concept map
+
+| Matomo                                 | Analytik                                                                                          |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Website                                | Site. Its domain is set when you create it; see [Getting started](/getting-started#create-a-site) |
+| Visits, unique visitors, actions       | Sessions, visitors and pageviews on Overview, with a definition for each tile                     |
+| Real-time visitor log                  | Realtime view, and Sessions for the visit timeline                                                |
+| Entry pages, exit pages, page URLs     | `page`, `entry` and `exit` dimensions                                                             |
+| Channel type, websites, campaigns      | `channel`, `referrer`, `campaign`, `medium`, `term` and `content` dimensions                      |
+| Browsers, operating systems, devices   | `browser`, `os` and `device` dimensions                                                           |
+| Countries, regions, cities             | `country`, `region` and `city` dimensions                                                         |
+| Events (category, action, name, value) | Goals, with the category, name and value as properties                                            |
+| Goals and funnels                      | Goals with [targets](/guides/funnels-and-goals), and funnels                                      |
+| Ecommerce                              | [Payments](/guides/payments), credited to the visit that brought the buyer                        |
+| Visitor profile, User ID               | Sessions timeline; `analytik.identify()` in `enriched` or `persistent` mode                       |
+
+Matomo's heatmaps, session recordings, A/B tests, tag manager, custom dimensions and plugins have no counterpart.
+
+## Swap the snippet
+
+```html
+<!-- before -->
+<script>
+  var _paq = (window._paq = window._paq || [])
+  _paq.push(['trackPageView'])
+  _paq.push(['enableLinkTracking'])
+  ;(function () {
+    var u = '//matomo.example.com/'
+    _paq.push(['setTrackerUrl', u + 'matomo.php'])
+    _paq.push(['setSiteId', '1'])
+    var g = document.createElement('script')
+    g.async = true
+    g.src = u + 'matomo.js'
+    document.head.appendChild(g)
+  })()
+</script>
+
+<!-- after -->
+<script defer src="/js/analytik.js" data-site="SITE_ID"></script>
+```
+
+Link tracking is on by default in Analytik. Copy the file as shown in [Getting started](/getting-started#add-the-script). If the page and the server are on different origins, set `data-api`; see [the tracker attributes](/reference/tracker-attributes).
+
+## Events
+
+```js
+_paq.push(['trackEvent', 'Signup', 'Click', 'pro', 1]) // before
+analytik.track('Click', { category: 'Signup', name: 'pro', value: 1 }) // after
+```
+
+The event action becomes the goal name; category, name and value become properties, which is also how the importer stores them, so old and new events share names. `trackGoal` calls become `analytik.track` with the goal's name. `setUserId` becomes `analytik.identify({ userId })`; Analytik stores an identity only on a site in `enriched` or `persistent` mode, see [the tracker guide](/guides/tracker#consent-and-opt-out). Site search, downloads and outlinks: outlinks are on by default, downloads are in the [extras script](/guides/tracker#downloads-and-not-found-pages).
+
+## Import the history
+
+Export visits with `Live.getLastVisitsDetails` as shown in [Importing data](/guides/importing-data#matomo), in ranges if the site is large, and import each file. No visit is stored twice, so a stopped import can be run again. Downloads, outlinks and site searches inside a visit are skipped and listed. Each import can be listed and removed under **Imported data**.
+
+Matomo archives reports on a schedule and may count visits and bots differently, so compare ranges rather than single days.
+
+## Parallel run
+
+1. Add Analytik's snippet next to Matomo's, on every page.
+2. Compare visits and pageviews for the same range each day for a week. Expect small differences; Analytik's bot rules are in [bot traffic](/guides/bot-traffic).
+3. Check every event and goal on a staging page.
+4. Keep Matomo until the checks pass.
+
+## Cut-over checklist
+
+- [ ] The visits are exported and the importer has run for the history you want.
+- [ ] Analytik's snippet is on every page and Matomo's is removed.
+- [ ] Every event and goal has a matching goal in Analytik.
+- [ ] Any reverse proxy for `matomo.php` and `matomo.js` is removed.
+- [ ] Your privacy notice names Analytik and describes what it stores.
+- [ ] Matomo's database is backed up and you know when you can switch it off.
+
+## What is different
+
+- **Hosting.** Matomo needs PHP and MySQL. Analytik runs on Workers, Vercel, Bun or Node, with D1, Postgres or SQLite; see [deploy](/deploy/docker).
+- **Archiving.** Matomo builds reports in batches. Analytik answers from the stored visits, with a short cache; see [performance and sizing](/deploy/performance-and-sizing).
+- **Identifiers.** The default `strict` mode writes nothing to the device.
+
+## Sources
+
+- Matomo Reporting API, `Live.getLastVisitsDetails`: [developer.matomo.org/api-reference/reporting-api](https://developer.matomo.org/api-reference/reporting-api)
+- Matomo JavaScript tracking client: [developer.matomo.org/api-reference/tracking-javascript](https://developer.matomo.org/api-reference/tracking-javascript)
+
+Checked on the dates these guides were last updated. Matomo may change its pages; if a path above has moved, the vendor's docs index is the place to look.

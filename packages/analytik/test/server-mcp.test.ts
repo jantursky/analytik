@@ -91,6 +91,7 @@ describe('MCP endpoint', () => {
     expect(await tool('get_breakdown', { site: siteId, dimension: 'page', limit: 0 })).toMatchObject({ isError: true })
     expect(await tool('get_summary', { site: siteId, filters: 'x' })).toMatchObject({ isError: true })
     expect(await tool('get_summary', { site: siteId, filters: { country: 1 } })).toMatchObject({ isError: true })
+    expect(await tool('get_summary', { site: siteId, filters: { contry: 'DE' } })).toMatchObject({ isError: true })
     expect(await tool('get_summary', { site: 7 })).toMatchObject({ isError: true })
     expect((await call('tools/call', { name: 'delete_site' })).error?.code).toBe(-32602)
     expect((await call('resources/list')).error?.code).toBe(-32601)

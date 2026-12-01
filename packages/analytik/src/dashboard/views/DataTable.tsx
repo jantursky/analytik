@@ -367,7 +367,18 @@ export function DataTable<T>({
                 </thead>
                 <tbody>
                   {data.items.map((row) => (
-                    <tr key={rowKey(row)} data-open={onOpen ? '' : undefined} onClick={onOpen && (() => onOpen(row))}>
+                    <tr
+                      key={rowKey(row)}
+                      data-open={onOpen ? '' : undefined}
+                      onClick={
+                        onOpen &&
+                        (() => {
+                          // Selecting text to copy it is not a click on the row.
+                          if (!getSelection()?.isCollapsed) return
+                          onOpen(row)
+                        })
+                      }
+                    >
                       {shownColumns.map((column) => (
                         <td key={column.key} className={column.numeric ? 'analytik-num' : undefined}>
                           {column.render(row)}

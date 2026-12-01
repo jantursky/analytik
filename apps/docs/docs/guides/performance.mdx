@@ -1,0 +1,39 @@
+---
+title: Performance
+description: How Analytik keeps the dashboard fast on large sites, with the stats cache, funnels counted in the database, charts that merge long ranges and the indexes to expect.
+---
+
+Analytik reads its numbers straight from your database. Three things keep that fast as a site grows.
+
+## The stats cache
+
+The aggregate reads (overview, time series, breakdowns, funnels, goal properties, bots, web vitals, journeys and retention) are kept in memory for 10 seconds, per site, per who asks (the admin, an API key or a share link) and per query. A dashboard that refreshes, several people looking at one site, or a shared link that goes round, ask the database once.
+
+```ts
+createAnalytik({
+  storage,
+  admin: { password, secret },
+  // Default 10,000. 0 turns the cache off.
+  statsCache: { ttlMs: 30_000 },
+})
+```
+
+- A write does not clear the cache. A new visit shows up within the time, not at once. Raise `ttlMs` for a busier site; use `0` when you need every number to be current.
+- The live view (`/realtime`), exports and the lists of sessions, events and payments are never cached.
+- A range that ends about now, such as "last 30 days", shares one entry however many milliseconds apart it is asked for.
+- Each server instance has its own cache. On serverless platforms each instance of a function warms its own.
+- `analytik/testing` turns the cache off, so a test that reads after a write sees the write.
+
+## Funnels
+
+A funnel is counted in the database: for each step, the first matching event of each visitor that comes after the visitor's event for the step before. No events are loaded into memory and there is no row cap, so a funnel over hundreds of thousands of events gives the exact counts. `truncated` stays in the result for older readers and is always `false`.
+
+## Long ranges
+
+A chart draws at most 400 points. A series with more (for example 800 days at daily detail) merges neighbouring buckets: counts and money add up, rates and durations average, and the chart's text says how many buckets each point merges. Totals do not change. The server limits a range to 1,000 buckets, and `interval` is lowered for a longer one.
+
+## Indexes
+
+The main stats queries read through indexes on `events`, `sessions` and `payments`; the scale tests check the query plans on SQLite and Postgres with 100,000 events. If a report is slow on your data, run `EXPLAIN` on it in your database and open an issue with the plan.
+
+Filters that match a page (`page=/docs*`) or a goal check the events of each session, which is the costliest part of a filtered report on a very large site. Prefer a source, country or channel filter where one will do.

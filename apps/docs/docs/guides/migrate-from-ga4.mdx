@@ -1,0 +1,80 @@
+---
+title: Migrating from Google Analytics 4
+description: Move a site from Google Analytics 4 to Analytik. Which reports map to which, how gtag events translate, importing the BigQuery export, the parallel run and the cut-over checklist.
+---
+
+Google Analytics 4 keeps raw events only in its BigQuery export, and Analytik reads that export with [the GA4 importer](/guides/importing-data#google-analytics-4). The property must have been linked to BigQuery already: the export holds data from the day it was linked, not before. Without it only aggregated reports exist, and those cannot be imported. The steps below cover the switch.
+
+## Concept map
+
+| GA4                                      | Analytik                                                                                          |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Property and data stream                 | Site. Its domain is set when you create it; see [Getting started](/getting-started#create-a-site) |
+| Users, sessions, views                   | Visitors, sessions and pageviews on Overview, with a definition for each tile                     |
+| Engagement rate, average engagement time | Bounce rate and visit duration; see the tile definitions on Overview                              |
+| Realtime                                 | Realtime view, which shows the last five minutes                                                  |
+| Traffic acquisition, UTM fields          | `channel`, `source`, `medium`, `campaign`, `term` and `content` dimensions                        |
+| Pages and screens, landing page          | `page`, `entry` and `exit` dimensions                                                             |
+| Tech details, demographics location      | `browser`, `os`, `device`, `screen`, `language`, `country`, `region` and `city`                   |
+| Events                                   | Goals, with their properties and a breakdown by each property                                     |
+| Key events (conversions)                 | Goals with [targets](/guides/funnels-and-goals), and funnels                                      |
+| Explorations: funnels, paths, cohorts    | Funnels, Journeys and Retention views                                                             |
+| Purchase events and revenue              | [Payments](/guides/payments), credited to the visit that brought the buyer                        |
+
+Analytik has no audiences, no advertising or Google Ads links and no demographics beyond what a request carries. It does not use cookies in the default `strict` mode; see [privacy modes](/concepts/privacy-modes).
+
+## Swap the snippet
+
+Remove the Google tag (or the Google Tag Manager container, if it carries only GA4) and add Analytik's script:
+
+```html
+<!-- before -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
+
+<!-- after -->
+<script defer src="/js/analytik.js" data-site="SITE_ID"></script>
+```
+
+Copy the file as shown in [Getting started](/getting-started#add-the-script). If the page and the server are on different origins, set `data-api`; see [the tracker attributes](/reference/tracker-attributes). If you keep Tag Manager for other tags, the same script can be added there; see [the tracker guide](/guides/tracker).
+
+## Events
+
+`gtag('event', name, params)` becomes `analytik.track(name, props)`. Properties are flat: strings, numbers and booleans, up to 30 keys.
+
+```js
+gtag('event', 'sign_up', { method: 'email' }) // before
+analytik.track('sign_up', { method: 'email' }) // after
+```
+
+GA4's automatic events (`page_view`, `scroll`, `click` on outbound links, `file_download`, `view_search_results`) have counterparts in the tracker: page views and outbound links are recorded by default, and downloads and scroll depth are opt-in in the [extras script](/guides/tracker#downloads-and-not-found-pages). Enhanced measurement for video and site search has none; track those with `analytik.track`. `purchase` events become payments: record them on the server as described in the [payments guide](/guides/payments).
+
+## Import the history
+
+Export the `events_*` tables from BigQuery as newline-delimited JSON, download the files and import them with the command in [Importing data](/guides/importing-data#google-analytics-4). A visit is a `user_pseudo_id` with a `ga_session_id`. The importer reads every file before it writes, so a wrong file stores nothing; try it on a copy of the site first. Each import is listed under **Imported data** in the dashboard and can be removed.
+
+Numbers will not match GA4 exactly: GA4 samples, applies thresholds and models consent, and counts users differently. Compare ranges, not single days.
+
+## Parallel run
+
+Run both for a few weeks before you remove Google's tag:
+
+1. Add Analytik's snippet next to Google's, on every page.
+2. Compare sessions and pageviews for the same range each week. Expect Analytik to count more visits where visitors decline consent or block Google, because it sets nothing on their device.
+3. Check each event on a staging page so it appears in Analytik's goals list.
+4. Keep GA4 until the checks pass, then keep its BigQuery data as your archive.
+
+## Cut-over checklist
+
+- [ ] The BigQuery export is downloaded and the importer has run for the history you want.
+- [ ] Analytik's snippet is on every page and Google's tag is removed.
+- [ ] Every key event has a matching goal.
+- [ ] Your privacy notice and consent banner name Analytik and describe what it stores; in `strict` mode a banner may not be needed, see [privacy modes](/concepts/privacy-modes).
+- [ ] The Google Ads and Search Console links you still need are set up on their own.
+- [ ] You know when the GA4 property and its BigQuery dataset can be deleted.
+
+## Sources
+
+- GA4 BigQuery export schema: [support.google.com/analytics/answer/7029846](https://support.google.com/analytics/answer/7029846)
+- GA4 events: [support.google.com/analytics/answer/9322688](https://support.google.com/analytics/answer/9322688)
+
+Checked on the dates these guides were last updated. Google may change its pages; if a path above has moved, the vendor's help centre is the place to look.

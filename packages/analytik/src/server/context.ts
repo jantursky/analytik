@@ -4,6 +4,7 @@ import type { Storage } from '../storage/types'
 import { clientIpFrom } from './request'
 import type { EmailOptions } from './email/types'
 import { createIngestLimiter, type IngestLimiter } from './ingest-limit'
+import { createStatsCache, type StatsCache } from './stats/cache'
 import type { AdminAuth, AllowedOrigins, AnalytikHooks, CreateAnalytikOptions, Geo } from './types'
 
 /** Everything the handlers share; built once per `createAnalytik()`. */
@@ -29,6 +30,8 @@ export interface Context {
   updateCheck: boolean
   /** Month salts this instance has loaded, so the hot path doesn't query them on every event. */
   salts: Map<string, string>
+  /** How long a strict-mode visitor keeps one id: the calendar month, or one day. */
+  visitorWindow: 'month' | 'day'
   /** When retention was last enforced per site, so it runs at most hourly per instance. */
   retentionRuns: Map<string, number>
   /** When each site's icon was last fetched without anyone asking, so an unreachable site is not asked on every request. */
@@ -40,7 +43,11 @@ export interface Context {
   /** The fetch outbound webhooks use. */
   webhookFetch: typeof fetch
   /** Events per minute for one client of one site, and for one site; `false` turns a limit off. */
-  rateLimit: { perClient: number | false; perSite: number | false }
+  rateLimit: { perClient: number | false; perSite: number | false; store: 'memory' | 'database' }
+  /** The most page views and goals one session takes. */
+  limits: { eventsPerSession: number }
+  /** Results of the aggregate stats reads, kept for `ttlMs`. */
+  statsCache: StatsCache
   /** Requests per minute for one API key, and for its costly routes; `false` turns a limit off. */
   keyRateLimit: { perMinute: number | false; heavy: number | false; store: 'database' | 'memory' }
   /** Counters of API key requests when `keyRateLimit.store` is `memory`. */
@@ -81,12 +88,19 @@ export function createContext(options: CreateAnalytikOptions): Context {
     retentionBudgetMs: options.retentionBudgetMs ?? 20_000,
     updateCheck: options.updateCheck !== false,
     salts: new Map(),
+    visitorWindow: options.privacy?.visitorWindow ?? 'month',
     retentionRuns: new Map(),
     syncAttempts: new Map(),
     ingestLimit: createIngestLimiter(),
     hooks: options.hooks ?? {},
     webhookFetch: options.webhooks?.fetch ?? ((input, init) => fetch(input, init)),
-    rateLimit: { perClient: options.rateLimit?.perClient ?? 300, perSite: options.rateLimit?.perSite ?? false },
+    rateLimit: {
+      perClient: options.rateLimit?.perClient ?? 300,
+      perSite: options.rateLimit?.perSite ?? false,
+      store: options.rateLimit?.store ?? 'memory',
+    },
+    limits: { eventsPerSession: options.limits?.eventsPerSession ?? 500 },
+    statsCache: createStatsCache(options.statsCache?.ttlMs ?? 10_000),
     keyRateLimit: {
       perMinute: options.keyRateLimit?.perMinute ?? 120,
       heavy: options.keyRateLimit?.heavy ?? 12,
@@ -102,6 +116,7 @@ export function createContext(options: CreateAnalytikOptions): Context {
  */
 export const ERROR_CODES = [
   'invalid_request',
+  'invalid_filter',
   'invalid_body',
   'invalid_site',
   'unauthorized',

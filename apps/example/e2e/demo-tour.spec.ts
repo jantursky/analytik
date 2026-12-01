@@ -5,7 +5,19 @@ import { watchErrors } from './helpers'
 // The demo explains every feature it can show: a "Try this" prompt for each, seed data behind each, and write controls
 // that stay visible and say what they would do when the read-only demo blocks them.
 
-const FEATURES = ['segments', 'goals', 'retention', 'journeys', 'vitals', 'annotations', 'erase', 'keys'] as const
+const FEATURES = [
+  'segments',
+  'filters',
+  'goals',
+  'retention',
+  'journeys',
+  'vitals',
+  'domain',
+  'hooks',
+  'annotations',
+  'erase',
+  'keys',
+] as const
 
 const day = (offset: number): string => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10)
 const RANGE = () => `from=${day(-29)}&to=${day(0)}&tz=UTC`
@@ -56,6 +68,15 @@ test('the retention view draws cohorts, not an explanation', async ({ page }) =>
   await page.goto('/?section=retention&range=30d#full')
   await expect(page.getByRole('heading', { level: 1, name: 'Retention' })).toBeAttached()
   await expect(page.locator('.analytik-view table tbody tr').first()).toBeVisible()
+  // Every cohort starts at 100% in its own week; the later weeks are shares of it, and each cohort has a size.
+  const table = page.locator('.analytik-view table').first()
+  await expect(table.getByRole('columnheader', { name: 'Week 0' })).toBeVisible()
+  const rows = table.locator('tbody tr')
+  expect(await rows.count()).toBeGreaterThan(1)
+  const first = (await rows.first().locator('td').allInnerTexts()).map((cell) => cell.trim())
+  expect(first[0]).toMatch(/^[\d,]+$/)
+  expect(first[1]).toBe('100%')
+  expect(first[2]).toMatch(/^\d+(\.\d+)?%$/)
 })
 
 test('a blocked write says that the demo is read-only and what the action does', async ({ page }) => {

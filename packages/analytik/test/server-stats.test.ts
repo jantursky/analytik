@@ -591,7 +591,7 @@ describe.each(storageKinds())('stats on %s', (kind) => {
     const query = {
       from: DAY_START,
       to: DAY_START + DAY,
-      filters: { channel: 'Organic Search', planet: 'x', city: undefined },
+      filters: { channel: 'Organic Search', city: undefined },
     }
     expect((await stats.overview(site.id, query)).sessions.value).toBe(1)
     expect(await stats.timeseries(site.id, { ...query, interval: 'day' })).toHaveLength(1)

@@ -752,6 +752,7 @@ export default {
     '{label}, {count, plural, one {# nokta} other {# nokta}}, en yüksek {peak}, {time}',
   '{label}, {count, plural, one {# point} other {# points}}.':
     '{label}, {count, plural, one {# nokta} other {# nokta}}.',
+  'Each point merges {size} buckets.': 'Her nokta {size} aralığı birleştirir.',
   '{label}. Drag, or use the arrow keys, to turn the globe.':
     '{label}. Küreyi döndürmek için sürükleyin veya ok tuşlarını kullanın.',
   '{list} and {last}': '{list} ve {last}',
@@ -1139,4 +1140,6 @@ export default {
     'Satır başına bir kural: exclude /admin/** bir yolu atar, rewrite /user/:id /user/[id] başka bir yolu kaydeder. * tek bir bölüm içinde kalır, ** bölümleri aşar. Kurallar yalnızca yeni ziyaretlere uygulanır.',
   Screen: 'Ekran',
   'Show more': 'Daha fazla göster',
+  'This funnel matched more events than can be read at once, so its numbers are lower than the real ones.':
+    'Bu huni, bir seferde okunabilecekten fazla olay içeriyor; bu yüzden sayıları gerçek değerlerden düşük.',
 } satisfies Messages

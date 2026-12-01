@@ -1,9 +1,10 @@
 import type { Context } from '../context'
 import { AnalytikError } from '../context'
-import { requireSite } from '../sites'
+import { requireSite, type SiteRecord } from '../sites'
 import type { StatsApi } from '../types'
 import { events, payments, realtime, sessionDetail, sessions } from './activity'
 import { botStats } from './bots'
+import { cachedRead } from './cache'
 import { breakdown } from './breakdown'
 import { properties } from './properties'
 import { EXPORT_TABLES, exportCsv, exportJson } from './export'
@@ -14,36 +15,42 @@ import { retention } from './retention'
 import { targetProgress } from './targets'
 import { journeys } from './journeys'
 import { vitalsResult } from './vitals'
-import { isDimension, pageLimit, toStatsQuery } from './query'
+import { isDimension, pageLimit, type StatsQuery, toStatsQuery } from './query'
 
 export function createStatsApi(ctx: Context, ready: () => Promise<unknown>): StatsApi {
   const load = async (siteId: string) => {
     await ready()
     return requireSite(ctx, siteId)
   }
+  // Aggregate reads go through the stats cache, keyed by the normalised query.
+  const read = <T>(
+    kind: string,
+    site: SiteRecord,
+    query: Parameters<typeof toStatsQuery>[1],
+    extra: unknown,
+    compute: (q: StatsQuery) => Promise<T>,
+  ) => {
+    const q = toStatsQuery(site, query, ctx.storage.dialect)
+    return cachedRead(ctx, { kind, siteId: site.id, query: q, extra }, () => compute(q))
+  }
   return {
     async overview(siteId, query) {
       const site = await load(siteId)
-      return overview(ctx, site, toStatsQuery(site, query, ctx.storage.dialect))
+      return read('overview', site, query, undefined, (q) => overview(ctx, site, q))
     },
     async timeseries(siteId, query) {
       const site = await load(siteId)
-      return timeseries(ctx, site, toStatsQuery(site, query, ctx.storage.dialect))
+      return read('timeseries', site, query, undefined, (q) => timeseries(ctx, site, q))
     },
     async breakdown(siteId, dimension, query, options = {}) {
       if (!isDimension(dimension)) throw new AnalytikError(`unknown dimension ${String(dimension)}`)
       const site = await load(siteId)
-      return breakdown(
-        ctx,
-        site,
-        dimension,
-        toStatsQuery(site, query, ctx.storage.dialect),
-        pageLimit(options.limit ?? 100),
-      )
+      const limit = pageLimit(options.limit ?? 100)
+      return read('breakdown', site, query, [dimension, limit, 0], (q) => breakdown(ctx, site, dimension, q, limit))
     },
     async properties(siteId, query, options) {
       const site = await load(siteId)
-      return properties(ctx, site, toStatsQuery(site, query, ctx.storage.dialect), options)
+      return read('properties', site, query, options, (q) => properties(ctx, site, q, options))
     },
     async realtime(siteId) {
       return realtime(ctx, await load(siteId))
@@ -62,7 +69,7 @@ export function createStatsApi(ctx: Context, ready: () => Promise<unknown>): Sta
     async funnel(siteId, funnelId, query) {
       const site = await load(siteId)
       const funnel = await getFunnel(ctx, siteId, funnelId)
-      return funnel ? funnelResult(ctx, site, funnel, toStatsQuery(site, query, ctx.storage.dialect)) : null
+      return funnel ? read('funnel', site, query, funnel, (q) => funnelResult(ctx, site, funnel, q)) : null
     },
     async payments(siteId, query, options) {
       const site = await load(siteId)
@@ -70,19 +77,19 @@ export function createStatsApi(ctx: Context, ready: () => Promise<unknown>): Sta
     },
     async bots(siteId, query, filters = {}) {
       const site = await load(siteId)
-      return botStats(ctx, site, toStatsQuery(site, query, ctx.storage.dialect), filters)
+      return read('bots', site, query, filters, (q) => botStats(ctx, site, q, filters))
     },
     async vitals(siteId, query) {
       const site = await load(siteId)
-      return vitalsResult(ctx, site, toStatsQuery(site, query, ctx.storage.dialect))
+      return read('vitals', site, query, undefined, (q) => vitalsResult(ctx, site, q))
     },
     async journeys(siteId, query) {
       const site = await load(siteId)
-      return journeys(ctx, site, toStatsQuery(site, query, ctx.storage.dialect))
+      return read('journeys', site, query, undefined, (q) => journeys(ctx, site, q))
     },
     async retention(siteId, query) {
       const site = await load(siteId)
-      return retention(ctx, site, toStatsQuery(site, query, ctx.storage.dialect))
+      return read('retention', site, query, undefined, (q) => retention(ctx, site, q))
     },
     async targets(siteId) {
       return targetProgress(ctx, await load(siteId))

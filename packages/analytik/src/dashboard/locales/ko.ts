@@ -609,6 +609,7 @@ export default {
   '{label}, {count, plural, one {# point} other {# points}}, peak {peak} at {time}':
     '{label}, {count, plural, other {#개 지점}}, {time}에 최고치 {peak}',
   '{label}, {count, plural, one {# point} other {# points}}.': '{label}, {count, plural, other {#개 지점}}.',
+  'Each point merges {size} buckets.': '각 점은 {size}개 구간을 합친 것입니다.',
   '{label}. Drag, or use the arrow keys, to turn the globe.': '{label}. 드래그하거나 화살표 키로 지구본을 돌리세요.',
   '{list} and {last}': '{list}, {last}',
   '{metrics} over time': '시간에 따른 {metrics}',
@@ -1125,4 +1126,6 @@ export default {
     '한 줄에 규칙 하나: exclude /admin/** 는 경로를 버리고, rewrite /user/:id /user/[id] 는 다른 경로를 저장합니다. * 는 한 세그먼트 안에서만, ** 는 여러 세그먼트에 걸쳐 일치합니다. 규칙은 새 방문에만 적용됩니다.',
   Screen: '화면',
   'Show more': '더 보기',
+  'This funnel matched more events than can be read at once, so its numbers are lower than the real ones.':
+    '이 퍼널은 한 번에 읽을 수 있는 것보다 많은 이벤트와 일치하여 표시된 숫자가 실제보다 낮습니다.',
 } satisfies Messages

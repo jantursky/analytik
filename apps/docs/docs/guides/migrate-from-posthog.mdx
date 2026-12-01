@@ -1,0 +1,74 @@
+---
+title: Migrating from PostHog
+description: Move web analytics from PostHog to Analytik. What carries over and what does not, how posthog.capture calls translate, importing the exported events, the parallel run and the cut-over checklist.
+---
+
+PostHog is a product platform; Analytik does web analytics only. This guide covers moving the web analytics part. Product analytics, session recordings, feature flags, experiments and surveys have no counterpart, so keep PostHog for those if you use them. The events API or a batch export gives raw events, and Analytik reads them with [the PostHog importer](/guides/importing-data#posthog).
+
+## Concept map
+
+| PostHog web analytics                  | Analytik                                                                                          |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Project                                | Site. Its domain is set when you create it; see [Getting started](/getting-started#create-a-site) |
+| Visitors, views, sessions, bounce rate | Summary tiles on Overview, with a definition for each tile                                        |
+| Paths, entry and exit pages            | `page`, `entry` and `exit` dimensions, and the Journeys view                                      |
+| Channels, referrers, UTM               | `channel`, `referrer`, `source`, `medium`, `campaign`, `term` and `content` dimensions            |
+| Devices, browsers, OS, countries       | `device`, `browser`, `os`, `country`, `region` and `city` dimensions                              |
+| Web vitals                             | [Web Vitals](/guides/tracker#core-web-vitals), as 75th percentile                                 |
+| Custom events and properties           | Goals, with properties                                                                            |
+| Funnels, retention, paths              | Funnels, Retention and Journeys views                                                             |
+| Revenue analytics                      | [Payments](/guides/payments)                                                                      |
+| Persons, `identify`                    | `analytik.identify()` in `enriched` or `persistent` mode                                          |
+
+## Swap the snippet
+
+```html
+<!-- before -->
+<script>
+  !(function (t, e) {
+    /* PostHog loader */
+  })(document, window.posthog || [])
+  posthog.init('phc_XXXX', { api_host: 'https://eu.i.posthog.com' })
+</script>
+
+<!-- after -->
+<script defer src="/js/analytik.js" data-site="SITE_ID"></script>
+```
+
+Copy the file as shown in [Getting started](/getting-started#add-the-script). If the page and the server are on different origins, set `data-api`; see [the tracker attributes](/reference/tracker-attributes).
+
+## Events
+
+```js
+posthog.capture('signup', { plan: 'pro' }) // before
+analytik.track('signup', { plan: 'pro' }) // after
+```
+
+PostHog's autocapture records every click and form change. Analytik does not: record the interactions that matter with `analytik.track` or [declarative events](/guides/tracker#declarative-events). `posthog.identify(id, props)` becomes `analytik.identify({ userId: id, ...props })`, stored only in `enriched` or `persistent` mode; see [the tracker guide](/guides/tracker#consent-and-opt-out).
+
+## Import the history
+
+Export events with their properties as JSON, as described in [Importing data](/guides/importing-data#posthog): the events API saved page by page, or a batch export. Pageviews and the events you named yourself come across; PostHog's own `$` events (autocapture, page leave, identify, feature flags) are left out, and events without a page are skipped and listed. A visit is a `$session_id`. Each import can be removed under **Imported data**.
+
+## Parallel run
+
+1. Add Analytik's snippet next to PostHog's.
+2. Compare visitors and pageviews for the same range for a week. Expect differences: PostHog counts persons by its cookie or identity, Analytik by a monthly-salted hash in `strict` mode.
+3. Check each event you moved on a staging page.
+4. Keep PostHog until the checks pass.
+
+## Cut-over checklist
+
+- [ ] The events are exported and the importer has run for the history you want.
+- [ ] Analytik's snippet is on every page; PostHog's is removed from the pages where it only did web analytics.
+- [ ] Every event you still need has a matching goal.
+- [ ] Reverse proxies for PostHog's ingestion host are removed.
+- [ ] Your privacy notice names Analytik and describes what it stores.
+- [ ] You have decided where recordings, flags and experiments live.
+
+## Sources
+
+- PostHog capture and identify: [posthog.com/docs/product-analytics/capture-events](https://posthog.com/docs/product-analytics/capture-events)
+- PostHog batch exports: [posthog.com/docs/cdp/batch-exports](https://posthog.com/docs/cdp/batch-exports)
+
+Checked on the dates these guides were last updated. PostHog may change its pages; if a path above has moved, the vendor's docs index is the place to look.

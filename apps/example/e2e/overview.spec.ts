@@ -56,3 +56,18 @@ test('plots a number on its own when it is clicked', async ({ page }) => {
   await page.getByRole('button', { name: 'Back to visitors and revenue' }).click()
   await expect(page.getByText('Bounce rate over time')).toHaveCount(0)
 })
+
+test('a range of 800 days at daily detail is drawn as a few hundred points, and the chart says so', async ({
+  page,
+}) => {
+  const errors = watchErrors(page)
+  const to = Date.now()
+  await page.goto(`/?section=overview&from=${to - 800 * 86_400_000}&to=${to}&interval=day#full`)
+  const chart = page.locator('.analytik-chart').first()
+  await expect(chart.locator('.recharts-surface')).toBeVisible()
+  const rows = chart.locator('table tbody tr')
+  await expect.poll(async () => await rows.count()).toBeGreaterThan(100)
+  expect(await rows.count()).toBeLessThanOrEqual(400)
+  await expect(chart.locator('figcaption')).toContainText(/Each point merges \d+ buckets\./)
+  expect(errors).toEqual([])
+})

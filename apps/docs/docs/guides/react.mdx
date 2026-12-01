@@ -1,6 +1,6 @@
 ---
 title: React
-description: AnalytikProvider, useAnalytik, useTrackPageviews and TrackClick, with React Router, TanStack Router and Next.js.
+description: AnalytikProvider, useAnalytik, useTrackPageviews, useTrackEvent, useTrackVisible, useConsent and TrackClick, with React Router, TanStack Router and Next.js.
 ---
 
 `analytik/react` wraps the [ESM client](/guides/tracker#esm-client) for React 19. It is safe to render on the server: without `window` the client does nothing.
@@ -100,6 +100,57 @@ export const Cta = () => (
   </TrackClick>
 )
 ```
+
+## useTrackEvent
+
+`useTrackEvent(name, props?)` returns one function, the same on every render, that records the goal. Props given when you call it are added to the ones given to the hook.
+
+```tsx
+import { useTrackEvent } from 'analytik/react'
+
+export function Signup() {
+  const signedUp = useTrackEvent('signup', { plan: 'pro' })
+  return <button onClick={() => signedUp({ from: 'hero' })}>Start free</button>
+}
+```
+
+## useTrackVisible
+
+`useTrackVisible(name, { props, threshold })` returns a `ref` for the element. The goal is recorded once, the first time at least `threshold` of the element (default half) shows, however often it scrolls in and out. Where `IntersectionObserver` does not exist, it records nothing.
+
+```tsx
+import { useTrackVisible } from 'analytik/react'
+
+export function Pricing() {
+  const seen = useTrackVisible<HTMLElement>('pricing_seen')
+  return <section ref={seen}>...</section>
+}
+```
+
+## useConsent
+
+`useConsent()` returns `{ granted, grant, revoke }` for the enriched and persistent [privacy modes](/concepts/privacy-modes). `grant()` and `revoke()` call the client's `consent()` and `withdrawConsent()`. `granted` is `null` until the visitor has answered, or until an earlier answer, kept in this browser in persistent mode, has been read.
+
+```tsx
+import { useConsent } from 'analytik/react'
+
+export function ConsentBanner() {
+  const { granted, grant, revoke } = useConsent()
+  if (granted !== null)
+    return <button onClick={granted ? revoke : grant}>{granted ? 'Withdraw consent' : 'Allow'}</button>
+  return (
+    <p>
+      We count visits.
+      <button onClick={grant}>Allow</button>
+      <button onClick={revoke}>No thanks</button>
+    </p>
+  )
+}
+```
+
+## Server rendering
+
+All three hooks render on the server without error and send nothing: there is no client until the provider's effect runs in the browser. `granted` is `null` on the server and on the first client render, so a banner that depends on it renders the same HTML on both and changes after hydration. The provider creates its client from plain options only; a function among them is ignored, and a warning in development names it.
 
 ## Next.js
 

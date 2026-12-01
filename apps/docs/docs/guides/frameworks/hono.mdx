@@ -1,0 +1,26 @@
+---
+title: Hono
+description: Mount Analytik in your own Hono app with app.all, so the server sees the full /api URL, and serve the tracker script from the same app.
+---
+
+Checked with Hono 4: the snippet below answers `/api/health`. Create the shared server file first, as on the [frameworks index](/guides/frameworks#one-shared-file).
+
+Analytik is itself a Hono app, but mount it with a catch-all route rather than `app.mount('/api', ...)`: `mount` strips the prefix from the URL, and the server would see `/health` instead of `/api/health`.
+
+```ts server.ts
+import { Hono } from 'hono'
+
+import { analytik } from './analytik'
+
+const app = new Hono()
+
+app.all('/api/*', (c) => analytik.app.fetch(c.req.raw))
+// your own routes
+app.get('/', (c) => c.text('Hello'))
+
+export default app
+```
+
+Serve the tracker script from your static folder; see the [tracker script](/guides/frameworks#tracker-script) note on the index. On Bun, Node, Deno and Workers `export default app` or `serve({ fetch: app.fetch })` works as usual; for Node use `@hono/node-server`.
+
+To use a different prefix, set `basePath` in `createAnalytik` and the route to match, for example `basePath: '/stats'` with `app.all('/stats/*', ...)`.

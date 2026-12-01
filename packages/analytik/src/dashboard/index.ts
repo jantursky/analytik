@@ -1,6 +1,12 @@
 'use client'
 
-export { Dashboard, type DashboardProps, type DashboardView } from './Dashboard'
+export {
+  Dashboard,
+  type DashboardExtraView,
+  type DashboardProps,
+  type DashboardSlotContext,
+  type DashboardView,
+} from './Dashboard'
 export { LANGUAGES, type Messages } from './i18n'
 export type { ChartStyle } from './preferences'
 export { DashboardProvider, type DashboardProviderProps, type DashboardState, useDashboard } from './context'
@@ -52,3 +58,4 @@ export {
   SiteSettings,
   SnippetGenerator,
 } from './views/Settings'
+export type { ThemeToken } from './theme-tokens'

@@ -1,0 +1,74 @@
+---
+title: Migrating from GoatCounter
+description: Move a site from GoatCounter to Analytik. Which reports map to which, how count.js and goatcounter.count translate, importing the CSV export, the parallel run and the cut-over checklist.
+---
+
+GoatCounter is the closest neighbour: small, cookie-free and focused on pages. Its CSV export holds every hit, and Analytik reads it with [the GoatCounter importer](/guides/importing-data#goatcounter). The steps below cover the export, the switch and the checks.
+
+## Concept map
+
+| GoatCounter                     | Analytik                                                                                          |
+| ------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Site (code)                     | Site. Its domain is set when you create it; see [Getting started](/getting-started#create-a-site) |
+| Pages, with visits and views    | `page` dimension, and visitors and pageviews on Overview                                          |
+| Referrers, campaigns            | `referrer`, `source` and `campaign` dimensions                                                    |
+| Browsers, systems, screen sizes | `browser`, `os`, `device` and `screen` dimensions                                                 |
+| Languages, locations            | `language`, `country` and `region` dimensions                                                     |
+| Events                          | Goals, with properties                                                                            |
+| Hourly and daily charts         | Overview chart, with the interval switch                                                          |
+| Sharing, public dashboard       | [Share links](/guides/dashboard-embedding), read-only, named, with expiry and revoke              |
+
+GoatCounter's SQL-free reports are mostly mirrored. Analytik adds revenue, funnels, journeys, retention and alerts, and does not have GoatCounter's per-site user accounts.
+
+## Swap the snippet
+
+```html
+<!-- before -->
+<script data-goatcounter="https://mysite.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+
+<!-- after -->
+<script defer src="/js/analytik.js" data-site="SITE_ID"></script>
+```
+
+Copy the file as shown in [Getting started](/getting-started#add-the-script). If the page and the server are on different origins, set `data-api`; see [the tracker attributes](/reference/tracker-attributes).
+
+## Events
+
+```js
+goatcounter.count({ path: 'signup', title: 'Signup', event: true }) // before
+analytik.track('signup', { title: 'Signup' }) // after
+```
+
+GoatCounter stores an event as a hit whose path is its name, and the importer turns those hits into goals with the same name. `data-goatcounter-click="signup"` on a link or button becomes `data-analytik-event="signup"`; see [declarative events](/guides/tracker#declarative-events). Settings in `window.goatcounter` such as `no_onload` have no counterpart: leave out the script or the call instead.
+
+## Import the history
+
+In GoatCounter, open **Settings**, then **Export**, and download the CSV. Import it with the command in [Importing data](/guides/importing-data#goatcounter) or from **Settings**, **Data** in the dashboard. GoatCounter records no hostname, visit length or city, and has a session but no visit id, so a visit ends after 30 minutes without hits. Bot hits are skipped. Each import is listed under **Imported data** and can be removed.
+
+## Parallel run
+
+1. Add Analytik's snippet next to GoatCounter's.
+2. Compare views and visits for the same range for a week. Expect Analytik to count a bit more where visitors block GoatCounter's host.
+3. Check each event on a staging page.
+4. Keep GoatCounter until the checks pass, and keep its export.
+
+## Cut-over checklist
+
+- [ ] The CSV is exported and the importer has run.
+- [ ] Analytik's snippet is on every page and GoatCounter's is removed.
+- [ ] Every event has a matching goal.
+- [ ] Your privacy notice names Analytik.
+- [ ] You know when you can delete the GoatCounter site.
+
+## What is different
+
+- **Data location.** Analytik stores data in your database; see [backups, retention and upgrades](/deploy/backups-retention-and-upgrades).
+- **Identifiers.** Both avoid cookies by default. Analytik's `strict` mode keeps a monthly-salted hash on the server, which is explained in [privacy modes](/concepts/privacy-modes).
+- **Self-hosting.** GoatCounter is one Go binary. Analytik is a library you mount in your own server or deploy from a template; see [deploy](/deploy/docker).
+
+## Sources
+
+- GoatCounter integration and events: [goatcounter.com/help](https://www.goatcounter.com/help)
+- GoatCounter export: [goatcounter.com/help#export](https://www.goatcounter.com/help#export)
+
+Checked on the dates these guides were last updated. GoatCounter may change its pages; if a path above has moved, the vendor's help page is the place to look.

@@ -4,10 +4,13 @@
 // Options: every top-level property of CreateAnalytikOptions (packages/analytik/src/server/types.ts) must have a
 // backticked row in reference/server-api.mdx.
 // `--package <path>` checks another package.json instead, so the check can be tried against a temporary export.
+// `--root <dir>` checks another tree with the same layout (apps/docs/docs and packages/analytik).
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
-const root = new URL('..', import.meta.url).pathname
+// `--root <dir>` checks another tree with the same layout, so the check can be tried against a broken copy.
+const rootIndex = process.argv.indexOf('--root')
+const root = rootIndex === -1 ? new URL('..', import.meta.url).pathname : process.argv[rootIndex + 1]
 const argIndex = process.argv.indexOf('--package')
 const packagePath = argIndex === -1 ? join(root, 'packages/analytik/package.json') : process.argv[argIndex + 1]
 
@@ -64,7 +67,7 @@ const members = (name) => {
 }
 if (!testingSource.includes('export async function createTestAnalytik'))
   failures.push('createTestAnalytik is missing from src/testing')
-for (const name of ['TestAnalytik', 'TestAnalytikOptions']) {
+for (const name of ['TestAnalytik', 'TestAnalytikOptions', 'SeedOptions', 'Seeded']) {
   const list = members(name)
   if (list.length === 0) failures.push(`${name} not found in packages/analytik/src/testing/index.ts`)
   for (const member of list) {
@@ -74,8 +77,37 @@ for (const name of ['TestAnalytik', 'TestAnalytikOptions']) {
     }
   }
 }
-if (!testingPage.includes('createTestAnalytik('))
-  failures.push('reference/testing.mdx does not document createTestAnalytik')
+for (const fn of ['seedEvents', 'createFakeFetch']) {
+  if (!testingSource.includes(`export async function ${fn}`) && !testingSource.includes(`export function ${fn}`))
+    failures.push(`${fn} is missing from src/testing`)
+}
+for (const fn of ['createTestAnalytik', 'seedEvents', 'createFakeFetch']) {
+  if (!testingPage.includes(`${fn}(`)) failures.push(`reference/testing.mdx does not document ${fn}`)
+}
+
+// Every command in the CLI usage text needs its own heading in reference/cli.mdx.
+const cliSource = readFileSync(join(root, 'packages/analytik/src/cli.ts'), 'utf8')
+const usageStart = cliSource.indexOf('const USAGE = `')
+const usage = usageStart === -1 ? '' : cliSource.slice(usageStart, cliSource.indexOf('Databases:', usageStart))
+const commands = [...new Set([...usage.matchAll(/^ {2}([a-z]+)\b/gm)].map((match) => match[1]))]
+if (commands.length === 0) failures.push('no commands found in the CLI usage text of packages/analytik/src/cli.ts')
+const cliPage = readFileSync(join(referenceDir, 'cli.mdx'), 'utf8')
+for (const command of commands) {
+  if (!cliPage.includes(`### ${command}\n`)) {
+    failures.push(`CLI command "${command}" has no "### ${command}" heading in apps/docs/docs/reference/cli.mdx`)
+  }
+}
+
+// Every route in the OpenAPI document's table must be named in the reference, plain or under /v1.
+const openApiSource = readFileSync(join(root, 'packages/analytik/src/server/openapi.ts'), 'utf8')
+const routes = [...openApiSource.matchAll(/^ {2}'((?:GET|POST|PATCH|PUT|DELETE) [^']+)': /gm)].map((match) => match[1])
+if (routes.length === 0) failures.push('no routes found in packages/analytik/src/server/openapi.ts')
+for (const route of routes) {
+  const [method, path] = route.split(' ')
+  if (!reference.includes(`${method} ${path}`) && !reference.includes(`${method} /v1${path}`)) {
+    failures.push(`route "${route}" is not in the reference (add it to apps/docs/docs/reference/http-api.mdx)`)
+  }
+}
 
 // The security page lists the settings it names in its "Settings on this page" table; each must still occur in the source.
 const securityPage = readFileSync(join(root, 'apps/docs/docs/guides/security-and-privacy.mdx'), 'utf8')

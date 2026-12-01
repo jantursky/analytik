@@ -31,17 +31,25 @@
     "limit": "6 kB"
   },
   {
+    "name": "StatTile alone, imported from the dashboard entry (tree-shaking check)",
+    "path": "dist/dashboard.js",
+    "import": "{ StatTile }",
+    "gzip": true,
+    "limit": "215 kB",
+    "ignore": ["react", "react-dom", "@base-ui/react", "motion", "recharts"]
+  },
+  {
     "name": "Dashboard with its lazy chunks, flags and every language catalog included (Base UI, Motion and Recharts are peers)",
     "path": "dist/dashboard.js",
     "ignore": ["react", "react-dom", "@base-ui/react", "motion", "recharts"],
     "gzip": true,
-    "limit": "640 kB"
+    "limit": "643.4 kB"
   },
   {
     "name": "Language catalogs, all together (each is a lazy chunk of about 14 kB for one of seventeen languages, loaded only for that language)",
     "path": "dist/chunks/{sk,cs,de,es,fr,pt,pl,it,nl,ru,tr,ja,zh,ko,id,hi,vi}-*.js",
     "gzip": true,
-    "limit": "429 kB"
+    "limit": "430.6 kB"
   },
   {
     "name": "Country flags (a lazy chunk, loaded when the first country is shown)",
@@ -85,14 +93,14 @@
     "path": "dist/standalone.js",
     "ignore": ["hono"],
     "gzip": true,
-    "limit": "1001 kB"
+    "limit": "1004.7 kB"
   },
   {
     "name": "Server (the test data generator is a lazy chunk, counted here)",
     "path": "dist/server.js",
     "ignore": ["hono"],
     "gzip": true,
-    "limit": "66 kB"
+    "limit": "70.3 kB"
   },
   {
     "name": "D1 storage",

@@ -3,7 +3,6 @@ import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from 
 
 import type { Segment } from '../shared/segments'
 import type { Comparison, Filters, Site } from '../shared/types'
-import type { DashboardView } from './Dashboard'
 import { countryName } from './format'
 import { t } from './i18n'
 import { type DateRange, presetRange, RANGE_PRESETS } from './range'
@@ -13,8 +12,8 @@ import { DIMENSION_LABELS } from './views/Breakdown'
 
 /** What the palette can do to the dashboard. Everything it searches is already in memory: it makes no requests. */
 export interface PaletteControls {
-  views: { value: DashboardView; label: string }[]
-  go: (view: DashboardView) => void
+  views: { value: string; label: string }[]
+  go: (view: string) => void
   sites: Site[]
   siteId: string | undefined
   openSite: (id: string) => void
@@ -76,7 +75,7 @@ export function fuzzyScore(query: string, text: string): number | null {
 /** Every action the palette offers right now; filter suggestions come only from values the blocks on screen loaded. */
 export function buildActions(c: PaletteControls): PaletteAction[] {
   const go = (key: string) => `g ${key}`
-  const keyOf = (view: DashboardView) => Object.entries(GO_KEYS).find(([, v]) => v === view)?.[0]
+  const keyOf = (view: string) => Object.entries(GO_KEYS).find(([, v]) => v === view)?.[0]
   const actions: PaletteAction[] = []
   for (const { value, label } of c.views) {
     const key = keyOf(value)
@@ -278,13 +277,7 @@ export function Palette({ controls, onClose }: { controls: PaletteControls; onCl
 const isMac = (): boolean => typeof navigator !== 'undefined' && /mac|iphone|ipad/i.test(navigator.userAgent)
 
 /** `?`: every shortcut, written out. */
-export function ShortcutHelp({
-  views,
-  onClose,
-}: {
-  views: { value: DashboardView; label: string }[]
-  onClose: () => void
-}) {
+export function ShortcutHelp({ views, onClose }: { views: { value: string; label: string }[]; onClose: () => void }) {
   useRestoreFocus()
   const rows: [string, string][] = [
     [isMac() ? '⌘ K' : 'Ctrl K', t('Open the command palette')],

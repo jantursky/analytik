@@ -411,7 +411,9 @@ export const BLOCKS = {
     description: msg('Top pages, where visits start and end, and outbound links.'),
     category: 'Content',
     wide: false,
-    render: () => <BreakdownCard title={t('Pages')} dimensions={['page', 'entry', 'exit', 'outbound']} limit={8} />,
+    render: () => (
+      <BreakdownCard title={t('Pages')} dimensions={['page', 'entry', 'exit', 'hostname', 'outbound']} limit={8} />
+    ),
   },
   technology: {
     name: msg('Devices'),

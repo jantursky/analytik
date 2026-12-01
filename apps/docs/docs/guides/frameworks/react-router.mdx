@@ -1,0 +1,23 @@
+---
+title: React Router and Remix
+description: Mount Analytik in a React Router 7 (Remix) resource route that hands the request to the server, with the base path that matches /api.
+---
+
+Written for React Router 7 in framework mode, which is the successor to Remix; not run against every release, so check it with `curl http://localhost:5173/api/health`. Create the shared server file first, as on the [frameworks index](/guides/frameworks#one-shared-file); here it lives at `app/analytik.server.ts`.
+
+A resource route is a route with no component. A splat route answers every path under `/api`, and both `loader` and `action` pass the request on, so GET and POST work:
+
+```ts app/routes/api.$.ts
+import { analytik } from '~/analytik.server'
+
+import type { Route } from './+types/api.$'
+
+export const loader = ({ request }: Route.LoaderArgs) => analytik.app.fetch(request)
+export const action = ({ request }: Route.ActionArgs) => analytik.app.fetch(request)
+```
+
+Make sure the route is registered: with file-based routing (`flatRoutes()`) the file name does it, otherwise add `route('api/*', 'routes/api.$.ts')` to `app/routes.ts`. The `.server` suffix keeps the module out of the browser bundle.
+
+On Remix 2, the file is `app/routes/api.$.ts` and the types come from `@remix-run/node`: `LoaderFunctionArgs` and `ActionFunctionArgs`. Do not read the body before calling `analytik.app.fetch`.
+
+Serve the tracker script from `public/`; see the [tracker script](/guides/frameworks#tracker-script) note on the index.

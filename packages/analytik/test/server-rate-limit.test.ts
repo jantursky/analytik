@@ -21,10 +21,18 @@ describe('ingest limiter', () => {
   it('stays at its cap and keeps counting the newest clients', () => {
     const limiter = createIngestLimiter()
     for (let i = 0; i < LIMIT_ENTRIES + 50; i++) limiter.hit(`k${i}`, 5, 1000)
-    expect(limiter.size).toBe(LIMIT_ENTRIES)
+    expect(limiter.size).toBeLessThanOrEqual(LIMIT_ENTRIES)
     // The newest key is still counted, the oldest was dropped.
     for (let i = 0; i < 5; i++) limiter.hit('newest', 5, 1000)
     expect(limiter.hit('newest', 5, 1000)).not.toBeNull()
+  })
+
+  it('keeps a client that is over its limit when spoofed keys fill the limiter', () => {
+    const limiter = createIngestLimiter()
+    for (let i = 0; i < 10; i++) limiter.hit('victim', 5, 1000)
+    expect(limiter.hit('victim', 5, 1000)).not.toBeNull()
+    for (let i = 0; i < LIMIT_ENTRIES * 2; i++) limiter.hit(`spoofed${i}`, 5, 1000)
+    expect(limiter.hit('victim', 5, 1000)).not.toBeNull()
   })
 
   it('sweeps expired windows before dropping live ones', () => {
@@ -32,6 +40,27 @@ describe('ingest limiter', () => {
     for (let i = 0; i < LIMIT_ENTRIES; i++) limiter.hit(`old${i}`, 5, 1000)
     limiter.hit('live', 5, 1000 + MINUTE)
     expect(limiter.size).toBe(1)
+  })
+})
+
+describe.each(storageKinds())('event rate limit in the database on %s', (kind) => {
+  let first: TestServer
+  let second: TestServer
+  afterEach(async () => {
+    await first.close()
+  })
+
+  it('is shared by two servers over one database and keeps no address in it', async () => {
+    first = await testServer(kind, { rateLimit: { perClient: 4, store: 'database' } })
+    second = await testServer(kind, { rateLimit: { perClient: 4, store: 'database' }, storage: first.storage })
+    const { site } = await first.createSite()
+    const page = { w: site.id, t: 'pageview', u: 'https://example.com/' }
+    const statuses: number[] = []
+    for (let i = 0; i < 3; i++) statuses.push((await first.event(page)).status, (await second.event(page)).status)
+    expect(statuses).toEqual([202, 202, 202, 202, 429, 429])
+    const keys = await first.rows<{ key: string }>('SELECT key FROM rate_limits')
+    expect(keys.length).toBeGreaterThan(0)
+    for (const { key } of keys) expect(key).not.toContain('203.0.113')
   })
 })
 

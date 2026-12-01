@@ -1,0 +1,27 @@
+---
+title: Render
+description: Deploy Analytik to Render with the repository's render.yaml blueprint, a Render Postgres database, the generated session secret and a custom domain.
+---
+
+Render builds the [Docker template](/deploy/docker) and runs it as a web service next to a Render Postgres database. The repository's `render.yaml` describes both, so there is nothing to click through by hand.
+
+## Deploy
+
+1. Use the **Deploy to Render** button in the [README](https://github.com/jantursky/analytik#deploy), or create a **Blueprint** in Render that points at your fork of the repository.
+2. Render reads `render.yaml`: a web service built from `packages/analytik/templates/docker`, the health check `/api/health`, and a `analytik-db` Postgres database whose connection string becomes `DATABASE_URL`.
+3. Enter `ADMIN_PASSWORD` when asked. `SESSION_SECRET` is generated for you, and `TRUST_PROXY=forwarded` is set because Render's proxy puts the visitor's address in `X-Forwarded-For`.
+4. When the deploy is live, open the service's address, sign in and add your site.
+
+To deploy your own copy rather than the repository's template, run `npx analytik@latest create my-stats --target docker`, push the folder to a Git repository and point a Render web service at it with the Docker runtime. Set the same variables as in the [Docker page](/deploy/docker#settings).
+
+## Plan and cost
+
+The blueprint uses the `basic-256mb` database plan, which is a paid one; change `plan` in `render.yaml` if you want another. A free web service sleeps when idle, so the first request after a pause is slow and a tracker request can be lost: use an always-on plan for the web service.
+
+## Domain and location
+
+Add the analytics hostname under **Custom Domains** and point a CNAME at the service. Render sends no location headers, so countries stay empty unless you add a `geo(request)` option; see [server API](/reference/server-api).
+
+## Back up and upgrade
+
+Render Postgres has its own backups on paid plans; see [backups and upgrades](/deploy/backups-retention-and-upgrades). To upgrade, raise the `analytik` version in `package.json` of your copy (or `npx analytik upgrade`) and push; Render redeploys and the schema updates itself.

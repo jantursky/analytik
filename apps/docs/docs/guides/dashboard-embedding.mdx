@@ -283,19 +283,30 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js')
 
 Serve `sw.js` with `Cache-Control: no-cache`, so a new version reaches installed apps. Without a network the app opens, and its cards show the request error until the device is back online; the refresh button in the toolbar then loads the numbers again. On iPhone and iPad, "Add to Home Screen" in Safari installs it. The [demo](/examples) is installable the same way.
 
+## Header, footer and views of your own
+
+`header` and `footer` are functions that return content shown above and below the view area, inside the dashboard. They are told the open site (`undefined` while signing in) and the open view. `extraViews` adds views to the navigation and the command palette, after the built-in ones.
+
+```tsx
+<Dashboard
+  api="/api"
+  header={({ site }) => <p>Plan: Team{site ? `, ${site.name}` : ''}</p>}
+  footer={() => <a href="/support">Support</a>}
+  extraViews={[
+    {
+      id: 'billing',
+      label: 'Billing',
+      render: ({ site, from, to, filters }) => <Billing siteId={site.id} from={from} to={to} filters={filters} />,
+    },
+  ]}
+/>
+```
+
+An extra view shows the dashboard's toolbar, so the site, period and filters can be changed, and `render` receives them. Its id is `x:billing` for the slots, and `id` may use letters, digits, `-` and `_`. Extra views are not kept in the address (`urlState`) and are not offered in a shared, read-only dashboard, which shows only the views its link allows. Header and footer are shown in both.
+
 ## Styling
 
-`analytik/dashboard/styles.css` defines CSS variables with the `--analytik-` prefix, mapped to the design tokens: neutrals with one blue accent, 1px borders and no shadows. Override them on any ancestor:
-
-```css
-.admin {
-  --analytik-accent: #0f766e;
-}
-
-.admin[data-theme='dark'] {
-  --analytik-accent: #2dd4bf;
-}
-```
+`analytik/dashboard/styles.css` defines the theme as CSS variables with the `--analytik-` prefix. Override them on any ancestor; every variable is listed in [Theming the dashboard](/guides/theming).
 
 ## Share links
 

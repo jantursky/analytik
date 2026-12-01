@@ -728,6 +728,7 @@ export default {
   '{label}, {count, plural, one {# point} other {# points}}, peak {peak} at {time}':
     '{label}，{count, plural, other {# 个数据点}}，在 {time} 达到峰值 {peak}',
   '{label}, {count, plural, one {# point} other {# points}}.': '{label}，{count, plural, other {# 个数据点}}。',
+  'Each point merges {size} buckets.': '每个点合并了 {size} 个区间。',
   '{label}. Drag, or use the arrow keys, to turn the globe.': '{label}。拖动或使用方向键可旋转地球。',
   '{list} and {last}': '{list}和{last}',
   '{metrics} over time': '{metrics}随时间变化',
@@ -1102,4 +1103,6 @@ export default {
     '每行一条规则：exclude /admin/** 丢弃某个路径，rewrite /user/:id /user/[id] 改为保存另一个路径。* 只匹配一段，** 可跨多段。规则只适用于新的访问。',
   Screen: '屏幕',
   'Show more': '显示更多',
+  'This funnel matched more events than can be read at once, so its numbers are lower than the real ones.':
+    '此漏斗匹配的事件超过一次可读取的数量，因此显示的数字低于实际值。',
 } satisfies Messages

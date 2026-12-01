@@ -1,0 +1,65 @@
+---
+title: Netlify and Supabase
+description: Run Analytik as a Netlify Function with a Supabase Postgres database, the transaction pooler settings, the visitor address header and a custom domain.
+---
+
+A Netlify Function answers `/api/*` and stores data in Supabase Postgres. Each function instance holds one database connection, so use Supabase's pooler.
+
+## Project
+
+```bash
+npm install analytik hono postgres
+npm install -D @netlify/functions
+mkdir -p public/js && cp node_modules/analytik/dist/analytik.js public/js/analytik.js
+```
+
+```ts netlify/functions/analytik.ts
+import type { Config } from '@netlify/functions'
+import postgres from 'postgres'
+import { createAnalytik } from 'analytik/server'
+import { postgresStorage } from 'analytik/storage/postgres'
+
+// Supabase's transaction pooler (port 6543) has no prepared statements, so turn them off.
+const sql = postgres(process.env.DATABASE_URL!, { prepare: false, max: 1 })
+
+const { app } = createAnalytik({
+  storage: postgresStorage(sql),
+  admin: { password: process.env.ADMIN_PASSWORD!, secret: process.env.SESSION_SECRET! },
+  // Netlify puts the visitor's address in this header.
+  clientIp: (request) => request.headers.get('x-nf-client-connection-ip'),
+  // Instances do not share memory, so count the event limit in the database.
+  rateLimit: { store: 'database' },
+})
+
+export default (request: Request) => app.fetch(request)
+
+export const config: Config = { path: '/api/*' }
+```
+
+Set the publish directory to `public` so the tracker is served at `/js/analytik.js`, and add the script to your pages:
+
+```html
+<script defer src="/js/analytik.js" data-site="SITE_ID"></script>
+```
+
+## Settings
+
+Set these in the site's environment variables:
+
+| Variable         | Meaning                                                     |
+| ---------------- | ----------------------------------------------------------- |
+| `DATABASE_URL`   | Supabase's transaction pooler connection string, port 6543. |
+| `ADMIN_PASSWORD` | The dashboard password.                                     |
+| `SESSION_SECRET` | At least 32 random characters (`openssl rand -hex 32`).     |
+
+Create the schema once with `npx analytik migrate --db "$DATABASE_URL"`, or let the first request do it. Then run `netlify deploy --prod` and check `/api/health`. The function serves the API only. For the dashboard, embed it in a page of your site as described in [dashboard embedding](/guides/dashboard-embedding), or use a separate [Docker](/deploy/docker) deployment for the dashboard against the same database.
+
+## Limits
+
+- Function time and invocation limits come from your Netlify plan; every tracked event is one invocation. Compare them with your traffic in [performance and sizing](/deploy/performance-and-sizing).
+- Countries stay empty unless you add a `geo(request)` option; Netlify does not send the Cloudflare or Vercel location headers.
+- Keep `max: 1` for the `postgres` client: many instances each hold a connection, and the pooler multiplexes them.
+
+## Back up and upgrade
+
+See [backups and upgrades](/deploy/backups-retention-and-upgrades) for Supabase backups and retention. To upgrade, raise the `analytik` version and deploy; the schema updates itself.

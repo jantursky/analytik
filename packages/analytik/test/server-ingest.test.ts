@@ -96,6 +96,8 @@ describe('POST /event in strict mode', () => {
     })
     await server.event({ w: site.id, t: 'outbound', u: 'https://example.com/', n: 'https://github.com/x' })
     await server.event({ w: site.id, t: 'ping', u: 'https://example.com/', d: 12_345 })
+    // The visit has lasted a while by the time the page is left and sends its time.
+    server.advance(20 * MINUTE)
     await server.event({ w: site.id, t: 'ping', u: 'https://example.com/', d: 99 * MINUTE })
 
     const rows = await events()
@@ -298,6 +300,38 @@ describe('POST /event filtering and validation', () => {
   })
 })
 
+describe('limits on one session', () => {
+  it('stops taking page views and goals after the cap and still answers 202', async () => {
+    const capped = await testServer('memory', { limits: { eventsPerSession: 5 } })
+    try {
+      const { site: own } = await capped.createSite()
+      for (let index = 0; index < 8; index++) {
+        const response = await capped.event({ w: own.id, ...page(`/p${index}`) })
+        expect(response.status).toBe(202)
+      }
+      const [session] = await capped.rows('SELECT pageviews FROM sessions')
+      expect(session?.pageviews).toBe(5)
+    } finally {
+      await capped.close()
+    }
+  })
+
+  it('never adds more engaged time than the session has lasted plus one update', async () => {
+    await server.event({ w: site.id, ...page('/') })
+    const ping = () => server.event({ w: site.id, t: 'ping', u: 'https://example.com/', d: 30 * MINUTE })
+    await ping()
+    await ping()
+    await ping()
+    const [session] = await sessions()
+    // The clock moves a few milliseconds per event, so allow for that.
+    expect(session?.duration).toBeLessThanOrEqual(30 * MINUTE + 100)
+    server.advance(10 * MINUTE)
+    await ping()
+    expect((await sessions())[0]?.duration).toBeLessThanOrEqual(40 * MINUTE + 100)
+    expect((await sessions())[0]?.duration).toBeGreaterThan(40 * MINUTE - 100)
+  })
+})
+
 describe('POST /event in persistent and enriched modes', () => {
   it('uses the tracker ids in persistent mode and requires them', async () => {
     await server.admin(`/sites/${site.id}`, { method: 'PATCH', json: { privacyMode: 'persistent' } })
@@ -327,6 +361,34 @@ describe('POST /event in persistent and enriched modes', () => {
     await identify({ email: 'ann@example.com' })
     await identify({ email: 'evil@example.com', name: 'Ann' })
     expect(await server.rows('SELECT email, name FROM visitors')).toEqual([{ email: 'ann@example.com', name: 'Ann' }])
+  })
+
+  it('does not continue another visitor session whose id it knows', async () => {
+    await server.admin(`/sites/${site.id}`, { method: 'PATCH', json: { privacyMode: 'persistent' } })
+    const owner = { m: 'persistent', vid: 'visitor-0001', sid: 'session-0001' } as const
+    const other = { m: 'persistent', vid: 'visitor-0002', sid: 'session-0001' } as const
+    await server.event({ w: site.id, ...page('/'), ...owner })
+    await server.event({ w: site.id, t: 'ping', u: 'https://example.com/', ...other, d: 20_000 })
+    await server.event({ w: site.id, t: 'goal', n: 'signup', u: 'https://example.com/', ...other })
+    const rows = await sessions()
+    expect(rows.find((row) => row.id === 'session-0001')).toMatchObject({
+      visitor_id: 'visitor-0001',
+      duration: 0,
+      goals: 0,
+    })
+    expect(rows.filter((row) => row.visitor_id === 'visitor-0002')).toHaveLength(1)
+  })
+
+  it('does not continue another visitor session in enriched mode either', async () => {
+    await server.admin(`/sites/${site.id}`, { method: 'PATCH', json: { privacyMode: 'enriched' } })
+    await server.event({ w: site.id, ...page('/'), sid: 'tab-000001', m: 'enriched' })
+    await server.event(
+      { w: site.id, t: 'goal', n: 'signup', u: 'https://example.com/', sid: 'tab-000001', m: 'enriched' },
+      { 'user-agent': IPHONE },
+    )
+    const rows = await sessions()
+    expect(rows.find((row) => row.id === 'tab-000001')).toMatchObject({ goals: 0 })
+    expect(rows).toHaveLength(2)
   })
 
   it('downgrades to strict for Do Not Track and Global Privacy Control', async () => {

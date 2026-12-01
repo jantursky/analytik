@@ -83,6 +83,8 @@ export function SummaryBlock({ editing }: { editing: boolean }) {
         kind: METRICS[key].kind === 'area' && key !== firstArea ? 'line' : METRICS[key].kind,
         colour: seriesColour(index),
         scale: METRICS[key].unit,
+        // Rates and durations average when buckets merge; counts and money add up.
+        merge: METRICS[key].unit === 'percent' || METRICS[key].unit === 'duration' ? 'mean' : 'sum',
         formatValue: exactMetric(key, currency),
         formatAxis: formatMetric(key, currency),
       }))}

@@ -751,6 +751,7 @@ export default {
   '{label}, {count, plural, one {# point} other {# points}}, peak {peak} at {time}':
     '{label}, {count, plural, other {# titik}}, puncak {peak} pada {time}',
   '{label}, {count, plural, one {# point} other {# points}}.': '{label}, {count, plural, other {# titik}}.',
+  'Each point merges {size} buckets.': 'Setiap titik menggabungkan {size} interval.',
   '{label}. Drag, or use the arrow keys, to turn the globe.':
     '{label}. Seret, atau gunakan tombol panah, untuk memutar globe.',
   '{list} and {last}': '{list} dan {last}',
@@ -1135,4 +1136,6 @@ export default {
     'Satu aturan per baris: exclude /admin/** membuang jalur, rewrite /user/:id /user/[id] menyimpan jalur lain. * tetap dalam satu segmen, ** melintasi segmen. Aturan hanya berlaku untuk kunjungan baru.',
   Screen: 'Layar',
   'Show more': 'Tampilkan lebih banyak',
+  'This funnel matched more events than can be read at once, so its numbers are lower than the real ones.':
+    'Corong ini cocok dengan lebih banyak peristiwa daripada yang bisa dibaca sekaligus, jadi angkanya lebih rendah dari yang sebenarnya.',
 } satisfies Messages

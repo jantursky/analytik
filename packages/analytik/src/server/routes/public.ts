@@ -23,6 +23,7 @@ import { recordBots } from '../stats/bots'
 import { hashedKey, strictVisitorId } from '../privacy'
 import { hit } from '../ratelimit'
 import { doNotTrack, geoFromRequest, readText } from '../request'
+import { recordEvents } from '../server-events'
 import { getSite, siteByApiKey } from '../sites'
 
 const EVENT_LIMIT = 8 * 1024
@@ -63,19 +64,25 @@ async function readJson(request: Request, limit: number): Promise<unknown> {
 const bearer = (request: Request) => /^Bearer\s+(\S+)$/i.exec(request.headers.get('authorization') ?? '')?.[1]
 
 /** Counts one event against the per-client and per-site limits; returns the seconds to wait when one is passed. */
-function checkIngestLimit(ctx: Context, payload: unknown, ip: string | null): number | null {
-  const { perClient, perSite } = ctx.rateLimit
+async function checkIngestLimit(ctx: Context, payload: unknown, ip: string | null): Promise<number | null> {
+  const { perClient, perSite, store } = ctx.rateLimit
   const w = (payload as { w?: unknown } | null)?.w
   const site = typeof w === 'string' ? w.slice(0, 64) : ''
   const now = ctx.now()
   const waits: number[] = []
+  const count = async (key: string, max: number): Promise<number | null> => {
+    if (store === 'memory') return ctx.ingestLimit.hit(key, max, now)
+    // Counted in the database: the key is hashed, so an address never reaches it.
+    const used = await hit(ctx, await hashedKey(ctx, 'ingest', key), MINUTE)
+    return used <= max ? null : Math.max(1, Math.ceil((Math.floor(now / MINUTE) * MINUTE + MINUTE - now) / 1000))
+  }
   // Without a client address everyone would share one key, and one flood would block them all.
   if (perClient !== false && ip) {
-    const wait = ctx.ingestLimit.hit(`c:${site}:${ip}`, perClient, now)
+    const wait = await count(`c:${site}:${ip}`, perClient)
     if (wait !== null) waits.push(wait)
   }
   if (perSite !== false) {
-    const wait = ctx.ingestLimit.hit(`s:${site}`, perSite, now)
+    const wait = await count(`s:${site}`, perSite)
     if (wait !== null) waits.push(wait)
   }
   return waits.length ? Math.max(...waits) : null
@@ -113,7 +120,7 @@ export function publicRoutes(app: Hono, ctx: Context): void {
     }
     const request = c.req.raw
     const ip = ctx.clientIp(request)
-    const retryAfter = checkIngestLimit(ctx, payload, ip)
+    const retryAfter = await checkIngestLimit(ctx, payload, ip)
     if (retryAfter !== null) {
       return c.json({ error: 'too many requests', code: 'rate_limited' }, 429, { 'retry-after': String(retryAfter) })
     }
@@ -181,6 +188,24 @@ export function publicRoutes(app: Hono, ctx: Context): void {
     const body = await readJson(c.req.raw, API_LIMIT)
     if (!body || typeof body !== 'object' || Array.isArray(body)) throw new AnalytikError('body must be a JSON object')
     return c.json({ ok: true, note: await createAnnotation(ctx, site.id, body as Record<string, unknown>) }, 201)
+  })
+
+  // A backend records page views and goals itself: one event or up to 100, each optionally dated and keyed so a
+  // retry records nothing twice. The caller names the visitor's address and browser, so the key holder is trusted.
+  app.post('/v1/events', async (c) => {
+    const site = await siteByApiKey(ctx, bearer(c.req.raw))
+    if (!site) throw new AnalytikError('invalid api key', 401)
+    const { single, outcomes } = await recordEvents(ctx, site, await readJson(c.req.raw, API_LIMIT), deferrer(c))
+    const [first] = outcomes
+    // One event that was refused answers with its own status; a batch reports each event in its result.
+    if (single && first?.status === 'error') {
+      return c.json({ error: first.error, code: first.code }, first.http as 400 | 403 | 404)
+    }
+    const results = outcomes.map(({ status, ...rest }) => ({
+      status,
+      ...('http' in rest ? { error: rest.error, code: rest.code } : rest),
+    }))
+    return c.json({ ok: true, accepted: outcomes.filter((o) => o.status === 'accepted').length, results })
   })
 
   app.post('/v1/goals', async (c) => {

@@ -753,6 +753,7 @@ export default {
   '{label}, {count, plural, one {# point} other {# points}}, peak {peak} at {time}':
     '{label}, {count, plural, other {# điểm}}, đỉnh {peak} lúc {time}',
   '{label}, {count, plural, one {# point} other {# points}}.': '{label}, {count, plural, other {# điểm}}.',
+  'Each point merges {size} buckets.': 'Mỗi điểm gộp {size} khoảng.',
   '{label}. Drag, or use the arrow keys, to turn the globe.':
     '{label}. Kéo hoặc dùng phím mũi tên để xoay quả địa cầu.',
   '{list} and {last}': '{list} và {last}',
@@ -1137,4 +1138,6 @@ export default {
     'Mỗi dòng một quy tắc: exclude /admin/** loại bỏ một đường dẫn, rewrite /user/:id /user/[id] lưu một đường dẫn khác. * nằm trong một đoạn, ** trải qua nhiều đoạn. Quy tắc chỉ áp dụng cho lượt truy cập mới.',
   Screen: 'Màn hình',
   'Show more': 'Xem thêm',
+  'This funnel matched more events than can be read at once, so its numbers are lower than the real ones.':
+    'Phễu này khớp với nhiều sự kiện hơn mức có thể đọc cùng lúc, nên số liệu thấp hơn thực tế.',
 } satisfies Messages

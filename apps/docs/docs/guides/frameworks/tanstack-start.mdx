@@ -1,0 +1,24 @@
+---
+title: TanStack Start
+description: Mount Analytik in a TanStack Start server route that hands every method to the server, with the base path that matches /api.
+---
+
+Written for TanStack Start's file-based server routes; not run against every release, and the server route API is still changing, so check the current form in the TanStack docs and test with `curl http://localhost:3000/api/health`. Create the shared server file first, as on the [frameworks index](/guides/frameworks#one-shared-file); here it lives at `src/analytik.server.ts`.
+
+A server route with a splat path answers everything under `/api`. Give each method the same handler:
+
+```ts src/routes/api/$.ts
+import { createFileRoute } from '@tanstack/react-router'
+
+import { analytik } from '~/analytik.server'
+
+const handle = ({ request }: { request: Request }) => analytik.app.fetch(request)
+
+export const Route = createFileRoute('/api/$')({
+  server: {
+    handlers: { GET: handle, POST: handle, PATCH: handle, DELETE: handle, OPTIONS: handle },
+  },
+})
+```
+
+The `/api/$` path and the default `basePath` of `/api` agree. Serve the tracker script from `public/`; see the [tracker script](/guides/frameworks#tracker-script) note on the index.

@@ -755,6 +755,7 @@ export default {
     '{label}, {count, plural, one {# ponto} other {# pontos}}, pico de {peak} em {time}',
   '{label}, {count, plural, one {# point} other {# points}}.':
     '{label}, {count, plural, one {# ponto} other {# pontos}}.',
+  'Each point merges {size} buckets.': 'Cada ponto combina {size} intervalos.',
   '{label}. Drag, or use the arrow keys, to turn the globe.':
     '{label}. Arraste, ou use as setas do teclado, para girar o globo.',
   '{list} and {last}': '{list} e {last}',
@@ -1140,4 +1141,6 @@ export default {
     'Uma regra por linha: exclude /admin/** descarta um caminho, rewrite /user/:id /user/[id] guarda outro caminho. * fica dentro de um segmento, ** atravessa segmentos. As regras valem apenas para novas visitas.',
   Screen: 'Tela',
   'Show more': 'Mostrar mais',
+  'This funnel matched more events than can be read at once, so its numbers are lower than the real ones.':
+    'Este funil reuniu mais eventos do que se pode ler de uma vez, por isso os seus números são inferiores aos reais.',
 } satisfies Messages

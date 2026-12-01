@@ -1,5 +1,5 @@
 import { createClient } from 'analytik/client'
-import { AnalytikProvider, TrackClick, useAnalytik, useTrackPageviews } from 'analytik/react'
+import { AnalytikProvider, TrackClick, useAnalytik, useTrackPageviews, useTrackVisible } from 'analytik/react'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
 import { API_BASE, SITE_ID } from '../config'
@@ -72,6 +72,8 @@ function Landing() {
 
 function Pricing() {
   const analytik = useAnalytik()
+  // One goal the first time half of the price cards show, however often they scroll in and out.
+  const plansSeen = useTrackVisible<HTMLDivElement>('plans_seen')
   const choose = (plan: Plan) => {
     fillCart(plan)
     analytik.track('plan_select', { plan: plan.id, price: plan.cents / 100 })
@@ -80,7 +82,7 @@ function Pricing() {
   return (
     <>
       <h2>One payment. No subscription.</h2>
-      <div className="plans">
+      <div className="plans" ref={plansSeen}>
         {PLANS.map((plan) => (
           <article key={plan.id} className="card plan">
             <h2>{plan.name}</h2>

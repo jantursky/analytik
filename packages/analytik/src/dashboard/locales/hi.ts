@@ -749,6 +749,7 @@ export default {
     '{label}, {count, plural, one {# बिंदु} other {# बिंदु}}, {time} पर शिखर {peak}',
   '{label}, {count, plural, one {# point} other {# points}}.':
     '{label}, {count, plural, one {# बिंदु} other {# बिंदु}}।',
+  'Each point merges {size} buckets.': 'हर बिंदु {size} अंतरालों को मिलाता है।',
   '{label}. Drag, or use the arrow keys, to turn the globe.':
     '{label}। ग्लोब घुमाने के लिए खींचें या एरो कुंजियाँ इस्तेमाल करें।',
   '{list} and {last}': '{list} और {last}',
@@ -1134,4 +1135,6 @@ export default {
     'हर पंक्ति में एक नियम: exclude /admin/** किसी पाथ को छोड़ देता है, rewrite /user/:id /user/[id] दूसरा पाथ सहेजता है। * एक खंड के भीतर रहता है, ** खंडों को पार करता है। नियम केवल नई विज़िट पर लागू होते हैं।',
   Screen: 'स्क्रीन',
   'Show more': 'और दिखाएँ',
+  'This funnel matched more events than can be read at once, so its numbers are lower than the real ones.':
+    'इस फ़नल में एक बार में पढ़ी जा सकने वाली संख्या से अधिक इवेंट मेल खाए, इसलिए इसके आँकड़े वास्तविक से कम हैं।',
 } satisfies Messages

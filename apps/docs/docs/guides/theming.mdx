@@ -1,0 +1,79 @@
+---
+title: Theming the dashboard
+description: Every CSS variable that sets the dashboard's colours, fonts, corners and shadows, with its purpose and how to override it.
+---
+
+The dashboard draws everything from CSS variables with the `--analytik-` prefix. Set any of them on `.analytik`, or on an element around it, and the dashboard and its popups pick them up. Popups render inside the dashboard root, so they inherit the same values.
+
+```css
+.admin {
+  --analytik-primary: #0f766e;
+  --analytik-on-primary: #ffffff;
+  --analytik-radius-card: 4px;
+}
+
+.admin[data-theme='dark'] {
+  --analytik-primary: #2dd4bf;
+  --analytik-on-primary: #042f2e;
+}
+```
+
+Light and dark follow the Appearance setting, a `data-theme` on the page or `prefers-color-scheme`. Colours that differ between light and dark (everything but fonts, radii, shadows and the easing) need a value for each theme, as above. The same names are exported as the `ThemeToken` type from `analytik/dashboard`, so a typed style object can be checked:
+
+```tsx
+import type { CSSProperties } from 'react'
+import type { ThemeToken } from 'analytik/dashboard'
+
+const brand: Partial<Record<ThemeToken, string>> = { '--analytik-primary': '#0f766e' }
+<div style={brand as CSSProperties}>...</div>
+```
+
+## Variables
+
+| Variable                    | Used for                                                        |
+| --------------------------- | --------------------------------------------------------------- |
+| `--analytik-bg`             | Page background behind the cards                                |
+| `--analytik-surface`        | Cards, popups and inputs                                        |
+| `--analytik-bg-subtle`      | Slightly tinted areas such as table headers and hovered rows    |
+| `--analytik-bg-muted`       | Stronger tint: tracks, chips and pressed controls               |
+| `--analytik-border`         | Hairlines around cards and between rows                         |
+| `--analytik-border-strong`  | Borders of inputs and buttons                                   |
+| `--analytik-text`           | Main text                                                       |
+| `--analytik-text-muted`     | Secondary text and labels                                       |
+| `--analytik-text-faint`     | Tertiary text, hints and axis labels                            |
+| `--analytik-primary`        | Primary buttons, the active navigation pill and selected states |
+| `--analytik-on-primary`     | Text and icons on `primary`                                     |
+| `--analytik-disabled`       | Background of disabled controls                                 |
+| `--analytik-accent-text`    | Links and text in the accent colour                             |
+| `--analytik-accent-soft`    | Soft accent background behind selected items                    |
+| `--analytik-series-1`       | First chart series (visitors)                                   |
+| `--analytik-series-2`       | Second chart series (sessions)                                  |
+| `--analytik-series-3`       | Third chart series (page views)                                 |
+| `--analytik-series-4`       | Fourth chart series                                             |
+| `--analytik-success`        | Positive changes and healthy status                             |
+| `--analytik-success-soft`   | Background of success badges                                    |
+| `--analytik-success-text`   | Text on `success-soft`                                          |
+| `--analytik-revenue-soft`   | Background of revenue highlights                                |
+| `--analytik-violet-soft`    | Background of the compare series and secondary badges           |
+| `--analytik-warning`        | Warnings and negative-trend accents                             |
+| `--analytik-danger`         | Errors and destructive actions                                  |
+| `--analytik-on-danger`      | Text on `danger`                                                |
+| `--analytik-warning-soft`   | Background of warning badges                                    |
+| `--analytik-danger-soft`    | Background of error messages                                    |
+| `--analytik-caution`        | Text of cautions such as lower-bound notes                      |
+| `--analytik-caution-soft`   | Background of caution notes                                     |
+| `--analytik-focus`          | Focus ring                                                      |
+| `--analytik-font`           | Font of the interface                                           |
+| `--analytik-font-mono`      | Font of numbers in code, tooltips and ids                       |
+| `--analytik-radius-row`     | Corner radius of list rows                                      |
+| `--analytik-radius-control` | Corner radius of buttons and pills                              |
+| `--analytik-radius-input`   | Corner radius of text fields                                    |
+| `--analytik-radius-popup`   | Corner radius of menus, dialogs and tooltips                    |
+| `--analytik-radius-card`    | Corner radius of cards                                          |
+| `--analytik-shadow`         | Shadow of small raised parts                                    |
+| `--analytik-shadow-card`    | Shadow of cards                                                 |
+| `--analytik-shadow-popup`   | Shadow of menus and dialogs                                     |
+| `--analytik-backdrop`       | Dimmed layer behind a dialog                                    |
+| `--analytik-ease`           | Easing of the dashboard’s own transitions                       |
+
+Other `--analytik-*` names in the stylesheet (map colours, tile sizes, paddings) are internal and may change. `--analytik-sticky-top` is the one exception: it is documented under [embedding](/guides/dashboard-embedding).

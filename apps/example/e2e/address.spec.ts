@@ -32,3 +32,18 @@ test('a written address names the view, the range and a filter', async ({ page }
   await expect(page).toHaveURL(/section=sessions/)
   await expect(page).toHaveURL(/range=30d/)
 })
+
+test('an address with a negated filter opens with its chip and still loads the numbers', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  const failed: string[] = []
+  page.on('response', (response) => {
+    if (response.status() >= 400) failed.push(`${response.status()} ${response.url()}`)
+  })
+  await page.goto('/?f.channel=!Direct&f.page=*pricing*#full')
+  await expect(page.getByRole('group', { name: 'Active filters' })).toContainText('!Direct')
+  await expect(page.getByRole('group', { name: 'Active filters' })).toContainText('*pricing*')
+  await expect(page.getByText('Visitors').first()).toBeVisible()
+  expect(errors).toEqual([])
+  expect(failed).toEqual([])
+})

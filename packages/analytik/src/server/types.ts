@@ -51,6 +51,12 @@ export interface PrivacyOptions {
   keepQuery?: string[]
   /** Downgrade `enriched` and `persistent` to `strict` for Do Not Track and Global Privacy Control. Default true. */
   respectDoNotTrack?: boolean
+  /**
+   * How long a strict-mode visitor keeps one id. `month` (default) is the calendar month, which keeps monthly visitor
+   * counts exact. `day` rotates the id every day, as some other tools do: nobody reading the database can follow a
+   * visitor longer than a day, but a returning visitor counts once for each day in a longer range.
+   */
+  visitorWindow?: 'month' | 'day'
 }
 
 /**
@@ -98,11 +104,25 @@ export interface CreateAnalytikOptions {
    */
   trustProxy?: TrustProxy
   /**
-   * Events per minute accepted on `/event`, counted in memory by each server instance. `perClient` limits one IP on one
-   * site (default 300), `perSite` limits a whole site (default off). `false` turns a limit off. Over the limit the
-   * route answers 429 with `Retry-After`. Clients without a known IP are not limited per client.
+   * Events per minute accepted on `/event`. `perClient` limits one IP on one site (default 300), `perSite` limits a
+   * whole site (default off). `false` turns a limit off. Over the limit the route answers 429 with `Retry-After`.
+   * Clients without a known IP are not limited per client. `store` says where events are counted: `memory` (default)
+   * writes nothing and counts per server instance; `database` is exact across servers or serverless instances, but
+   * writes to the database on every event (the address is stored only as a salted hash).
    */
-  rateLimit?: { perClient?: number | false; perSite?: number | false }
+  rateLimit?: { perClient?: number | false; perSite?: number | false; store?: 'memory' | 'database' }
+  /**
+   * Limits on what one session can hold. `eventsPerSession` (default 500) is the most page views and goals a session
+   * takes; later ones are answered 202 and dropped, so a script that knows a session cannot make it grow without end.
+   */
+  limits?: { eventsPerSession?: number }
+  /**
+   * How long the aggregate stats (overview, time series, breakdowns, funnels, properties, bots, vitals, journeys,
+   * retention) are kept per site, scope and query. Default 10,000 ms; `0` turns it off. A write does not clear it, so a
+   * new visit shows up within this time, not at once; the live view and exports are never cached. The cache lives in
+   * one server instance, so each instance of a serverless deployment has its own.
+   */
+  statsCache?: { ttlMs?: number }
   /**
    * Limits for one API key: `perMinute` for all its requests (default 120) and `heavy` for the costly routes (journeys,
    * retention, export, import, searching sessions; default 12). `false` turns a limit off. Over the limit the answer is 429
@@ -201,6 +221,8 @@ export interface IngestInput {
   server?: boolean
   /** The request carries a valid admin session; the site's `ignoreAdmins` switch decides what that means. */
   admin?: boolean
+  /** When the event happened, in Unix milliseconds. Default now; only a backend replaying events passes it. */
+  at?: number
   /**
    * Takes work that may finish after the response (the hourly retention purge), such as `waitUntil` on Workers.
    * Without it, `ingest()` waits for the work.
@@ -208,7 +230,7 @@ export interface IngestInput {
   defer?: (work: Promise<unknown>) => void
 }
 
-export type IngestFiltered = 'bot' | 'ignored-ip' | 'admin' | 'paused' | 'hook' | 'path-rule'
+export type IngestFiltered = 'bot' | 'ignored-ip' | 'admin' | 'paused' | 'hook' | 'path-rule' | 'session-cap'
 
 export type IngestResult =
   | { status: 202; visitorId: string | null; sessionId: string | null; filtered?: IngestFiltered }

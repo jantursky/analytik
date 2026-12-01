@@ -26,6 +26,8 @@ export async function testServer(kind: StorageKind = 'memory', options: Partial<
     // The helpers send `cf-connecting-ip` the way Cloudflare does; `auto` would only trust it with `request.cf`.
     trustProxy: 'cloudflare',
     now: () => now,
+    // Tests read right after writing; a cache would show them the numbers from before.
+    statsCache: { ttlMs: 0 },
     ...options,
   })
   // The same settings as a context, for tests that call server functions directly.
@@ -34,6 +36,7 @@ export async function testServer(kind: StorageKind = 'memory', options: Partial<
     admin: { password: PASSWORD, secret: SECRET },
     trustProxy: 'cloudflare',
     now: () => now,
+    statsCache: { ttlMs: 0 },
     ...options,
   })
   const base = 'https://analytics.example.com/api'

@@ -24,7 +24,7 @@ it('counts a page view', async () => {
 
 ## createTestAnalytik(options)
 
-Returns a `Promise<TestAnalytik>`. The options are everything `createAnalytik` takes except `storage`, `admin` and `now`, plus:
+Returns a `Promise<TestAnalytik>`. The options are everything `createAnalytik` takes except `storage`, `admin` and `now`, plus the following. `statsCache.ttlMs` is `0` here, so a read right after a write shows it; set it to test with the cache.
 
 | Option        | Meaning                                                                                                        |
 | ------------- | -------------------------------------------------------------------------------------------------------------- |
@@ -38,6 +38,8 @@ Returns a `Promise<TestAnalytik>`. The options are everything `createAnalytik` t
 | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `analytik`                    | The server, with everything `createAnalytik` returns (`app`, `ingest`, `recordPayment`, `stats` and the rest).                                                                      |
 | `storage`                     | The in-memory database, for reading rows.                                                                                                                                           |
+| `apiUrl`                      | The API address for a client's `api` option, `https://analytics.test/api`.                                                                                                          |
+| `domain`                      | The test site's domain.                                                                                                                                                             |
 | `siteId`, `apiKey`            | The test site's id and its API key (for calls under `/v1`).                                                                                                                         |
 | `request(path, init?)`        | A request to the API as the admin, for example `request('/sites/' + siteId + '/overview?...')`. Paths are relative to the API base.                                                 |
 | `postEvent(event?, headers?)` | Posts a tracker event as a browser would, with the test site's id and a pageview of its home page filled in, and moves the clock on by a millisecond. Resolves with the `Response`. |
@@ -48,3 +50,32 @@ Returns a `Promise<TestAnalytik>`. The options are everything `createAnalytik` t
 | `close()`                     | Closes the database. Call it after each test.                                                                                                                                       |
 
 `postEvent` takes the tracker's own short field names (`t` type, `u` address, `n` name, `r` referrer, `p` properties), see [tracker attributes](/reference/tracker-attributes) and [the event body](/reference/http-api#event-body). It sends a Chrome user agent and a fixed client address by default; override either in `headers`.
+
+## seedEvents(test, options?)
+
+Fills the test site with visits from a seed, so the same seed gives the same numbers. Each day `visitors` visitors, one address each, open one to four pages, and about a third reach the goal. The clock ends on the day of the clock when the call started, with the earlier days behind it. Resolves with `events`, the number of events posted, and `from` and `to`, the first and last day as dates for `summary({ from, to })`.
+
+| Option     | Meaning                                                                          |
+| ---------- | -------------------------------------------------------------------------------- |
+| `seed`     | The same seed gives the same events. Default `1`.                                |
+| `visitors` | Visitors per day. Default `10`.                                                  |
+| `days`     | Days to fill. Default `3`.                                                       |
+| `pages`    | Paths a visit may open. Default `/`, `/pricing`, `/docs` and `/blog/hello`.      |
+| `goal`     | The goal about a third of the visitors reach. Default `signup`; `null` for none. |
+
+```ts
+const test = await createTestAnalytik({ now: Date.UTC(2026, 3, 10, 12) })
+const { from, to } = await seedEvents(test, { seed: 7, visitors: 20, days: 7 })
+const summary = await test.summary({ from, to })
+```
+
+## createFakeFetch(test)
+
+Returns a `fetch` that sends requests to the test server instead of the network. Stub it in as the global `fetch` and a browser client or a React tree under test reaches the server with no network. A request without a user agent, origin or address gets those of a visitor on the test site.
+
+```ts
+const test = await createTestAnalytik()
+vi.stubGlobal('fetch', createFakeFetch(test))
+const client = createClient({ site: test.siteId, api: test.apiUrl, requireInteraction: false })
+client.track('signup')
+```

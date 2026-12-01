@@ -52,6 +52,7 @@ import { botFilters, botStats } from '../stats/bots'
 import { PROP_PREFIX, isFilterKey } from '../../shared/dimensions'
 import type { Dialect } from '../../storage/types'
 import { breakdown, breakdownTotal } from '../stats/breakdown'
+import { cachedRead } from '../stats/cache'
 import { mcpRoute } from '../mcp'
 import { properties } from '../stats/properties'
 import { createWebhook, deleteWebhook, listWebhooks, testWebhook, updateWebhook } from '../webhooks'
@@ -72,6 +73,7 @@ import {
   defaultRange,
   isDimension,
   pageLimit,
+  parseFilterValue,
 } from '../stats/query'
 import type { ExportTable, PageOptions, VisitorSelector } from '../types'
 
@@ -123,12 +125,12 @@ export function statsQuery(url: URL, site: SiteRecord, now: number, dialect: Dia
   const interval = params.get('interval') as Interval | null
   const filters: FilterValues = {}
   for (const dimension of DIMENSIONS) {
-    const values = params.getAll(dimension).map((value) => value.slice(0, 500))
+    const values = params.getAll(dimension).flatMap((value) => parseFilterValue(value.slice(0, 500)))
     if (values.length > 0) filters[dimension] = values
   }
   for (const key of new Set(params.keys())) {
     if (key.startsWith(PROP_PREFIX) && isFilterKey(key)) {
-      filters[key] = params.getAll(key).map((value) => value.slice(0, 500))
+      filters[key] = params.getAll(key).flatMap((value) => parseFilterValue(value.slice(0, 500)))
     }
   }
   const compare = params.get('compare')
@@ -400,28 +402,57 @@ export function adminRoutes(
     const { site, applied } = await applySync(ctx, c.get('site'), (await body(c)).fields, c.req.raw)
     return c.json({ site: publicSite(site), applied })
   })
-  app.get('/sites/:id/overview', async (c) => c.json(await overview(ctx, c.get('site'), query(c))))
-  app.get('/sites/:id/timeseries', async (c) => c.json(await timeseries(ctx, c.get('site'), query(c))))
+  // Who asks, for the stats cache: a share link or an API key never shares an entry with the admin.
+  const scopeOf = (c: HonoContext<AdminEnv>) => c.get('share')?.id ?? c.get('apiKey')?.id
+  const cached = <T>(
+    c: HonoContext<AdminEnv>,
+    kind: string,
+    compute: (q: ReturnType<typeof query>) => Promise<T>,
+    extra?: unknown,
+  ) => {
+    const q = query(c)
+    return cachedRead(ctx, { kind, siteId: c.get('site').id, scope: scopeOf(c), query: q, extra }, () => compute(q))
+  }
+  app.get('/sites/:id/overview', async (c) =>
+    c.json(await cached(c, 'overview', (q) => overview(ctx, c.get('site'), q))),
+  )
+  app.get('/sites/:id/timeseries', async (c) =>
+    c.json(await cached(c, 'timeseries', (q) => timeseries(ctx, c.get('site'), q))),
+  )
   // Properties of one goal's events: its keys, or the values of `key`.
   app.get('/sites/:id/properties', async (c) => {
     const key = c.req.query('key')
     const name = c.req.query('name') ?? ''
-    const type = c.req.query('type') === 'pageview' ? 'pageview' : 'goal'
-    return c.json(await properties(ctx, c.get('site'), query(c), { name, type, ...(key !== undefined && { key }) }))
+    const type: 'pageview' | 'goal' = c.req.query('type') === 'pageview' ? 'pageview' : 'goal'
+    const options = { name, type, ...(key !== undefined && { key }) }
+    return c.json(await cached(c, 'properties', (q) => properties(ctx, c.get('site'), q, options), options))
   })
   app.get('/sites/:id/breakdown', async (c) => {
     const dimension = c.req.query('dimension') ?? ''
     if (!isDimension(dimension)) throw new AnalytikError(`dimension must be one of ${DIMENSIONS.join(', ')}`)
     const offset = c.req.query('offset')
     if (offset !== undefined && !/^\d+$/.test(offset)) throw new AnalytikError('offset must be a whole number')
-    const rows = await breakdown(ctx, c.get('site'), dimension, query(c), limitParam(c, 100), Number(offset ?? 0))
+    const limit = limitParam(c, 100)
+    const rows = await cached(
+      c,
+      'breakdown',
+      (q) => breakdown(ctx, c.get('site'), dimension, q, limit, Number(offset ?? 0)),
+      [dimension, limit, offset ?? 0],
+    )
     // A client that pages asks for the number of rows there are in all.
     if (offset !== undefined)
       c.header('x-total-count', String(await breakdownTotal(ctx, c.get('site'), dimension, query(c))))
     return c.json(rows)
   })
   app.get('/sites/:id/bots', async (c) =>
-    c.json(await botStats(ctx, c.get('site'), query(c), botFilters(new URL(c.req.url).searchParams))),
+    c.json(
+      await cached(
+        c,
+        'bots',
+        (q) => botStats(ctx, c.get('site'), q, botFilters(new URL(c.req.url).searchParams)),
+        new URL(c.req.url).searchParams.toString(),
+      ),
+    ),
   )
   // Targets count in their own period, not the toolbar's range, and move slowly, so the browser may keep the answer
   // briefly. Admin only: a target is a business goal, so a share link never reads it.
@@ -432,19 +463,19 @@ export function adminRoutes(
   })
   // Percentiles over a range are worth keeping for a minute: the same reports answer the same way.
   app.get('/sites/:id/vitals', async (c) => {
-    const result = await vitalsResult(ctx, c.get('site'), query(c))
+    const result = await cached(c, 'vitals', (q) => vitalsResult(ctx, c.get('site'), q))
     c.header('cache-control', `private, max-age=${PRIVATE_CACHE_SECONDS}`)
     return c.json(result)
   })
   // The costliest read: the newest sessions' first pages. The same answer is kept for a few minutes; admin only.
   app.get('/sites/:id/journeys', async (c) => {
-    const result = await journeys(ctx, c.get('site'), query(c))
+    const result = await cached(c, 'journeys', (q) => journeys(ctx, c.get('site'), q))
     c.header('cache-control', `private, max-age=${JOURNEYS_CACHE_SECONDS}`)
     return c.json(result)
   })
   // One aggregate over at most 12 weekly cohorts; the same answer is kept for a few minutes; admin only.
   app.get('/sites/:id/retention', async (c) => {
-    const result = await retention(ctx, c.get('site'), query(c))
+    const result = await cached(c, 'retention', (q) => retention(ctx, c.get('site'), q))
     c.header('cache-control', `private, max-age=${JOURNEYS_CACHE_SECONDS}`)
     return c.json(result)
   })
@@ -514,7 +545,7 @@ export function adminRoutes(
   app.get('/sites/:id/funnels/:fid', async (c) => {
     const funnel = await getFunnel(ctx, c.get('site').id, c.req.param('fid'))
     if (!funnel) throw new AnalytikError('funnel not found', 404)
-    return c.json(await funnelResult(ctx, c.get('site'), funnel, query(c)))
+    return c.json(await cached(c, 'funnel', (q) => funnelResult(ctx, c.get('site'), funnel, q), funnel))
   })
   app.delete('/sites/:id/funnels/:fid', async (c) => {
     if (!(await deleteFunnel(ctx, c.get('site').id, c.req.param('fid'))))

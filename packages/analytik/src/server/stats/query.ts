@@ -31,6 +31,7 @@ export const SESSION_COLUMNS: Partial<Record<Dimension, string>> = {
   device: 'device',
   screen: 'screen_bucket',
   language: 'language',
+  hostname: 'hostname',
 }
 
 /** Dimensions that come from events: the event type and the column holding the key. */
@@ -90,14 +91,29 @@ export function prefixMatch(column: string, prefix: string): Fragment {
   return { sql: `substr(${column}, 1, ${Array.from(prefix).length}) = ?`, params: [prefix] }
 }
 
-/** `''` matches unknown (NULL), a trailing `*` matches a prefix, anything else matches exactly. */
-export function matchValues(column: string, values: string[]): Fragment {
+/**
+ * Splits a filter value: `a|b` is either, and a leading `!` turns the whole list around (`!a|b` is neither). Negated
+ * values are kept with a `!` in front, which `matchValues` understands. A value that really starts with `!` cannot be
+ * filtered exactly.
+ */
+export function parseFilterValue(raw: string): string[] {
+  const negate = raw.startsWith('!')
+  const values = (negate ? raw.slice(1) : raw).split('|')
+  return negate ? values.map((value) => `!${value}`) : values
+}
+
+/** The condition that `column` is one of `values` (no negation): `''` is unknown, `*x*` contains, `x*` starts with. */
+function anyOf(column: string, values: string[]): Fragment {
   const parts: string[] = []
   const params: unknown[] = []
   const exact: string[] = []
   for (const value of values) {
     if (value === '') parts.push(`${column} IS NULL`)
-    else if (value.endsWith('*')) {
+    else if (value.length >= 3 && value.startsWith('*') && value.endsWith('*')) {
+      // replace() instead of instr() or position(): the same on every database, and case-sensitive like exact matches.
+      parts.push(`replace(${column}, ?, '') <> ${column}`)
+      params.push(value.slice(1, -1))
+    } else if (value.endsWith('*')) {
       const prefix = prefixMatch(column, value.slice(0, -1))
       parts.push(prefix.sql)
       params.push(...prefix.params)
@@ -110,24 +126,59 @@ export function matchValues(column: string, values: string[]): Fragment {
   return { sql: `(${parts.join(' OR ')})`, params }
 }
 
+/** Whether a value is a negated one, see `parseFilterValue`. */
+export const isNegated = (value: string): boolean => value.startsWith('!')
+
+/**
+ * `''` matches unknown (NULL), `x*` matches a prefix, `*x*` contains `x`, anything else matches exactly. A value
+ * with a `!` in front is excluded: unknown counts as not matching, so `!Direct` keeps visits without a value.
+ */
+export function matchValues(column: string, values: string[]): Fragment {
+  const include = values.filter((value) => !isNegated(value))
+  const exclude = values.filter(isNegated).map((value) => value.slice(1))
+  const parts: string[] = []
+  const params: unknown[] = []
+  if (include.length > 0) {
+    const match = anyOf(column, include)
+    parts.push(match.sql)
+    params.push(...match.params)
+  }
+  if (exclude.length > 0) {
+    const known = exclude.includes('')
+    const rest = exclude.filter((value) => value !== '')
+    const match = rest.length > 0 ? anyOf(column, rest) : null
+    if (known) parts.push(match ? `(${column} IS NOT NULL AND NOT ${match.sql})` : `${column} IS NOT NULL`)
+    else if (match) parts.push(`(${column} IS NULL OR NOT ${match.sql})`)
+    if (match) params.push(...match.params)
+  }
+  return { sql: parts.length === 1 ? (parts[0] ?? '') : `(${parts.join(' AND ')})`, params }
+}
+
 /** ` AND ...` conditions restricting sessions `s` by the filters. */
 export function filterSql(filters: FilterValues, dialect: Dialect): Fragment {
   const parts: string[] = []
   const params: unknown[] = []
   // A property filter and a goal or event filter must be met by the same event.
   const names = (['goal', 'event'] as const).flatMap((dimension) => {
-    const values = filters[dimension]
+    // Excluded names do not tie a property to an event, only the ones asked for do.
+    const values = filters[dimension]?.filter((value) => !isNegated(value))
     return values && values.length > 0 ? [matchValues('fe.name', values)] : []
   })
   for (const [key, values] of Object.entries(filters) as [FilterKey, string[]][]) {
     if (values.length === 0) continue
+    const include = values.filter((value) => !isNegated(value))
+    const exclude = values.filter(isNegated).map((value) => value.slice(1))
     if (key.startsWith(PROP_PREFIX)) {
       const value = jsonText('fe.props', key.slice(PROP_PREFIX.length), dialect)
       const same = names.map((name) => ` AND ${name.sql}`).join('')
-      parts.push(
-        `EXISTS (SELECT 1 FROM events fe WHERE fe.site_id = s.site_id AND fe.session_id = s.id AND fe.type IN ('goal', 'pageview') AND ${value.sql} IN (${placeholders(values.length)})${same})`,
-      )
-      params.push(...value.params, ...values, ...names.flatMap((name) => name.params))
+      const exists = (list: string[], not: boolean) => {
+        parts.push(
+          `${not ? 'NOT ' : ''}EXISTS (SELECT 1 FROM events fe WHERE fe.site_id = s.site_id AND fe.session_id = s.id AND fe.type IN ('goal', 'pageview') AND ${value.sql} IN (${placeholders(list.length)})${same})`,
+        )
+        params.push(...value.params, ...list, ...names.flatMap((name) => name.params))
+      }
+      if (include.length > 0) exists(include, false)
+      if (exclude.length > 0) exists(exclude, true)
       continue
     }
     const column = SESSION_COLUMNS[key as Dimension]
@@ -137,11 +188,16 @@ export function filterSql(filters: FilterValues, dialect: Dialect): Fragment {
       parts.push(match.sql)
       params.push(...match.params)
     } else if (event) {
-      const match = matchValues(`fe.${event.column}`, values)
-      parts.push(
-        `EXISTS (SELECT 1 FROM events fe WHERE fe.site_id = s.site_id AND fe.session_id = s.id AND fe.type = ? AND ${match.sql})`,
-      )
-      params.push(event.type, ...match.params)
+      // Excluding a page or event means the visit has none that matches.
+      const exists = (list: string[], not: boolean) => {
+        const match = anyOf(`fe.${event.column}`, list)
+        parts.push(
+          `${not ? 'NOT ' : ''}EXISTS (SELECT 1 FROM events fe WHERE fe.site_id = s.site_id AND fe.session_id = s.id AND fe.type = ? AND ${match.sql})`,
+        )
+        params.push(event.type, ...match.params)
+      }
+      if (include.length > 0) exists(include, false)
+      if (exclude.length > 0) exists(exclude, true)
     }
   }
   return { sql: parts.map((part) => ` AND ${part}`).join(''), params }
@@ -169,7 +225,8 @@ export function toStatsQuery(site: SiteRecord, query: Query, dialect: Dialect): 
   }
   const filters: FilterValues = {}
   for (const [key, value] of Object.entries(query.filters ?? ({} satisfies Filters))) {
-    if (value !== undefined && isFilterKey(key)) filters[key] = [value]
+    if (!isFilterKey(key)) throw new AnalytikError(`unknown filter "${key.slice(0, 64)}"`, 400, 'invalid_filter')
+    if (value !== undefined) filters[key] = parseFilterValue(value)
   }
   const compare = query.compare && COMPARISONS.includes(query.compare) ? query.compare : undefined
   return {

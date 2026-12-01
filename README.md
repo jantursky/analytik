@@ -56,7 +56,7 @@ The demo also shows [how each privacy mode works](https://analytik.vercel.app/#p
 - **Two more modes when you need them.** `enriched` adds a per-tab id after the visitor consents. `persistent` uses first-party cookies like most analytics tools do, and should be treated as needing consent in the EU.
 - **Revenue.** A payments API with refunds, optional Stripe, Dodo, Lemon Squeezy, Paddle, Polar, Razorpay, Creem and Gumroad webhook adapters, and attribution to the visit that brought the buyer.
 - **Goals, funnels, campaigns, realtime**, JSON and CSV export, retention, share links (read-only, named, with expiry and revoke), notes on charts, CSV and PNG export.
-- **Framework guides.** Mount the server in [Next.js, Express, Nuxt, SvelteKit, Astro or Cloudflare Pages](https://analytik-docs.vercel.app/guides/frameworks), or add it to a [plain HTML site](https://analytik-docs.vercel.app/guides/plain-html). Moving from [Plausible](https://analytik-docs.vercel.app/guides/migrate-from-plausible) or [Umami](https://analytik-docs.vercel.app/guides/migrate-from-umami)? Each has a migration guide. Fix common setup problems with the [troubleshooting page](https://analytik-docs.vercel.app/troubleshooting).
+- **Framework guides.** Mount the server in [Next.js, Express, Nuxt, SvelteKit, Astro, React Router, TanStack Start, Hono, Fastify or Cloudflare Pages](https://analytik-docs.vercel.app/guides/frameworks), or add it to a [plain HTML site](https://analytik-docs.vercel.app/guides/plain-html). Moving from [Plausible](https://analytik-docs.vercel.app/guides/migrate-from-plausible), [Umami](https://analytik-docs.vercel.app/guides/migrate-from-umami), [Google Analytics 4](https://analytik-docs.vercel.app/guides/migrate-from-ga4), [Matomo](https://analytik-docs.vercel.app/guides/migrate-from-matomo), [GoatCounter](https://analytik-docs.vercel.app/guides/migrate-from-goatcounter) or [PostHog](https://analytik-docs.vercel.app/guides/migrate-from-posthog)? Each has a migration guide, and the [importer](https://analytik-docs.vercel.app/guides/importing-data) brings the history of every source except Plausible. Fix common setup problems with the [troubleshooting page](https://analytik-docs.vercel.app/troubleshooting).
 - **A Mac menu bar app.** Visitors online next to an icon, today's numbers and a chart one click away, for one or several sites, read with a revocable share link. Install it with `npx analytik menubar`; see the [guide](https://analytik-docs.vercel.app/guides/mac-menu-bar#install).
 - **Bring your history.** Import the visits and events of Umami, Simple Analytics, Matomo, GoatCounter, Google Analytics 4 or PostHog from Settings or with `analytik import`. A repeated import adds nothing, and an import can be removed without touching what Analytik tracked.
 - **One server, three databases.** It runs on D1, Postgres and SQLite, and the tests run every case against each of them.
@@ -215,10 +215,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Security notes are in [SECURITY.md](SECU
 
 ## Other Projects & Products
 
-<table>
+<table align="center">
   <tr>
     <td align="center" valign="top" width="33%">
-      <a href="https://github.com/jantursky/">
+      <a href="https://github.com/jantursky/" target="_blank" rel="noopener noreferrer">
         <picture>
           <source media="(prefers-color-scheme: dark)" srcset="https://apptiary.com/projects/icons/github-dark.svg">
           <img src="https://apptiary.com/projects/icons/github-light.svg" alt="GitHub Profile" width="48" height="48">
@@ -228,7 +228,17 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Security notes are in [SECURITY.md](SECU
       <br><sub>Open-source repositories &amp; code</sub>
     </td>
     <td align="center" valign="top" width="33%">
-      <a href="https://loupekit.com/?utm_source=analytik&amp;utm_medium=readme&amp;utm_campaign=other-projects&amp;utm_content=loupekit">
+      <a href="https://podcasttotranscript.com/?utm_source=analytik&amp;utm_medium=readme&amp;utm_campaign=other-projects&amp;utm_content=podcast-to-transcript" target="_blank" rel="noopener noreferrer">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="https://apptiary.com/projects/icons/podcasttotranscript-dark.svg">
+          <img src="https://apptiary.com/projects/icons/podcasttotranscript-light.svg" alt="Podcast To Transcript" width="48" height="48">
+        </picture>
+        <br><b>Podcast To Transcript</b>
+      </a>
+      <br><sub>Podcast transcripts, summaries &amp; chapters</sub>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <a href="https://loupekit.com/?utm_source=analytik&amp;utm_medium=readme&amp;utm_campaign=other-projects&amp;utm_content=loupekit" target="_blank" rel="noopener noreferrer">
         <picture>
           <source media="(prefers-color-scheme: dark)" srcset="https://apptiary.com/projects/icons/loupekit-light.svg">
           <img src="https://apptiary.com/projects/icons/loupekit-light.svg" alt="LoupeKit" width="48" height="48">
@@ -237,8 +247,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Security notes are in [SECURITY.md](SECU
       </a>
       <br><sub>Tech stack, design tokens, AI code checker</sub>
     </td>
+  </tr>
+  <tr>
     <td align="center" valign="top" width="33%">
-      <a href="https://textarray.com/?utm_source=analytik&amp;utm_medium=readme&amp;utm_campaign=other-projects&amp;utm_content=textarray">
+      <a href="https://textarray.com/?utm_source=analytik&amp;utm_medium=readme&amp;utm_campaign=other-projects&amp;utm_content=textarray" target="_blank" rel="noopener noreferrer">
         <picture>
           <source media="(prefers-color-scheme: dark)" srcset="https://apptiary.com/projects/icons/textarray-light.svg">
           <img src="https://apptiary.com/projects/icons/textarray-light.svg" alt="TextArray" width="48" height="48">
@@ -247,10 +259,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Security notes are in [SECURITY.md](SECU
       </a>
       <br><sub>Online text transformation tool</sub>
     </td>
-  </tr>
-  <tr>
     <td align="center" valign="top" width="33%">
-      <a href="https://addonhive.com/?utm_source=analytik&amp;utm_medium=readme&amp;utm_campaign=other-projects&amp;utm_content=addonhive">
+      <a href="https://addonhive.com/?utm_source=analytik&amp;utm_medium=readme&amp;utm_campaign=other-projects&amp;utm_content=addonhive" target="_blank" rel="noopener noreferrer">
         <picture>
           <source media="(prefers-color-scheme: dark)" srcset="https://apptiary.com/projects/icons/addonhive-dark-v3.svg">
           <img src="https://apptiary.com/projects/icons/addonhive-light-v3.svg" alt="AddonHive" width="48" height="48">
@@ -260,7 +270,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Security notes are in [SECURITY.md](SECU
       <br><sub>Addons &amp; integrations hub</sub>
     </td>
     <td align="center" valign="top" width="33%">
-      <a href="https://apptiary.com/mobile/?utm_source=analytik&amp;utm_medium=readme&amp;utm_campaign=other-projects&amp;utm_content=mobile-games-and-apps">
+      <a href="https://apptiary.com/mobile/games/?utm_source=analytik&amp;utm_medium=readme&amp;utm_campaign=other-projects&amp;utm_content=mobile-games-and-apps" target="_blank" rel="noopener noreferrer">
         <picture>
           <source media="(prefers-color-scheme: dark)" srcset="https://apptiary.com/projects/icons/stores-dark-v2.svg">
           <img src="https://apptiary.com/projects/icons/stores-light-v2.svg" alt="Mobile Games &amp; Apps" width="48" height="48">
@@ -269,8 +279,20 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Security notes are in [SECURITY.md](SECU
       </a>
       <br><sub>Android &amp; iOS Applications</sub>
     </td>
+  </tr>
+  <tr>
     <td align="center" valign="top" width="33%">
-      <a href="https://jantursky.com/?utm_source=analytik&amp;utm_medium=readme&amp;utm_campaign=other-projects&amp;utm_content=and-more">
+      <a href="https://engraving-studio.com/?utm_source=analytik&amp;utm_medium=readme&amp;utm_campaign=other-projects&amp;utm_content=engraving-studio" target="_blank" rel="noopener noreferrer">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="https://apptiary.com/projects/icons/engraving-studio-dark.svg">
+          <img src="https://apptiary.com/projects/icons/engraving-studio-light.svg" alt="Engraving Studio" width="48" height="48">
+        </picture>
+        <br><b>Engraving Studio</b>
+      </a>
+      <br><sub>Online engraving designer with 3D preview</sub>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <a href="https://jantursky.com/?utm_source=analytik&amp;utm_medium=readme&amp;utm_campaign=other-projects&amp;utm_content=and-more" target="_blank" rel="noopener noreferrer">
         <picture>
           <source media="(prefers-color-scheme: dark)" srcset="https://apptiary.com/projects/icons/more-dark.svg">
           <img src="https://apptiary.com/projects/icons/more-light.svg" alt="And more" width="48" height="48">

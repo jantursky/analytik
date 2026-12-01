@@ -394,6 +394,7 @@ export async function deleteSite(ctx: Context, id: string): Promise<void> {
       'vitals',
       'site_icons',
       'outbound_webhooks',
+      'event_keys',
     ]
       .map((table) => ({ sql: `DELETE FROM ${table} WHERE site_id = ?`, params: [id] }))
       .concat({ sql: 'DELETE FROM sites WHERE id = ?', params: [id] }),

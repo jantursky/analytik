@@ -8,6 +8,7 @@ import { formatChange, formatShare } from './format'
 import { Icon } from './icons'
 import { t } from './i18n'
 import { useChartStyle } from './preferences'
+import { bucketSize, type MergeMode, reduceSeries, reduceTimes } from './reduce-series'
 import { EASE } from './ui/motion'
 import { useToast } from './ui/toast'
 
@@ -134,7 +135,31 @@ export function AreaChart({
   if (!points.length) return <p className="analytik-empty">{t('Nothing recorded in this period')}</p>
 
   const peak = points.reduce((best, p) => (p.value > best.value ? p : best))
-  const rows = points.map((p, i) => ({ ...p, ...(secondary ? { secondary: secondary.values[i] ?? 0 } : {}) }))
+  // A long range is drawn as at most MAX_POINTS points, each merging neighbouring buckets; totals stay the same.
+  const size = bucketSize(points.length)
+  const times = reduceTimes(
+    points.map((p) => p.ts),
+    size,
+  )
+  const values = reduceSeries(
+    points.map((p) => p.value),
+    size,
+  )
+  const earlier = points.some((p) => p.previous !== undefined)
+    ? reduceSeries(
+        points.map((p) => p.previous),
+        size,
+        'sum',
+        true,
+      )
+    : undefined
+  const second = secondary ? reduceSeries(secondary.values, size) : undefined
+  const drawn: ChartPoint[] = times.map((ts, i) => ({
+    ts,
+    value: values[i] ?? 0,
+    ...(earlier?.[i] !== undefined && { previous: earlier[i] }),
+  }))
+  const rows = drawn.map((p, i) => ({ ...p, ...(second ? { secondary: second[i] ?? 0 } : {}) }))
   const legend = secondary && (
     <div className="analytik-legend" role="group" aria-label={t('Series')}>
       {(['primary', 'secondary'] as const).map((key) => (
@@ -179,10 +204,11 @@ export function AreaChart({
       <figcaption className="analytik-sr-only">
         {t('{label}, {count, plural, one {# point} other {# points}}, peak {peak} at {time}', {
           label,
-          count: points.length,
+          count: drawn.length,
           peak: formatValue(peak.value),
           time: formatTime(peak.ts),
         })}
+        {size > 1 && ` ${t('Each point merges {size} buckets.', { size })}`}
       </figcaption>
       <table className="analytik-sr-only">
         <thead>
@@ -193,11 +219,11 @@ export function AreaChart({
           </tr>
         </thead>
         <tbody>
-          {points.map((p, i) => (
+          {drawn.map((p, i) => (
             <tr key={p.ts}>
               <th scope="row">{formatTime(p.ts)}</th>
               <td>{formatValue(p.value)}</td>
-              {secondary && <td>{secondary.formatValue(secondary.values[i] ?? 0)}</td>}
+              {secondary && <td>{secondary.formatValue(second?.[i] ?? 0)}</td>}
             </tr>
           ))}
         </tbody>
@@ -222,6 +248,8 @@ export interface ChartSeries {
   kind: 'area' | 'line' | 'bars'
   /** CSS colour, also used by the legend and the tooltip. */
   colour: string
+  /** How neighbouring buckets are combined when the range is too long to draw each one. Default `sum`. */
+  merge?: MergeMode
   /** Series with the same scale (e.g. `money`) share an axis. */
   scale: string
   /** The exact value, for the tooltip and the table. */
@@ -246,8 +274,8 @@ export interface MultiChartProps {
  * Screen readers get a summary and every value in a table.
  */
 export function MultiChart({
-  times,
-  series,
+  times: allTimes,
+  series: allSeries,
   formatTime,
   height = 200,
   notes,
@@ -256,7 +284,20 @@ export function MultiChart({
 }: MultiChartProps) {
   const [hidden, setHidden] = useState<string[]>([])
   const flags = useNotes(notes, noteActions, formatTime, onNotesChanged)
-  if (!times.length || !series.length) return <p className="analytik-empty">{t('Nothing recorded in this period')}</p>
+  if (!allTimes.length || !allSeries.length) {
+    return <p className="analytik-empty">{t('Nothing recorded in this period')}</p>
+  }
+  // A long range is drawn as at most MAX_POINTS points, each merging neighbouring buckets.
+  const size = bucketSize(allTimes.length)
+  const times = reduceTimes(allTimes, size)
+  const series =
+    size > 1
+      ? allSeries.map((s) => ({
+          ...s,
+          values: reduceSeries(s.values, size, s.merge),
+          ...(s.previous && { previous: reduceSeries(s.previous, size, s.merge ?? 'sum', true) }),
+        }))
+      : allSeries
 
   const shown = series.filter((s) => !hidden.includes(s.key))
   const rows = times.map((ts, i) => ({
@@ -305,6 +346,7 @@ export function MultiChart({
       </div>
       <figcaption className="analytik-sr-only">
         {t('{label}, {count, plural, one {# point} other {# points}}.', { label, count: times.length })}{' '}
+        {size > 1 && `${t('Each point merges {size} buckets.', { size })} `}
         {series
           .map((s) => {
             const peak = s.values.reduce((best, v, i) => (v > (s.values[best] ?? 0) ? i : best), 0)

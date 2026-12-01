@@ -3,6 +3,7 @@ import { DIMENSIONS } from '../shared/dimensions'
 import { BOT_CATEGORIES } from '../shared/ua'
 import { ERROR_CODES } from './context'
 import { KEY_ROUTES } from './key-access'
+import { RESPONSE_SCHEMAS } from './openapi-schemas'
 import { COMPARISONS } from './stats/query'
 import { EXPORT_TABLES } from './stats/export'
 
@@ -267,7 +268,9 @@ const operationId = (method: string, path: string): string =>
 
 function operation(method: string, path: string, scope: 'read' | 'write', described: Described): Json {
   const content = {
-    [described.media ?? 'application/json']: { schema: { type: 'object', additionalProperties: true } },
+    [described.media ?? 'application/json']: {
+      schema: RESPONSE_SCHEMAS[`${method} ${path}`] ?? { type: 'object', additionalProperties: true },
+    },
   }
   return {
     operationId: operationId(method, path),

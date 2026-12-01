@@ -758,6 +758,7 @@ export default {
     '{label}, {count, plural, one {# Punkt} other {# Punkte}}, Höchstwert {peak} um {time}',
   '{label}, {count, plural, one {# point} other {# points}}.':
     '{label}, {count, plural, one {# Punkt} other {# Punkte}}.',
+  'Each point merges {size} buckets.': 'Jeder Punkt fasst {size} Zeiträume zusammen.',
   '{label}. Drag, or use the arrow keys, to turn the globe.':
     '{label}. Ziehen Sie oder nutzen Sie die Pfeiltasten, um den Globus zu drehen.',
   '{list} and {last}': '{list} und {last}',
@@ -1146,4 +1147,6 @@ export default {
     'Eine Regel pro Zeile: exclude /admin/** verwirft einen Pfad, rewrite /user/:id /user/[id] speichert einen anderen Pfad. * bleibt in einem Segment, ** geht über Segmente hinaus. Regeln gelten nur für neue Besuche.',
   Screen: 'Bildschirm',
   'Show more': 'Mehr anzeigen',
+  'This funnel matched more events than can be read at once, so its numbers are lower than the real ones.':
+    'Dieser Funnel hat mehr Ereignisse erfasst, als auf einmal gelesen werden können, daher liegen seine Zahlen unter den tatsächlichen.',
 } satisfies Messages

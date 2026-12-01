@@ -61,6 +61,9 @@ jobs:
         run: bun run test:pack
       - name: End-to-end tests of the demo app
         run: bun run test:e2e
+      - name: Warn about e2e tests that needed a retry
+        if: ${{ !cancelled() }}
+        run: node scripts/flaky-annotations.js
       - name: Upload Playwright traces
         if: failure()
         uses: actions/upload-artifact@v7

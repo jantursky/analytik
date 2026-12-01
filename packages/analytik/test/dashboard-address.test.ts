@@ -26,6 +26,13 @@ describe('dashboard address', () => {
     expect(write({ site: 's1', range, filters: { country: 'SK' } })).toBe('/dash?site=s1&f.country=SK')
   })
 
+  it('keeps filter operators in the address as they are written', () => {
+    const range = presetRange('7d', now)
+    const filters = { channel: '!Direct', page: '*blog*|/docs/*', country: 'SK|CZ' }
+    const url = new URL(write({ site: 's1', range, filters }), base)
+    expect(readAddress(url.search, vocabulary, now).filters).toEqual(filters)
+  })
+
   it('round-trips the site, view, tab, preset range, interval and filters', () => {
     const range = { ...presetRange('30d', now), interval: 'week' as const }
     const url = new URL(

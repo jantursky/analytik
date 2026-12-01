@@ -21,6 +21,7 @@ export const DIMENSIONS: readonly Dimension[] = [
   'device',
   'screen',
   'language',
+  'hostname',
   'event',
   'outbound',
   'goal',

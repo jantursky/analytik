@@ -33,3 +33,42 @@ test('a click on a breakdown row adds a filter chip that can be removed', async 
   await expect(page).not.toHaveURL(/[?&]f\./)
   expect(errors).toEqual([])
 })
+
+test('an excluding filter in the address shows as a chip and takes the visits out', async ({ page }) => {
+  const errors = watchErrors(page)
+  await page.goto('/?section=overview&range=30d#full')
+  const visitors = page
+    .locator('.analytik-main')
+    .getByText(/^[\d,]+$/)
+    .first()
+  await expect(visitors).toBeVisible()
+  const all = Number((await visitors.innerText()).replace(/,/g, ''))
+
+  await page.goto('/?section=overview&range=30d&f.channel=!Direct#full')
+  const filters = page.getByRole('group', { name: 'Active filters' })
+  await expect(filters).toBeVisible()
+  await expect(filters.getByText(/Direct/)).toBeVisible()
+  await expect(page).toHaveURL(/f\.channel=(!|%21)Direct/)
+  await expect.poll(async () => Number((await visitors.innerText()).replace(/,/g, ''))).toBeLessThan(all)
+
+  await filters.getByRole('button', { name: /^Remove filter/ }).click()
+  await expect(filters).toBeHidden()
+  expect(errors).toEqual([])
+})
+
+test('a contains filter in the address narrows the visits to the ones that match', async ({ page }) => {
+  const errors = watchErrors(page)
+  await page.goto('/?section=overview&range=30d#full')
+  const visitors = page
+    .locator('.analytik-main')
+    .getByText(/^[\d,]+$/)
+    .first()
+  await expect(visitors).toBeVisible()
+  const all = Number((await visitors.innerText()).replace(/,/g, ''))
+
+  await page.goto('/?section=overview&range=30d&f.source=*oogl*#full')
+  await expect(page.getByRole('group', { name: 'Active filters' }).getByText(/oogl/)).toBeVisible()
+  await expect.poll(async () => Number((await visitors.innerText()).replace(/,/g, ''))).toBeLessThan(all)
+  await expect(visitors).not.toHaveText('0')
+  expect(errors).toEqual([])
+})

@@ -1,0 +1,39 @@
+---
+title: Fly.io
+description: Run Analytik on Fly.io from the Docker template, with SQLite on a Fly volume or a Postgres database, health checks, a custom domain and upgrades.
+---
+
+Fly runs the [Docker template](/deploy/docker) as a long-lived machine. The template includes a `fly.toml` for one machine with the data on a volume, which suits SQLite. For more than one machine, use Postgres.
+
+## Deploy
+
+```bash
+npx analytik@latest create my-stats --target docker
+cd my-stats
+fly launch --no-deploy --copy-config --name my-stats
+fly volumes create analytik_data --size 1
+fly secrets set ADMIN_PASSWORD=change-me SESSION_SECRET=$(openssl rand -hex 32)
+fly deploy
+fly scale count 1
+```
+
+`fly.toml` sets the container port, a `/api/health` check, `TRUST_PROXY=forwarded` (Fly's proxy puts the visitor's address in `X-Forwarded-For`, so visitors keep their own ids) and a mount of `analytik_data` at `/data`, where the SQLite file lives. Open the app's address, sign in and add your site. SQLite allows one writer, so keep exactly one machine; a volume is tied to one machine anyway.
+
+## With Postgres
+
+Use a managed Postgres, for example Fly's, Supabase or Neon. Set its connection string as a secret and delete the `[mounts]` block from `fly.toml`:
+
+```bash
+fly secrets set DATABASE_URL="postgres://..."
+fly deploy
+```
+
+With Postgres you can run more than one machine; set `rateLimit: { store: 'database' }` in `server.mjs` if you do, so the event limit is shared (see [server API](/reference/server-api)).
+
+## Domain and location
+
+`fly certs add stats.example.com` and a CNAME to the app's `fly.dev` name give the dashboard your own host. Fly sends no location headers, so countries stay empty unless you add a `geo(request)` option; see [server API](/reference/server-api).
+
+## Back up and upgrade
+
+For SQLite, take volume snapshots (`fly volumes snapshots list`) and see [backups and upgrades](/deploy/backups-retention-and-upgrades). To upgrade, raise the `analytik` version in `package.json` (or run `npx analytik upgrade`) and `fly deploy`. The schema updates itself on start.

@@ -16,6 +16,12 @@ export const TOUR: readonly TourPrompt[] = [
     text: 'Open the segment menu in the toolbar and apply "Visitors from the US". Every view narrows to those visitors; remove the filter chip to widen it again.',
   },
   {
+    id: 'filters',
+    feature: 'Exclude filters',
+    href: '/?section=overview&f.channel=!Direct#full',
+    text: 'This address keeps every visit except Direct ones: `!` in front of a value excludes it, `|` lists several (`DE|AT`) and `*docs*` matches anywhere. Remove the chip to see all traffic.',
+  },
+  {
     id: 'goals',
     feature: 'Goals and funnels',
     href: '/?section=funnels#full',
@@ -38,6 +44,18 @@ export const TOUR: readonly TourPrompt[] = [
     feature: 'Web vitals',
     href: '/?section=pages#full',
     text: 'Find the Core Web Vitals card on Pages: LCP, INP and CLS at the 75th percentile, each rated good, needs work or poor.',
+  },
+  {
+    id: 'domain',
+    feature: 'Domains',
+    href: '/?section=pages#full',
+    text: 'On the Pages card, open the Domain tab to see traffic by hostname: a site with subdomains or several domains tells them apart here, and a click filters by one.',
+  },
+  {
+    id: 'hooks',
+    feature: 'React hooks',
+    href: '/?section=events#full',
+    text: 'The shop example records `plans_seen` with `useTrackVisible` the first time its price cards scroll into view, and `trial_click` with `TrackClick`. Open the shop under Examples and scroll to the plans: the goal is counted once per page load, however often the cards scroll in and out.',
   },
   {
     id: 'annotations',

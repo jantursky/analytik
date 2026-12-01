@@ -43,6 +43,7 @@ try {
 import { createAnalytik } from 'analytik/server'
 import { memoryStorage } from 'analytik/storage/memory'
 import { seedDemo } from 'analytik/migrate'
+import { createFakeFetch, createTestAnalytik, seedEvents } from 'analytik/testing'
 
 for (const path of ['analytik', 'analytik/email', 'analytik/storage/d1', 'analytik/storage/postgres', 'analytik/storage/sqlite',
   'analytik/adapters/stripe', 'analytik/adapters/dodo', 'analytik/adapters/lemonsqueezy', 'analytik/adapters/paddle', 'analytik/adapters/polar', 'analytik/adapters/razorpay', 'analytik/adapters/creem', 'analytik/adapters/gumroad', 'analytik/client',
@@ -64,6 +65,12 @@ const event = await analytik.app.request('http://localhost/api/event', {
 assert.equal(event.status, 202)
 const overview = await analytik.stats.overview(siteId, { from: 0, to: Date.now() + 1 })
 assert.ok(overview.visitors.value > 0)
+const test = await createTestAnalytik()
+const seeded = await seedEvents(test, { visitors: 2, days: 1 })
+assert.ok(seeded.events >= 2)
+const fake = await createFakeFetch(test)(test.apiUrl + '/health')
+assert.equal(fake.status, 200)
+await test.close()
 console.log('consumer: server, storage, migrate and every subpath load and work')
 `,
   )

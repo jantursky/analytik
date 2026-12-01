@@ -46,6 +46,11 @@ function FunnelSteps({ funnel }: { funnel: Funnel }) {
           )
         })}
       </ol>
+      {result.data?.truncated && (
+        <p className="analytik-muted" role="note">
+          {t('This funnel matched more events than can be read at once, so its numbers are lower than the real ones.')}
+        </p>
+      )}
     </Status>
   )
 }
