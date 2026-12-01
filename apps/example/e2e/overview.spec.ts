@@ -44,9 +44,8 @@ test('keeps the toolbar in view while the overview scrolls', async ({ page }) =>
   const toolbar = page.locator('.analytik-toolbar')
   await expect(toolbar).toBeVisible()
   await page.mouse.wheel(0, 1500)
-  await expect.poll(async () => (await toolbar.boundingBox())?.y ?? -1).toBeGreaterThanOrEqual(0)
-  const box = await toolbar.boundingBox()
-  expect(box && box.y < 250).toBe(true)
+  // Poll until the toolbar is near the top: one read right after the wheel event can run before the scroll lands.
+  await expect.poll(async () => (await toolbar.boundingBox())?.y ?? Infinity).toBeLessThan(250)
 })
 
 test('plots a number on its own when it is clicked', async ({ page }) => {
