@@ -13,6 +13,7 @@
     "test/**/*.tsx",
     "vite.config.ts",
     "vitest.config.ts",
+    "vitest.mutation.config.ts",
     "vitest.browser.config.ts",
     "vitest.workers.config.ts"
   ]

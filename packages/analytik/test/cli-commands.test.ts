@@ -3,10 +3,12 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { type Server, createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { Readable } from 'node:stream'
 import { fileURLToPath } from 'node:url'
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
+import { runCli } from '../src/cli/run'
 import { sqliteStorage } from '../src/storage/sqlite'
 import { openSqlite } from '../src/storage/sqlite-driver'
 
@@ -19,13 +21,40 @@ interface Run {
   stderr: string
 }
 
-/** Runs the CLI from source in its own process, like `npx analytik` would. */
-function cli(...args: string[]): Promise<Run> {
+/** Runs the CLI from source in its own process, like `npx analytik` would: the smoke test of the real entry file. */
+function cliProcess(...args: string[]): Promise<Run> {
   return new Promise((resolve) => {
     execFile('bun', ['src/cli.ts', ...args], { cwd: packageDir }, (error, stdout, stderr) => {
       resolve({ code: error ? Number(error.code ?? 1) : 0, stdout, stderr })
     })
   })
+}
+
+/** Runs the commands in this process with nothing real behind `create` and `menubar`, so the coverage sees them. */
+async function cli(...args: string[]): Promise<Run> {
+  let stdout = ''
+  let stderr = ''
+  const unused = () => {
+    throw new Error('not used by these tests')
+  }
+  const code = await runCli(args, {
+    out: (line) => void (stdout += `${line}\n`),
+    err: (line) => void (stderr += `${line}\n`),
+    write: (text) => void (stdout += text),
+    env: {},
+    stdin: Readable.from([]),
+    create: { run: unused, log: unused, random: unused },
+    menubar: {
+      platform: 'linux',
+      releases: unused,
+      download: unused,
+      unzip: unused,
+      install: unused,
+      open: unused,
+      log: unused,
+    },
+  })
+  return { code, stdout, stderr }
 }
 
 const temp = (name: string) => join(mkdtempSync(join(tmpdir(), 'analytik-cli-')), name)
@@ -50,7 +79,7 @@ afterAll(() => {
 
 describe('analytik CLI', { timeout: 30_000 }, () => {
   it('prints usage and the version', async () => {
-    const help = await cli('--help')
+    const help = await cliProcess('--help')
     expect(help.code).toBe(0)
     expect(help.stdout).toContain('seed --db <url> [--days 30] [--seed 1]')
     expect(help.stdout).toContain('import --from umami|simple-analytics')
@@ -59,8 +88,10 @@ describe('analytik CLI', { timeout: 30_000 }, () => {
     expect(help.stdout).toContain('export --db <url> --site <id> --out <file>')
     expect(help.stdout).toContain('menubar [--dir <folder>]')
     expect(help.stdout).toContain('erase --db <url> --site <id> --visitor <id> | --email <address>')
-    expect((await cli()).stdout).toContain('Usage: analytik')
+    expect((await cliProcess()).stdout).toContain('Usage: analytik')
+    expect((await cliProcess('--version')).stdout.trim()).toBe(version)
     expect((await cli('--version')).stdout.trim()).toBe(version)
+    expect((await cli()).stdout).toContain('Usage: analytik')
   })
 
   it('rejects unknown commands and options with exit code 2', async () => {
@@ -98,7 +129,7 @@ describe('analytik CLI', { timeout: 30_000 }, () => {
     const seed = await cli('seed', '--db', db, '--days', '2', '--seed', '5')
     expect(seed.code).toBe(0)
     expect(seed.stdout).toMatch(/Seeded site demo \(API key ak_demo0005\w+\)/)
-    const doctor = await cli('doctor', '--db', db, '--url', healthUrl)
+    const doctor = await cliProcess('doctor', '--db', db, '--url', healthUrl)
     expect(doctor.code).toBe(0)
     expect(doctor.stdout).toContain('✓ Bun')
     expect(doctor.stdout).toContain('✓ database reachable (sqlite)')

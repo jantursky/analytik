@@ -43,7 +43,7 @@
     "path": "dist/dashboard.js",
     "ignore": ["react", "react-dom", "@base-ui/react", "motion", "recharts"],
     "gzip": true,
-    "limit": "643.8 kB"
+    "limit": "644.1 kB"
   },
   {
     "name": "Language catalogs, all together (each is a lazy chunk of about 14 kB for one of seventeen languages, loaded only for that language)",
@@ -93,14 +93,14 @@
     "path": "dist/standalone.js",
     "ignore": ["hono"],
     "gzip": true,
-    "limit": "1005.7 kB"
+    "limit": "1005.9 kB"
   },
   {
     "name": "Server (the test data generator is a lazy chunk, counted here)",
     "path": "dist/server.js",
     "ignore": ["hono"],
     "gzip": true,
-    "limit": "70.4 kB"
+    "limit": "70.45 kB"
   },
   {
     "name": "D1 storage",
@@ -134,6 +134,6 @@
     "path": "dist/migrate.js",
     "ignore": ["postgres"],
     "gzip": true,
-    "limit": "9.31 kB"
+    "limit": "9.35 kB"
   }
 ]

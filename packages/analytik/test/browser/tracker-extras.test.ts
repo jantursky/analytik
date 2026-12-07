@@ -15,8 +15,13 @@ afterEach(() => {
 })
 
 /** Opens the fake site with the core and the extras script; `path` picks the page (`/missing`, `/dnt/`). */
-async function openPage(path = '', extra: Record<string, string> = {}): Promise<{ run: string; doc: Document }> {
-  const run = Math.random().toString(36).slice(2)
+async function openPage(
+  path = '',
+  extra: Record<string, string> = {},
+  /** An earlier page's run, so that both pages report to the same place. */
+  sameRun?: string,
+): Promise<{ run: string; doc: Document }> {
+  const run = sameRun ?? Math.random().toString(36).slice(2)
   const frame = document.createElement('iframe')
   frame.style.width = '800px'
   frame.style.height = '400px'
@@ -77,8 +82,12 @@ describe('analytik-extras.js in a real browser', () => {
   it('sends nothing at all for an automated browser, download or not-found page', async () => {
     const { run, doc } = await openPage('/bot/')
     doc.getElementById('pdf')!.click()
-    await new Promise((resolve) => setTimeout(resolve, 500))
-    expect(await received(run)).toEqual([])
+    // A page that is not automated reports to the same place afterwards. Once its page view has arrived, anything the
+    // automated page sent first would have arrived too, so no fixed wait is needed to show that it sent nothing.
+    await openPage('/human/', {}, run)
+    const list = await collect(run, 1)
+    expect(list).toHaveLength(1)
+    expect(list[0]?.body.u).toContain('/human/')
   })
 
   it('sends a download without visitor or session ids when Do Not Track is on in persistent mode', async () => {

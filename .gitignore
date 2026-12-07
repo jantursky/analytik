@@ -136,3 +136,7 @@ apps/docs/docs/_generated/
 test-results/
 playwright-report/
 coverage/
+
+# Mutation testing (packages/analytik/stryker.config.json)
+.stryker-tmp/
+packages/analytik/reports/

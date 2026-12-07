@@ -6,6 +6,14 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.46.0]
+
+### Changed
+
+- The command line runs in-process in its tests and counts in coverage, every file also needs half of its branches covered, and tests wait for results instead of fixed delays.
+- CI runs the command line and the packed package on Windows and macOS, and a weekly workflow reports a mutation score for ingest, query, privacy and hashing (84.2% on the first run).
+- Size limits: standalone 1005.7 kB to 1005.9 kB, dashboard 643.8 kB to 644.1 kB, server 70.4 kB to 70.45 kB, demo data and storage opener 9.31 kB to 9.35 kB (the notes are bundled, and the CLI moved).
+
 ## [1.45.0]
 
 ### Added

@@ -189,7 +189,9 @@ describe.each(storageKinds())('scheduled retention on %s', (kind) => {
         sid: 'late-s',
       })
       server.now += HOUR
-      await new Promise((resolve) => setTimeout(resolve, 20))
+      // The ingest path records a run before it starts a purge, so no record means it never took that path, and
+      // nothing needs to be waited for.
+      expect(server.context.retentionRuns.has(site.id)).toBe(false)
       expect(seen).toEqual([])
       expect(await count(server, 'events')).toBe(4)
     })

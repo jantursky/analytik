@@ -128,11 +128,11 @@ for (const fn of ['createTestAnalytik', 'seedEvents', 'createFakeFetch']) {
 }
 
 // Every command in the CLI usage text needs its own heading in reference/cli.mdx.
-const cliSource = readFileSync(join(root, 'packages/analytik/src/cli.ts'), 'utf8')
+const cliSource = readFileSync(join(root, 'packages/analytik/src/cli/run.ts'), 'utf8')
 const usageStart = cliSource.indexOf('const USAGE = `')
 const usage = usageStart === -1 ? '' : cliSource.slice(usageStart, cliSource.indexOf('Databases:', usageStart))
 const commands = [...new Set([...usage.matchAll(/^ {2}([a-z]+)\b/gm)].map((match) => match[1]))]
-if (commands.length === 0) failures.push('no commands found in the CLI usage text of packages/analytik/src/cli.ts')
+if (commands.length === 0) failures.push('no commands found in the CLI usage text of packages/analytik/src/cli/run.ts')
 const cliPage = readFileSync(join(referenceDir, 'cli.mdx'), 'utf8')
 for (const command of commands) {
   if (!cliPage.includes(`### ${command}\n`)) {

@@ -1,6 +1,6 @@
 {
   "name": "analytik",
-  "version": "1.45.0",
+  "version": "1.46.0",
   "description": "Privacy-first, cookieless web analytics you host yourself: a Hono server for Cloudflare Workers, Vercel, Bun and Node, D1, Postgres and SQLite storage, a tiny tracker, React bindings and an embeddable dashboard.",
   "license": "MIT",
   "author": {
@@ -155,6 +155,7 @@
     "lint:package": "publint --strict && attw --pack . --profile esm-only --exclude-entrypoints ./analytik.js ./analytik-vitals.js ./analytik-extras.js ./dashboard/styles.css",
     "prepublishOnly": "bun run typecheck && bun run test && bun run test:browser && bun run build && bun run lint:package && bun run test:pack",
     "test:pack": "node scripts/pack-test.js",
+    "mutation": "stryker run",
     "size": "size-limit",
     "build:flags": "node scripts/build-flags.mjs",
     "extract:messages": "node scripts/extract-messages.mjs"
@@ -202,6 +203,8 @@
     "@microsoft/api-extractor": "^7.60.1",
     "@size-limit/esbuild": "^14",
     "@size-limit/file": "^14",
+    "@stryker-mutator/core": "^10.1.1",
+    "@stryker-mutator/vitest-runner": "^10.1.1",
     "@types/node": "^26",
     "@types/pg": "^8.23.1",
     "@types/react": "^19.3.0",

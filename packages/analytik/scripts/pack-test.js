@@ -7,7 +7,9 @@ import { join, resolve } from 'node:path'
 
 const packageDir = resolve(import.meta.dirname, '..')
 const dir = mkdtempSync(join(tmpdir(), 'analytik-pack-'))
-const run = (command, args, cwd) => execFileSync(command, args, { cwd, encoding: 'utf8', stdio: 'pipe' })
+// On Windows npm and node are .cmd and .exe launchers that only a shell resolves.
+const run = (command, args, cwd) =>
+  execFileSync(command, args, { cwd, encoding: 'utf8', stdio: 'pipe', shell: process.platform === 'win32' })
 
 try {
   const [packed] = JSON.parse(run('npm', ['pack', '--json', '--pack-destination', dir], packageDir))

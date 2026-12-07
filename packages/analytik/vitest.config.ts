@@ -20,12 +20,15 @@ const postgresTestsRun = Boolean(process.env.ANALYTIK_TEST_POSTGRES_URL) || (has
 // Server-side suites (shared, server, storage, adapters, migrate, cli) run in plain Node; the browser parts
 // (tracker, client, react, dashboard) get happy-dom. Real browsers run in vitest.browser.config.ts.
 const NODE_TESTS = ['test/{shared,server,storage,adapters,migrate,cli}-*.test.ts']
-const SERVER_SOURCES = 'src/{shared,server,storage,adapters,migrate}/**/*.ts'
+const SERVER_SOURCES = 'src/{shared,server,storage,adapters,migrate,cli}/**/*.ts'
 const GATE = { statements: 92, branches: 85, functions: 95, lines: 95 }
 // Per-file floor on statements: no single gated file may fall below it, however well the group as a whole does.
 // Set from the measured per-file numbers (lowest file 80.00), so it passes today and fails on a drop.
 const FILE_FLOOR = 80
-const GATED = 'src/{shared,server,storage,adapters,migrate,testing,tracker,client,react,dashboard}/**/*.{ts,tsx}'
+// The same for branches, from the same measurement (lowest file 50.00, src/server/import/manage.ts). Raise it as files
+// improve; lower it only with a reason stated in the change that does.
+const FILE_BRANCH_FLOOR = 50
+const GATED = 'src/{shared,server,storage,adapters,migrate,cli,testing,tracker,client,react,dashboard}/**/*.{ts,tsx}'
 
 export default defineConfig({
   plugins: [react()],
@@ -70,7 +73,8 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}'],
-      // types.ts is declarations only; the CLI runs in a child process in its tests, where coverage can't see it. The
+      // types.ts is declarations only; src/cli.ts is the few lines that wire the real process into src/cli/run.ts, which the
+      // CLI tests run in-process and which is gated. The
       // PNG encoder draws to a canvas, which happy-dom cannot, so test/browser runs it in real browsers.
       exclude: [
         'src/index.ts',
@@ -84,7 +88,7 @@ export default defineConfig({
       thresholds: {
         [SERVER_SOURCES]: GATE,
         'src/{tracker,client,react,dashboard}/**/*.{ts,tsx}': GATE,
-        [GATED]: { statements: FILE_FLOOR, perFile: true },
+        [GATED]: { statements: FILE_FLOOR, branches: FILE_BRANCH_FLOOR, perFile: true },
       },
     },
   },

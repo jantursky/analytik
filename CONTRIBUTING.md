@@ -50,6 +50,7 @@ bun run test:e2e       # builds the demo and drives it with Playwright
 bun run build          # fails when a size budget is exceeded
 bun run lint:package && bun run test:pack   # after build: publint, types, install the tarball
 bun run --filter analytik test:workers      # server and D1 on a real workerd (Miniflare); not part of `check`
+bun run --filter analytik mutation          # Stryker on ingest, query, privacy and hashing; slow, not part of `check` (also a weekly workflow)
 ```
 
 CI runs all of them on every pull request, plus the server tests on Postgres, on the Bun runtime and on a real Workers runtime (`workerd`, the `workers` job), and the React bindings against the oldest and newest React. The Mac menu bar app's tests are not part of these: they run in their own workflow, `menubar.yml`.
@@ -57,6 +58,7 @@ CI runs all of them on every pull request, plus the server tests on Postgres, on
 ## Conventions
 
 - TypeScript strict. React components are function components with hooks.
+- Tests wait for the result they need (`waitFor`, or a second request that proves the first one is done), never for a fixed time: `test/e2e-waits.test.ts` fails on a fixed sleep. CI is slower than a laptop.
 - Every behavior change comes with a test. Server tests use the in-memory storage unless the behavior depends on a real database.
 - Code samples in `packages/analytik/README.md` and `apps/docs` are type-checked: mark a complete example as `ts sample` or `tsx sample` after the opening fence, and run `bun run sync:samples` after editing one. A fence without the marker is not compiled. CI also builds the docs and runs `node scripts/check-doc-links.js`.
 - Add a line under `## [Unreleased]` in `packages/analytik/CHANGELOG.md` for anything users will notice.

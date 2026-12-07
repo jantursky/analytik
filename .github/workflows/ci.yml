@@ -250,3 +250,30 @@ jobs:
         run: node scripts/check-doc-links.js
       - name: Build the docs
         run: bun run build:docs
+
+  # The command line and the packed package write files and start processes, so they run on the systems people
+  # install them on, not only on Linux. The whole suite stays on Linux.
+  os-matrix:
+    name: CLI and package on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: bun install --frozen-lockfile
+      - run: bun run build:lib
+      - name: Command line tests
+        working-directory: packages/analytik
+        run: bunx vitest run test/cli-commands.test.ts test/cli-create.test.ts test/cli-mcp.test.ts test/cli-menubar.test.ts test/cli-run.test.ts
+      - name: Packed package
+        run: bun run test:pack
