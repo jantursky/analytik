@@ -1135,4 +1135,21 @@ export default {
   'Show more': 'さらに表示',
   'This funnel matched more events than can be read at once, so its numbers are lower than the real ones.':
     'このファネルは一度に読み取れる数を超えるイベントに一致したため、表示の数値は実際より少なくなっています。',
+  'Busiest hours': '混雑する時間帯',
+  'Visitors by weekday and hour': '曜日と時間別の訪問者',
+  Weekday: '曜日',
+  '{weekday} {hour}, {count} visitors': '{weekday} {hour}、訪問者 {count} 人',
+  'Busiest: {weekday} {hour}, {count} visitors. Times are in {zone}.':
+    '最も多い時間帯: {weekday} {hour}、訪問者 {count} 人。時刻は {zone} です。',
+  'No visitors in this period.': 'この期間に訪問者はいません。',
+  'When visitors arrive, by weekday and hour of the day.': '訪問者が来る時間を、曜日と時間別に表示します。',
+  'Visitors by weekday and hour of the day, with the busiest slot marked.':
+    '曜日と時間別の訪問者。最も多い時間帯に印が付きます。',
+  'Browser version': 'ブラウザのバージョン',
+  'OS version': 'OS のバージョン',
+  'Channel rules': 'チャネルルール',
+  'One rule per line: host news.example.com Email sends visits from a site and its subdomains to a channel, tag newsletter Email does the same for a utm_source or ref value. Rules apply to all visits, past ones included, and removing one restores them.':
+    '1 行に 1 つのルール: host news.example.com Email はサイトとそのサブドメインからの訪問をチャネルに振り分け、tag newsletter Email は utm_source または ref の値に対して同じことを行います。ルールは過去の訪問を含むすべての訪問に適用され、ルールを削除すると元に戻ります。',
+  '{time} on page': 'ページ滞在 {time}',
+  '{percent}% scrolled': '{percent}% までスクロール',
 } satisfies Messages

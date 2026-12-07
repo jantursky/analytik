@@ -6,6 +6,18 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.47.0]
+
+### Added
+
+- Pages show their average time on the page and scroll depth (`avgTimeOnPage`, `avgScrollDepth` in the breakdown), and a Busiest hours block draws visitors by weekday and hour (`GET /sites/:id/heatmap`).
+- Browser version and OS version as breakdown and filter dimensions, major versions only; run `analytik upgrade` (older sessions show no version).
+- Channel rules per site map a referrer host or `utm_source` to a channel when stats are read, so they cover past visits and removing one restores them; run `analytik upgrade`.
+
+### Changed
+
+- Size limits: dashboard 644.1 kB to 653.6 kB, standalone 1005.9 kB to 1016.3 kB, server 70.45 kB to 72.09 kB, language catalogs 430.6 kB to 438.8 kB, dashboard styles 18.3 kB to 18.48 kB, views chunk 94 kB to 94.1 kB, demo data and storage opener 9.35 kB to 9.38 kB (new strings in seventeen languages, the heatmap, versions and channel rules).
+
 ## [1.46.0]
 
 ### Changed

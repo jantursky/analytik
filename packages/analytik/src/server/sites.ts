@@ -5,6 +5,7 @@ import { isValidTimeZone } from '../shared/time'
 import {
   DEFAULT_GROUPS,
   type DefaultsGroup,
+  type ChannelRule,
   type GoalTarget,
   type PathRule,
   type PaymentProvider,
@@ -15,6 +16,7 @@ import {
 } from '../shared/types'
 import { cleanDomain } from '../shared/url'
 import { AnalytikError, type Context } from './context'
+import { parseChannelRules } from './channel-rules'
 import { parsePathRules } from './path-rules'
 
 export const PROVIDERS: readonly PaymentProvider[] = [
@@ -53,6 +55,7 @@ interface SiteRow {
   ignored_ips: string
   ignore_admins: number
   path_rules: string
+  channel_rules: string
   targets: string
   vitals_sample: number
   share_token: string | null
@@ -84,6 +87,7 @@ function toRecord(row: SiteRow): SiteRecord {
     ignoreAdmins: Boolean(row.ignore_admins),
     ignoredIps: parseJson<string[]>(row.ignored_ips, []),
     pathRules: parseJson<PathRule[]>(row.path_rules, []),
+    channelRules: parseJson<ChannelRule[]>(row.channel_rules, []),
     targets: parseJson<GoalTarget[]>(row.targets, []),
     vitalsSample: row.vitals_sample,
     createdAt: row.created_at,
@@ -153,6 +157,7 @@ export interface SiteInput {
   ignoreAdmins?: boolean
   /** Exclude and rewrite rules for page paths, at most 50; replaces the list. */
   pathRules?: PathRule[]
+  channelRules?: ChannelRule[]
   /** Targets for goals, at most 20; replaces the list. */
   targets?: GoalTarget[]
   /** Percent of page views, 0 to 100, that measure Core Web Vitals; 0 is off. */
@@ -221,6 +226,7 @@ function validate(input: Record<string, unknown>, current: SiteRecord | null): C
     columns.ignore_admins = input.ignoreAdmins
   }
   if (input.pathRules !== undefined) columns.path_rules = JSON.stringify(parsePathRules(input.pathRules))
+  if (input.channelRules !== undefined) columns.channel_rules = JSON.stringify(parseChannelRules(input.channelRules))
   if (input.targets !== undefined) {
     const list = input.targets
     if (!Array.isArray(list) || list.length > MAX_TARGETS)

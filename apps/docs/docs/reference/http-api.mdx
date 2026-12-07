@@ -113,6 +113,7 @@ All take `from`, `to`, `interval`, `tz` and filters. `GET /sites/:id/realtime` t
 | `GET /sites/:id/vitals`                                                                                                 | `VitalsResult`: the 75th percentile of Core Web Vitals for the site and its pages with the most reports, over the range (admin only)                                               |
 | `GET /sites/:id/journeys`                                                                                               | `JourneysResult`: where sessions go over up to four steps, from the newest 5,000 sessions of the last 30 days of the range (admin only)                                            |
 | `GET /sites/:id/retention`                                                                                              | `RetentionResult`: weekly cohorts of new visitors and how many came back, at most 12 cohorts (admin only; empty unless the site uses the `persistent` privacy mode)                |
+| `GET /sites/:id/heatmap`                                                                                                | `HeatmapResult`: visitors per weekday (Monday first) and hour of the day in the time zone, as `cells[weekday][hour]`                                                               |
 | `GET /sites/:id/targets`                                                                                                | `TargetsResult`: progress of the site's goal targets in their own periods (admin only; takes no range)                                                                             |
 | `GET /sites/:id/realtime`                                                                                               | `Realtime`: visitors in the last 5 minutes, recent events and their visits on the map                                                                                              |
 | `GET /sites/:id/sessions`                                                                                               | `Page<SessionSummary>`, see [Lists](#lists)                                                                                                                                        |
@@ -122,7 +123,7 @@ All take `from`, `to`, `interval`, `tz` and filters. `GET /sites/:id/realtime` t
 | `GET /sites/:id/imports`                                                                                                | The history imported from other tools, one entry per import (see [Importing data](/guides/importing-data))                                                                         |
 | `GET /sites/:id/payments`                                                                                               | `Page<Payment>`, see [Lists](#lists) (admin only)                                                                                                                                  |
 
-Dimensions for `breakdown`: `channel`, `source`, `referrer`, `campaign`, `medium`, `term`, `content`, `ref`, `page`, `entry`, `exit`, `country`, `region`, `city`, `browser`, `os`, `device`, `screen`, `language`, `hostname`, `event`, `outbound`, `goal`. `breakdown` also takes `limit` and `offset`; with `offset` the answer carries an `X-Total-Count` header with the number of rows in all.
+Dimensions for `breakdown`: `channel`, `source`, `referrer`, `campaign`, `medium`, `term`, `content`, `ref`, `page`, `entry`, `exit`, `country`, `region`, `city`, `browser`, `browser_version`, `os`, `os_version`, `device`, `screen`, `language`, `hostname`, `event`, `outbound`, `goal`. `breakdown` also takes `limit` and `offset`; with `offset` the answer carries an `X-Total-Count` header with the number of rows in all. The versions are major versions such as `Chrome 131` or `Android 14`, empty for sessions stored before they were recorded. For `page`, a row also has `avgTimeOnPage` (seconds) and, when the site loads the extras script with `data-scroll`, `avgScrollDepth` (percent); a page without a measurable value has no such field.
 
 A filter value is matched exactly. It can also list several values with `|` (`country=DE|AT` keeps either), start with `!` to exclude them (`channel=!Direct`, `source=!Google|Bing` excludes both), end with `*` to match the start of a value (`page=/blog/*`) or have `*` on both sides to match anywhere in it (`page=*docs*`). An empty value matches visits with no value (`country=`) and `!` alone matches the ones with a value. Matching is case-sensitive, and a visit with no value counts as "not" a value, so `source=!Google` includes it. For `page`, `goal`, `event`, `outbound` and property filters, `!` keeps visits that have no matching event. A value that really starts with `!` or contains `|` cannot be matched exactly. Query parameters that are not dimensions are not filters and are ignored; the in-process `stats` API and the MCP tools answer `invalid_filter` for a filter key that does not exist.
 
@@ -158,6 +159,17 @@ A site's `pathRules` run on every page path before it is stored, first match win
 [
   { "type": "exclude", "pattern": "/admin/**" },
   { "type": "rewrite", "pattern": "/user/:id", "to": "/user/[id]" }
+]
+```
+
+### Channel rules
+
+A site's `channelRules` send visits to a channel when stats are read, ahead of the built-in channels; the first rule that matches decides, at most 50. `{ "type": "host", "value": "news.example.com", "channel": "Email" }` takes visits from that host and its subdomains, `{ "type": "tag", "value": "newsletter", "channel": "Email" }` takes visits whose `utm_source` or `ref` is that value. The channel is one of `Direct`, `Organic Search`, `Organic Social`, `AI`, `Referral`, `Email` and `Paid`. Stored sessions are not changed, so a rule also covers past visits and removing it restores them. Breakdowns, filters and totals for `channel` all follow the rules.
+
+```json
+[
+  { "type": "host", "value": "news.example.com", "channel": "Email" },
+  { "type": "tag", "value": "launch-week", "channel": "Organic Social" }
 ]
 ```
 

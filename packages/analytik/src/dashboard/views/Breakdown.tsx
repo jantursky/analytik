@@ -9,7 +9,7 @@ import { pageUrl } from '../copy-id'
 import { useResource } from '../data'
 import { downloadCsv, fileName } from '../export'
 import { Flag } from '../flags'
-import { countryName, formatMoney, formatNumber } from '../format'
+import { countryName, formatDuration, formatMoney, formatNumber } from '../format'
 import { Icon } from '../icons'
 import { msg, t } from '../i18n'
 import { hasLogo, Logo } from '../logo'
@@ -33,7 +33,9 @@ export const DIMENSION_LABELS: Record<Dimension, string> = {
   region: msg('Region'),
   city: msg('City'),
   browser: msg('Browser'),
+  browser_version: msg('Browser version'),
   os: msg('OS'),
+  os_version: msg('OS version'),
   device: msg('Device'),
   screen: msg('Screen'),
   language: msg('Language'),
@@ -72,7 +74,9 @@ const PARTS_OF_A_WHOLE = new Set<Dimension>([
   'region',
   'city',
   'browser',
+  'browser_version',
   'os',
+  'os_version',
   'device',
   'screen',
   'language',
@@ -85,6 +89,15 @@ const ADDRESS_DIMENSIONS = new Set<Dimension>(['page', 'entry', 'exit', 'outboun
 function copyFor(domain: string, key: string): { copy: { text: string; label: string } } | null {
   const url = pageUrl(domain, key)
   return url ? { copy: { text: url, label: t('Copy URL') } } : null
+}
+
+/** The average time on a page and how far visitors scrolled, as one short note. */
+function engagement(row: BreakdownRow): string {
+  const parts: string[] = []
+  if (row.avgTimeOnPage !== undefined)
+    parts.push(t('{time} on page', { time: formatDuration(row.avgTimeOnPage * 1000) }))
+  if (row.avgScrollDepth !== undefined) parts.push(t('{percent}% scrolled', { percent: row.avgScrollDepth }))
+  return parts.join(' · ')
 }
 
 const DEVICE_ICONS = { Desktop: 'desktop', Mobile: 'mobile', Tablet: 'tablet' } as const
@@ -190,6 +203,7 @@ export function BreakdownCard({ title, dimensions, metric = 'visitors', limit = 
                 key: r.key,
                 label: rowLabel(shown.dimension, r.key),
                 ...(ADDRESS_DIMENSIONS.has(shown.dimension) && copyFor(site.domain, r.key)),
+                ...(r.avgTimeOnPage !== undefined || r.avgScrollDepth !== undefined ? { detail: engagement(r) } : {}),
                 value: r[metric],
                 ...(r.previous && { previous: r.previous[metric] }),
               }))}

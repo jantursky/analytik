@@ -411,7 +411,7 @@ describe('Dashboard shell', () => {
 
     await click(container.querySelector('[aria-label="Add a block after Pages"]'))
     expect(byText(document.body, 'Pick one or more blocks to add after Pages.', 'p')).toBeDefined()
-    expect(category('All blocks')?.textContent).toBe('All blocks17')
+    expect(category('All blocks')?.textContent).toBe('All blocks18')
     await click(category('Revenue'))
     expect([...document.body.querySelectorAll('.analytik-picker-head strong')].map((t) => t.textContent)).toEqual([
       'Channel performance',
@@ -1813,6 +1813,7 @@ describe('Settings', () => {
       ignoredIps: ['1.2.3.4', '5.6.7.8'],
       ignoreAdmins: false,
       pathRules: [],
+      channelRules: [],
     })
     await fill(byLabel(container, 'Keep data for (days)'), '')
     await submit(container.querySelector('form'))
@@ -1829,6 +1830,22 @@ describe('Settings', () => {
     expect((api.find('PATCH', '/sites/site_1')[0]?.body as { pathRules: unknown }).pathRules).toEqual([
       { type: 'exclude', pattern: '/admin/**' },
       { type: 'rewrite', pattern: '/user/:id', to: '/user/[id]' },
+    ])
+  })
+
+  it('saves channel rules typed one per line, with a channel name of more than one word', async () => {
+    const { container, api } = await open(fakeApi(), 'settings')
+    await section(container, 'Privacy')
+    await fill(
+      byLabel(container, 'Channel rules'),
+      'host news.example.com Email\n\n  tag launch-week   Organic Social  \ntag partner Organic Search',
+    )
+    await submit(container.querySelector('form'))
+    await settled()
+    expect((api.find('PATCH', '/sites/site_1')[0]?.body as { channelRules: unknown }).channelRules).toEqual([
+      { type: 'host', value: 'news.example.com', channel: 'Email' },
+      { type: 'tag', value: 'launch-week', channel: 'Organic Social' },
+      { type: 'tag', value: 'partner', channel: 'Organic Search' },
     ])
   })
 

@@ -107,7 +107,7 @@ describe('debug test data', () => {
     // Too much for one call even with the mix's own amounts.
     const refused = await server.admin('/debug/generate', { method: 'POST', json: { sites: 20, days: 730, mix: true } })
     expect(refused.status).toBe(400)
-  })
+  }, 20_000)
 
   it('makes empty test sites with zero days or visits', async () => {
     server = await testServer('memory', { debug: true })

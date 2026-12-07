@@ -14,12 +14,12 @@ export const createStatsCache = (ttlMs: number): StatsCache => ({ ttlMs, entries
 /**
  * The part of a query that decides its answer. A range that ends about now (a dashboard's "last 30 days", asked every
  * few seconds with a `to` a few milliseconds later each time) is keyed by its length, so repeats share one entry; any
- * other range is keyed by its dates.
+ * other range is keyed by its dates. The site's channel rules are part of the key, so a change to them shows at once.
  */
 function queryKey(ctx: Context, query: StatsQuery): unknown {
-  const { from, to, interval, tz, filters, compare } = query
+  const { from, to, interval, tz, filters, compare, channelRules } = query
   const live = to >= ctx.now() - 2 * ctx.statsCache.ttlMs
-  return [live ? ['live', to - from] : [from, to], interval, tz, filters, compare ?? null]
+  return [live ? ['live', to - from] : [from, to], interval, tz, filters, compare ?? null, channelRules ?? null]
 }
 
 /**

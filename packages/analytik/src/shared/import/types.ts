@@ -49,6 +49,10 @@ export interface ImportVisit {
   city?: string | null
   browser?: string | null
   os?: string | null
+  /** The browser with its major version, such as `Chrome 131`. */
+  browserVersion?: string | null
+  /** The system with its major version, such as `Android 14`. */
+  osVersion?: string | null
   device?: string | null
   events: ImportEvent[]
 }

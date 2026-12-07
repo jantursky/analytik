@@ -23,6 +23,10 @@ A payment that matches none of them is still counted in total revenue, with no s
 
 In `strict` mode there is no stable id in the browser, so the `metadata` method works differently: before opening the checkout, your page asks the server for the ids with `analytik.attribution()` (which calls `POST /attribution`). The server computes the same visitor id it would compute for an event from that request, and your checkout carries it to the webhook. That keeps checkout attribution working without anything stored on the device.
 
+## Channels and your own rules
+
+A session's channel is worked out when the visit starts: a paid or email `utm_medium` decides first, then the source (a `utm_source` or `ref` value, or the referrer's host) against the built-in list. A newsletter on its own domain would count as Referral. Add **channel rules** in Settings, under Privacy and data collection, or in the site's `channelRules` ([HTTP API](/reference/http-api#channel-rules)): `host news.example.com Email` sends that host and its subdomains to Email, `tag newsletter Email` does the same for a `utm_source` or `ref` value. Rules are applied when stats are read, never written to stored visits, so they cover past visits and deleting a rule brings the old channel back. The first rule that matches wins, and a site rule beats the built-in ones.
+
 ## Which session gets the credit
 
 Credit goes to the visitor's last non-direct session: the most recent visit that had a real source such as a search engine, a social site, a referrer or a campaign link. If the visitor arrived directly on the day they paid but came from a newsletter two days earlier, the newsletter is credited. A visitor with only direct sessions is credited to direct.

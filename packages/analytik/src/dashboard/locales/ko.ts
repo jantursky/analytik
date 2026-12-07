@@ -1128,4 +1128,21 @@ export default {
   'Show more': '더 보기',
   'This funnel matched more events than can be read at once, so its numbers are lower than the real ones.':
     '이 퍼널은 한 번에 읽을 수 있는 것보다 많은 이벤트와 일치하여 표시된 숫자가 실제보다 낮습니다.',
+  'Busiest hours': '가장 붐비는 시간',
+  'Visitors by weekday and hour': '요일과 시간별 방문자',
+  Weekday: '요일',
+  '{weekday} {hour}, {count} visitors': '{weekday} {hour}, 방문자 {count}명',
+  'Busiest: {weekday} {hour}, {count} visitors. Times are in {zone}.':
+    '가장 붐빔: {weekday} {hour}, 방문자 {count}명. 시간은 {zone} 기준입니다.',
+  'No visitors in this period.': '이 기간에 방문자가 없습니다.',
+  'When visitors arrive, by weekday and hour of the day.': '방문자가 오는 시간을 요일과 시간별로 보여 줍니다.',
+  'Visitors by weekday and hour of the day, with the busiest slot marked.':
+    '요일과 시간별 방문자이며 가장 붐비는 시간대가 표시됩니다.',
+  'Browser version': '브라우저 버전',
+  'OS version': 'OS 버전',
+  'Channel rules': '채널 규칙',
+  'One rule per line: host news.example.com Email sends visits from a site and its subdomains to a channel, tag newsletter Email does the same for a utm_source or ref value. Rules apply to all visits, past ones included, and removing one restores them.':
+    '한 줄에 규칙 하나: host news.example.com Email 은 사이트와 그 하위 도메인의 방문을 채널로 보내고, tag newsletter Email 은 utm_source 또는 ref 값에 대해 같은 일을 합니다. 규칙은 과거 방문을 포함한 모든 방문에 적용되며 규칙을 지우면 원래대로 돌아갑니다.',
+  '{time} on page': '페이지 체류 {time}',
+  '{percent}% scrolled': '{percent}% 스크롤',
 } satisfies Messages

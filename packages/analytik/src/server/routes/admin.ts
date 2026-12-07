@@ -63,6 +63,7 @@ import { eraseVisitor, exportVisitor } from '../stats/erase'
 import { purgeBefore } from '../stats/purge'
 import { targetProgress } from '../stats/targets'
 import { journeys } from '../stats/journeys'
+import { heatmap } from '../stats/heatmap'
 import { retention } from '../stats/retention'
 import { vitalsResult } from '../stats/vitals'
 import {
@@ -141,6 +142,7 @@ export function statsQuery(url: URL, site: SiteRecord, now: number, dialect: Dia
     tz,
     filters,
     dialect,
+    ...(site.channelRules.length > 0 && { channelRules: site.channelRules }),
     ...(compare && COMPARISONS.includes(compare as Comparison) && { compare: compare as Comparison }),
   }
 }
@@ -473,6 +475,7 @@ export function adminRoutes(
     c.header('cache-control', `private, max-age=${JOURNEYS_CACHE_SECONDS}`)
     return c.json(result)
   })
+  app.get('/sites/:id/heatmap', async (c) => c.json(await cached(c, 'heatmap', (q) => heatmap(ctx, c.get('site'), q))))
   // One aggregate over at most 12 weekly cohorts; the same answer is kept for a few minutes; admin only.
   app.get('/sites/:id/retention', async (c) => {
     const result = await cached(c, 'retention', (q) => retention(ctx, c.get('site'), q))

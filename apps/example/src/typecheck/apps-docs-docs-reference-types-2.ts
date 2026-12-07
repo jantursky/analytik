@@ -22,7 +22,9 @@ type Dimension =
   | 'region'
   | 'city'
   | 'browser'
+  | 'browser_version'
   | 'os'
+  | 'os_version'
   | 'device'
   | 'screen'
   | 'language'
@@ -35,3 +37,9 @@ type Props = Record<string, string | number | boolean | null>
 
 /** `*` matches within one segment, `**` across segments, `:name` is one segment. */
 type PathRule = { type: 'exclude'; pattern: string } | { type: 'rewrite'; pattern: string; to: string }
+
+type ChannelRule = {
+  type: 'host' | 'tag'
+  value: string // a lowercase host such as news.example.com, or a utm_source or ref value
+  channel: 'Direct' | 'Organic Search' | 'Organic Social' | 'AI' | 'Referral' | 'Email' | 'Paid'
+}

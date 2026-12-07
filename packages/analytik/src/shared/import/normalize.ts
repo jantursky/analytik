@@ -135,6 +135,12 @@ export function normalizeOs(raw: string | null | undefined): string | null {
   return value.slice(0, 50)
 }
 
+/** A name with the major of a version the source carries (`Chrome 131`), or null when either is missing. */
+export function withMajor(name: string | null, version: string | null | undefined): string | null {
+  const major = version?.trim().match(/^\d+/)?.[0]
+  return name && major ? `${name} ${major}` : null
+}
+
 export function normalizeDevice(raw: string | null | undefined): 'Desktop' | 'Mobile' | 'Tablet' | null {
   const lower = raw?.trim().toLowerCase()
   if (!lower) return null

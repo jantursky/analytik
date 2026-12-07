@@ -120,7 +120,7 @@ describe.each(storageKinds())('journeys on %s', (kind) => {
   it('finds pageviews by session id, never by scanning the whole events table', async () => {
     await visit(['/', '/pricing'])
     const query = toStatsQuery(
-      { timezone: 'UTC' } as Parameters<typeof toStatsQuery>[0],
+      { timezone: 'UTC', channelRules: [] } as unknown as Parameters<typeof toStatsQuery>[0],
       {
         from: DAY_START - DAY,
         to: DAY_START + DAY,

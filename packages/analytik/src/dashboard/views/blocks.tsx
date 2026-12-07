@@ -15,6 +15,7 @@ import { Visitor } from './cells'
 import { exactMetric, formatMetric, METRICS, type MetricKey } from './metrics'
 import { SummaryBlock } from './SummaryBlock'
 import { GoalTargets } from './Targets'
+import { TrafficHeatmap } from './TrafficHeatmap'
 import { Vitals } from './Vitals'
 import { useOverview } from './useOverview'
 import { describeEvent } from './Realtime'
@@ -420,7 +421,13 @@ export const BLOCKS = {
     description: msg('Browsers, operating systems and device types.'),
     category: 'Audience',
     wide: false,
-    render: () => <BreakdownCard title={t('Devices')} dimensions={['browser', 'os', 'device', 'screen']} limit={8} />,
+    render: () => (
+      <BreakdownCard
+        title={t('Devices')}
+        dimensions={['browser', 'browser_version', 'os', 'os_version', 'device', 'screen']}
+        limit={8}
+      />
+    ),
   },
   goals: {
     name: msg('Goals'),
@@ -446,6 +453,13 @@ export const BLOCKS = {
     category: 'Traffic',
     wide: true,
     render: () => <KeyNumbersBlock />,
+  },
+  heatmap: {
+    name: msg('Busiest hours'),
+    description: msg('Visitors by weekday and hour of the day, with the busiest slot marked.'),
+    category: 'Traffic',
+    wide: true,
+    render: () => <TrafficHeatmap />,
   },
   campaigns: {
     name: msg('Campaigns'),

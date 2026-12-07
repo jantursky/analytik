@@ -1,4 +1,12 @@
-import { normalizeBrowser, normalizeCountry, normalizeDevice, normalizeOs, parseTimestamp, pathOf } from './normalize'
+import {
+  normalizeBrowser,
+  normalizeCountry,
+  normalizeDevice,
+  normalizeOs,
+  parseTimestamp,
+  pathOf,
+  withMajor,
+} from './normalize'
 import { Row, type SourceRow } from './row'
 import type { ImportEvent, ImportVisit } from './types'
 
@@ -90,6 +98,8 @@ export function mapMatomo(rows: readonly SourceRow[]): MatomoMapped {
       return
     }
     const seconds = Number(row.text('visitDuration'))
+    const browser = normalizeBrowser(row.text('browserName'))
+    const os = normalizeOs(row.text('operatingSystem'))
     visits.push({
       id,
       visitor: row.text('visitorId') ?? id,
@@ -105,8 +115,10 @@ export function mapMatomo(rows: readonly SourceRow[]): MatomoMapped {
       country: normalizeCountry(row.text('countryCode') ?? row.text('country')),
       region: row.text('region'),
       city: row.text('city'),
-      browser: normalizeBrowser(row.text('browserName')),
-      os: normalizeOs(row.text('operatingSystem')),
+      browser,
+      os,
+      browserVersion: withMajor(browser, row.text('browserVersion')),
+      osVersion: withMajor(os, row.text('operatingSystemVersion')),
       device: deviceOf(row.text('deviceType')),
       events,
     })

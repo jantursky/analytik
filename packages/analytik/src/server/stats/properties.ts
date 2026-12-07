@@ -32,7 +32,7 @@ export async function properties(
   const pageviews = type === 'pageview'
   if (!pageviews && !name) throw new AnalytikError('name (the goal) is required')
   if (key !== undefined && !isPropKey(key)) throw new AnalytikError('key must be 1 to 64 letters, digits, _ . or -')
-  const filters = filterSql(query.filters, query.dialect)
+  const filters = filterSql(query.filters, query.dialect, query.channelRules)
   const from = 'FROM events e JOIN sessions s ON s.site_id = e.site_id AND s.id = e.session_id'
   const where = `WHERE e.site_id = ? AND e.type = ? AND ${pageviews ? 'e.name IS NULL' : 'e.name = ?'} AND e.ts >= ? AND e.ts < ? AND e.props IS NOT NULL${filters.sql}`
   const base = `${from} ${where}`

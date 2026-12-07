@@ -1142,4 +1142,22 @@ export default {
   'Show more': 'Daha fazla göster',
   'This funnel matched more events than can be read at once, so its numbers are lower than the real ones.':
     'Bu huni, bir seferde okunabilecekten fazla olay içeriyor; bu yüzden sayıları gerçek değerlerden düşük.',
+  'Busiest hours': 'En yoğun saatler',
+  'Visitors by weekday and hour': 'Haftanın gününe ve saate göre ziyaretçiler',
+  Weekday: 'Haftanın günü',
+  '{weekday} {hour}, {count} visitors': '{weekday} {hour}, {count} ziyaretçi',
+  'Busiest: {weekday} {hour}, {count} visitors. Times are in {zone}.':
+    'En yoğun: {weekday} {hour}, {count} ziyaretçi. Saatler {zone} saat dilimindedir.',
+  'No visitors in this period.': 'Bu dönemde ziyaretçi yok.',
+  'When visitors arrive, by weekday and hour of the day.':
+    'Ziyaretçilerin ne zaman geldiği, haftanın gününe ve saate göre.',
+  'Visitors by weekday and hour of the day, with the busiest slot marked.':
+    'Haftanın gününe ve saate göre ziyaretçiler; en yoğun zaman dilimi işaretlenir.',
+  'Browser version': 'Tarayıcı sürümü',
+  'OS version': 'İşletim sistemi sürümü',
+  'Channel rules': 'Kanal kuralları',
+  'One rule per line: host news.example.com Email sends visits from a site and its subdomains to a channel, tag newsletter Email does the same for a utm_source or ref value. Rules apply to all visits, past ones included, and removing one restores them.':
+    'Her satıra bir kural: host news.example.com Email bir sitenin ve alt alan adlarının ziyaretlerini bir kanala yönlendirir, tag newsletter Email aynısını utm_source veya ref değeri için yapar. Kurallar geçmiş ziyaretler dahil tüm ziyaretlere uygulanır ve bir kuralı kaldırmak ziyaretleri eski haline döndürür.',
+  '{time} on page': 'sayfada {time}',
+  '{percent}% scrolled': '%{percent} kaydırıldı',
 } satisfies Messages

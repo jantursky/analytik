@@ -11,6 +11,17 @@ const rows = JSON.parse(
 ) as Record<string, unknown>[]
 
 describe('matomo mapper', () => {
+  it('keeps the major version of the browser and the system when the export has them', () => {
+    const [visit] = mapMatomo([
+      { ...rows[0], browserName: 'Chrome', browserVersion: '131.0.6778.86', operatingSystemVersion: '14' },
+    ]).visits
+    expect(visit).toMatchObject({ browserVersion: 'Chrome 131', osVersion: 'Mac OS 14' })
+    expect(mapMatomo([rows[0]!]).visits[0]).toMatchObject({
+      browserVersion: null,
+      osVersion: null,
+    })
+  })
+
   it('maps visits, pages, events and goals', () => {
     const { visits } = mapMatomo(rows)
     expect(visits).toHaveLength(2)

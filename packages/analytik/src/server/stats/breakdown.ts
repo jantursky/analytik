@@ -1,10 +1,11 @@
 import type { BreakdownRow, Dimension } from '../../shared/types'
 import type { Context } from '../context'
 import type { SiteRecord } from '../sites'
+import { jsonText } from '../../storage/sql/json'
 import { REVENUE_COLUMNS } from './overview'
 import {
   EVENT_DIMENSIONS,
-  SESSION_COLUMNS,
+  sessionColumn,
   type StatsQuery,
   comparisonWindow,
   filterSql,
@@ -72,19 +73,19 @@ async function bySession(
   offset: number,
 ) {
   const where = sessionWhere(site.id, query)
-  const filters = filterSql(query.filters, query.dialect)
+  const filters = filterSql(query.filters, query.dialect, query.channelRules)
   const [traffic, money] = await Promise.all([
     ctx.storage.query<TrafficRow>(
-      `SELECT s.${column} AS key, COUNT(DISTINCT s.visitor_id) AS visitors, COUNT(*) AS sessions,
+      `SELECT ${column} AS key, COUNT(DISTINCT s.visitor_id) AS visitors, COUNT(*) AS sessions,
          COALESCE(SUM(s.pageviews), 0) AS pageviews
-       FROM sessions s WHERE ${where.sql} GROUP BY s.${column} ${ORDER} LIMIT ${limit} OFFSET ${offset}`,
+       FROM sessions s WHERE ${where.sql} GROUP BY ${column} ${ORDER} LIMIT ${limit} OFFSET ${offset}`,
       where.params,
     ),
     ctx.storage.query<MoneyRow>(
-      `SELECT s.${column} AS key, ${REVENUE_COLUMNS}
+      `SELECT ${column} AS key, ${REVENUE_COLUMNS}
        FROM payments p JOIN sessions s ON s.site_id = p.site_id AND s.id = p.session_id
        WHERE p.site_id = ? AND p.ts >= ? AND p.ts < ? AND p.currency = ?${filters.sql}
-       GROUP BY s.${column}`,
+       GROUP BY ${column}`,
       [site.id, query.from, query.to, site.currency, ...filters.params],
     ),
   ])
@@ -101,7 +102,7 @@ async function byEvent(
   offset: number,
 ) {
   const { type, column } = EVENT_DIMENSIONS[dimension] as { type: string; column: string }
-  const filters = filterSql(query.filters, query.dialect)
+  const filters = filterSql(query.filters, query.dialect, query.channelRules)
   const base = `FROM events e JOIN sessions s ON s.site_id = e.site_id AND s.id = e.session_id
     WHERE e.site_id = ? AND e.type = ? AND e.ts >= ? AND e.ts < ?${filters.sql}`
   const params = [site.id, type, query.from, query.to, ...filters.params]
@@ -123,6 +124,51 @@ async function byEvent(
   return merge(traffic, money, limit, offset)
 }
 
+/** A page counts at most this long per view, so a tab left open does not decide the average. */
+const MAX_PAGE_MS = 30 * 60_000
+
+/**
+ * Time on page and scroll depth of the given pages. Pings only extend the session, so a page's time is the gap to the
+ * next page view of the session, and for the last page the time until the session was last seen (which pings keep
+ * current); a last page nobody pinged has no time. Scroll depth is the `depth` the extras script sends with its
+ * `scroll` goal. A page with neither is absent from the result.
+ */
+async function pageEngagement(
+  ctx: Context,
+  site: SiteRecord,
+  query: StatsQuery,
+  paths: string[],
+): Promise<Map<string, { avgTimeOnPage?: number; avgScrollDepth?: number }>> {
+  const filters = filterSql(query.filters, query.dialect, query.channelRules)
+  const depth = jsonText('e.props', 'depth', query.dialect)
+  const marks = paths.map(() => '?').join(', ')
+  const where = `FROM events e JOIN sessions s ON s.site_id = e.site_id AND s.id = e.session_id
+    WHERE e.site_id = ? AND e.ts >= ? AND e.ts < ? AND e.path IN (${marks})${filters.sql}`
+  const window = [site.id, query.from, query.to, ...paths, ...filters.params]
+  const [time, scroll] = await Promise.all([
+    ctx.storage.query<{ key: string; seconds: number }>(
+      `SELECT capped.path AS key, AVG(capped.spent) / 1000.0 AS seconds FROM (
+         SELECT timed.path, CASE WHEN timed.spent > ${MAX_PAGE_MS} THEN ${MAX_PAGE_MS} ELSE timed.spent END AS spent FROM (
+           SELECT e.path AS path, COALESCE(LEAD(e.ts) OVER (PARTITION BY e.session_id ORDER BY e.ts), s.last_seen_at) - e.ts AS spent
+           ${where} AND e.type = 'pageview'
+         ) timed WHERE timed.spent > 0
+       ) capped GROUP BY capped.path`,
+      window,
+    ),
+    ctx.storage.query<{ key: string; depth: number }>(
+      `SELECT e.path AS key, AVG(CAST(${depth.sql} AS REAL)) AS depth ${where} AND e.type = 'goal' AND e.name = 'scroll'
+       AND ${depth.sql} IS NOT NULL GROUP BY e.path`,
+      [...depth.params, ...window, ...depth.params],
+    ),
+  ])
+  const result = new Map<string, { avgTimeOnPage?: number; avgScrollDepth?: number }>()
+  // Under half a second rounds to nothing, which is no measurement.
+  for (const row of time)
+    if (Math.round(row.seconds) > 0) result.set(row.key, { avgTimeOnPage: Math.round(row.seconds) })
+  for (const row of scroll) result.set(row.key, { ...result.get(row.key), avgScrollDepth: Math.round(row.depth) })
+  return result
+}
+
 /**
  * Top values of a dimension. For pages, goals and outbound links `pageviews` counts the events
  * themselves; `conversionRate` is paying visitors over visitors. `offset` skips rows of the same ordering.
@@ -137,6 +183,15 @@ export async function breakdown(
 ): Promise<BreakdownRow[]> {
   const { compare, ...own } = query
   const rows = await rowsFor(ctx, site, dimension, own, limit, offset)
+  if (dimension === 'page' && rows.length > 0) {
+    const engagement = await pageEngagement(
+      ctx,
+      site,
+      own,
+      rows.map((row) => row.key),
+    )
+    for (const row of rows) Object.assign(row, engagement.get(row.key))
+  }
   if (!compare || rows.length === 0) return rows
   // The same values over the comparison window, matched by key. Asked for at the largest page, so a value that was
   // small before still has its number; one that is missing had no visits then.
@@ -167,7 +222,7 @@ function rowsFor(
   limit: number,
   offset: number,
 ) {
-  const column = SESSION_COLUMNS[dimension]
+  const column = sessionColumn(dimension, query)
   return column
     ? bySession(ctx, site, column, query, limit, offset)
     : byEvent(ctx, site, dimension, query, limit, offset)
@@ -180,13 +235,13 @@ export async function breakdownTotal(
   dimension: Dimension,
   query: StatsQuery,
 ): Promise<number> {
-  const column = SESSION_COLUMNS[dimension]
-  const filters = filterSql(query.filters, query.dialect)
+  const column = sessionColumn(dimension, query)
+  const filters = filterSql(query.filters, query.dialect, query.channelRules)
   let sql: string
   let params: unknown[]
   if (column) {
     const where = sessionWhere(site.id, query)
-    sql = `SELECT COUNT(*) AS total FROM (SELECT 1 FROM sessions s WHERE ${where.sql} GROUP BY s.${column}) t`
+    sql = `SELECT COUNT(*) AS total FROM (SELECT 1 FROM sessions s WHERE ${where.sql} GROUP BY ${column}) t`
     params = where.params
   } else {
     const { type, column: eventColumn } = EVENT_DIMENSIONS[dimension] as { type: string; column: string }

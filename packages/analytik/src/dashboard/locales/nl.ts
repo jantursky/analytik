@@ -1146,4 +1146,21 @@ export default {
   'Show more': 'Meer tonen',
   'This funnel matched more events than can be read at once, so its numbers are lower than the real ones.':
     'Deze funnel bevat meer gebeurtenissen dan in één keer gelezen kunnen worden, dus de cijfers liggen lager dan de werkelijke.',
+  'Busiest hours': 'Drukste uren',
+  'Visitors by weekday and hour': 'Bezoekers per weekdag en uur',
+  Weekday: 'Weekdag',
+  '{weekday} {hour}, {count} visitors': '{weekday} {hour}, {count} bezoekers',
+  'Busiest: {weekday} {hour}, {count} visitors. Times are in {zone}.':
+    'Drukst: {weekday} {hour}, {count} bezoekers. Tijden zijn in {zone}.',
+  'No visitors in this period.': 'Geen bezoekers in deze periode.',
+  'When visitors arrive, by weekday and hour of the day.': 'Wanneer bezoekers komen, per weekdag en uur van de dag.',
+  'Visitors by weekday and hour of the day, with the busiest slot marked.':
+    'Bezoekers per weekdag en uur, met het drukste tijdvak gemarkeerd.',
+  'Browser version': 'Browserversie',
+  'OS version': 'Besturingssysteemversie',
+  'Channel rules': 'Kanaalregels',
+  'One rule per line: host news.example.com Email sends visits from a site and its subdomains to a channel, tag newsletter Email does the same for a utm_source or ref value. Rules apply to all visits, past ones included, and removing one restores them.':
+    'Eén regel per regel: host news.example.com Email stuurt bezoeken van een site en zijn subdomeinen naar een kanaal, tag newsletter Email doet hetzelfde voor een utm_source- of ref-waarde. Regels gelden voor alle bezoeken, ook oude, en het verwijderen van een regel herstelt ze.',
+  '{time} on page': '{time} op de pagina',
+  '{percent}% scrolled': '{percent}% gescrold',
 } satisfies Messages

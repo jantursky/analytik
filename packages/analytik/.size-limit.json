@@ -43,13 +43,13 @@
     "path": "dist/dashboard.js",
     "ignore": ["react", "react-dom", "@base-ui/react", "motion", "recharts"],
     "gzip": true,
-    "limit": "644.1 kB"
+    "limit": "653.6 kB"
   },
   {
     "name": "Language catalogs, all together (each is a lazy chunk of about 14 kB for one of seventeen languages, loaded only for that language)",
     "path": "dist/chunks/{sk,cs,de,es,fr,pt,pl,it,nl,ru,tr,ja,zh,ko,id,hi,vi}-*.js",
     "gzip": true,
-    "limit": "430.6 kB"
+    "limit": "438.8 kB"
   },
   {
     "name": "Country flags (a lazy chunk, loaded when the first country is shown)",
@@ -73,7 +73,7 @@
     "name": "Import, Journeys and Retention views, with the shared code they import (lazy chunks, loaded when opened)",
     "path": "dist/chunks/{ImportDialog,Journeys,Retention}-*.js",
     "gzip": true,
-    "limit": "94 kB",
+    "limit": "94.1 kB",
     "ignore": ["react", "react-dom", "@base-ui/react", "motion", "recharts"]
   },
   {
@@ -86,21 +86,21 @@
     "name": "Dashboard styles",
     "path": "dist/dashboard.css",
     "gzip": true,
-    "limit": "18.3 kB"
+    "limit": "18.48 kB"
   },
   {
     "name": "Standalone dashboard, tracker and wrapper (everything a Worker serves; hono is a peer)",
     "path": "dist/standalone.js",
     "ignore": ["hono"],
     "gzip": true,
-    "limit": "1005.9 kB"
+    "limit": "1016.3 kB"
   },
   {
     "name": "Server (the test data generator is a lazy chunk, counted here)",
     "path": "dist/server.js",
     "ignore": ["hono"],
     "gzip": true,
-    "limit": "70.45 kB"
+    "limit": "72.09 kB"
   },
   {
     "name": "D1 storage",
@@ -134,6 +134,6 @@
     "path": "dist/migrate.js",
     "ignore": ["postgres"],
     "gzip": true,
-    "limit": "9.35 kB"
+    "limit": "9.38 kB"
   }
 ]

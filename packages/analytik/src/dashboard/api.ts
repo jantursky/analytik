@@ -11,6 +11,7 @@ import type {
   Funnel,
   FunnelResult,
   FunnelStep,
+  HeatmapResult,
   JourneysResult,
   RetentionResult,
   Overview,
@@ -250,6 +251,7 @@ export interface ApiClient {
   /** The 75th percentile of Core Web Vitals for the site and its pages with the most reports. */
   vitals(siteId: string, query: Query): Promise<VitalsResult>
   journeys(siteId: string, query: Query): Promise<JourneysResult>
+  heatmap(siteId: string, query: Query): Promise<HeatmapResult>
   retention(siteId: string, query: Query): Promise<RetentionResult>
   sessions(siteId: string, query: Query & Paging): Promise<Page<SessionSummary>>
   session(siteId: string, sessionId: string): Promise<SessionDetail>
@@ -406,6 +408,7 @@ export function createApiClient(api: string, fetcher: Fetcher = (input, init) =>
           ignoredIps: [],
           ignoreAdmins: false,
           pathRules: [],
+          channelRules: [],
           targets: [],
           vitalsSample: 0,
           nameSynced: false,
@@ -464,6 +467,7 @@ export function createApiClient(api: string, fetcher: Fetcher = (input, init) =>
     targets: (id) => get(`${site(id)}/targets`),
     vitals: (id, query) => get(`${site(id)}/vitals`, queryParams(query)),
     journeys: (id, query) => get(`${site(id)}/journeys`, queryParams(query)),
+    heatmap: (id, query) => get(`${site(id)}/heatmap`, queryParams(query)),
     retention: (id, query) => get(`${site(id)}/retention`, queryParams(query)),
     sessions: (id, query) => get(`${site(id)}/sessions`, queryParams(query)),
     session: (id, sessionId) => get(`${site(id)}/sessions/${encodeURIComponent(sessionId)}`),

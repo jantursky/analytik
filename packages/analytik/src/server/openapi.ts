@@ -148,6 +148,11 @@ export const DESCRIPTIONS: Readonly<Record<string, Described>> = {
     query: RANGE,
     response: 'Journey flows.',
   },
+  'GET /sites/:id/heatmap': {
+    summary: 'Visitors per weekday and hour of the day in the time zone.',
+    query: RANGE,
+    response: 'A 7 by 24 grid, Monday first.',
+  },
   'GET /sites/:id/retention': {
     summary: 'Weekly cohort retention. Costly: shares a lower limit.',
     query: RANGE,

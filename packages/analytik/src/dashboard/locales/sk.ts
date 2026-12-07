@@ -1147,4 +1147,21 @@ export default {
   'Show more': 'Zobraziť viac',
   'This funnel matched more events than can be read at once, so its numbers are lower than the real ones.':
     'Tento lievik zachytil viac udalostí, než sa dá naraz prečítať, takže jeho čísla sú nižšie než skutočné.',
+  'Busiest hours': 'Najrušnejšie hodiny',
+  'Visitors by weekday and hour': 'Návštevníci podľa dňa v týždni a hodiny',
+  Weekday: 'Deň v týždni',
+  '{weekday} {hour}, {count} visitors': '{weekday} {hour}, návštevníkov: {count}',
+  'Busiest: {weekday} {hour}, {count} visitors. Times are in {zone}.':
+    'Najrušnejšie: {weekday} {hour}, návštevníkov: {count}. Časy sú v pásme {zone}.',
+  'No visitors in this period.': 'V tomto období neboli žiadni návštevníci.',
+  'When visitors arrive, by weekday and hour of the day.': 'Kedy návštevníci prichádzajú, podľa dňa v týždni a hodiny.',
+  'Visitors by weekday and hour of the day, with the busiest slot marked.':
+    'Návštevníci podľa dňa v týždni a hodiny s označeným najrušnejším časom.',
+  'Browser version': 'Verzia prehliadača',
+  'OS version': 'Verzia OS',
+  'Channel rules': 'Pravidlá kanálov',
+  'One rule per line: host news.example.com Email sends visits from a site and its subdomains to a channel, tag newsletter Email does the same for a utm_source or ref value. Rules apply to all visits, past ones included, and removing one restores them.':
+    'Jedno pravidlo na riadok: host news.example.com Email priradí návštevy z webu a jeho subdomén ku kanálu, tag newsletter Email to isté pre hodnotu utm_source alebo ref. Pravidlá platia pre všetky návštevy vrátane minulých a ich odstránenie ich vráti späť.',
+  '{time} on page': '{time} na stránke',
+  '{percent}% scrolled': 'posunuté na {percent} %',
 } satisfies Messages

@@ -85,6 +85,22 @@ describe.each(storageKinds())('import core on %s', (kind) => {
     expect(JSON.parse(goal[0]!.props)).toEqual({ plan: 'pro' })
   })
 
+  it('stores the browser and system version a source carries, and none for one that has none', async () => {
+    await setup()
+    await importVisits(ctx, site, 'matomo', [
+      visit('a', { browserVersion: 'Chrome 131', osVersion: 'Android 14' }),
+      visit('b'),
+    ])
+    const rows = await storage.query(
+      `SELECT id, browser_version, os_version FROM sessions WHERE site_id = ? ORDER BY id`,
+      [site.id],
+    )
+    expect(rows).toEqual([
+      { id: expect.stringContaining('a') as string, browser_version: 'Chrome 131', os_version: 'Android 14' },
+      { id: expect.stringContaining('b') as string, browser_version: null, os_version: null },
+    ])
+  })
+
   it('adds nothing when the same visits are imported again', async () => {
     await setup()
     await importVisits(ctx, site, 'umami', [visit('a')])

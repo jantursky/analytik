@@ -6,6 +6,10 @@ export interface ParsedUserAgent {
   browser: string
   os: string
   device: Device
+  /** The browser and its major version, such as `Chrome 131`; null when the user agent carries none. */
+  browserVersion: string | null
+  /** The system and its major version, such as `Android 14`; null when the user agent carries none. */
+  osVersion: string | null
 }
 
 /** Lowercase fragments that only non-human clients send. */
@@ -201,12 +205,57 @@ function deviceOf(userAgent: string, screenWidth: number | undefined): Device {
   return screenWidth !== undefined && screenWidth > 0 && screenWidth < PHONE_MAX_WIDTH ? 'Mobile' : 'Desktop'
 }
 
+/** Where a browser writes its own version, for the browsers that do not use `Name/version`. */
+const BROWSER_VERSION: Record<string, RegExp> = {
+  Chrome: /(?:Chrome|CriOS)\/(\d+)/,
+  Edge: /(?:Edg|EdgA|EdgiOS|Edge)\/(\d+)/,
+  Firefox: /(?:Firefox|FxiOS)\/(\d+)/,
+  Safari: /Version\/(\d+)/,
+  'Mobile Safari': /Version\/(\d+)|OS (\d+)_/,
+  Opera: /(?:OPR|Opera)\/(\d+)/,
+  'Samsung Internet': /SamsungBrowser\/(\d+)/,
+  'Internet Explorer': /(?:MSIE |rv:)(\d+)/,
+  Yandex: /YaBrowser\/(\d+)/,
+  'UC Browser': /UCBrowser\/(\d+)/,
+}
+
+/** Windows NT numbers as the names people know; Windows 11 reports itself as 10. */
+const WINDOWS_NT: Record<string, string> = { '6.1': '7', '6.2': '8', '6.3': '8.1', '10.0': '10' }
+
+const OS_VERSION: Record<string, (userAgent: string) => string | null> = {
+  iOS: (ua) => /OS (\d+)[_.]/.exec(ua)?.[1] ?? null,
+  iPadOS: (ua) => /OS (\d+)[_.]/.exec(ua)?.[1] ?? null,
+  Android: (ua) => /Android (\d+)/.exec(ua)?.[1] ?? null,
+  Windows: (ua) => WINDOWS_NT[/Windows NT (\d+\.\d+)/.exec(ua)?.[1] ?? ''] ?? null,
+  // Safari freezes the number at 10.15, so only a real major (11 and up) says anything.
+  'Mac OS': (ua) => {
+    const major = Number(/Mac OS X (\d+)[_.]/.exec(ua)?.[1])
+    return major >= 11 ? String(major) : null
+  },
+}
+
+function browserVersion(browser: string, userAgent: string): string | null {
+  const pattern = BROWSER_VERSION[browser] ?? new RegExp(`${browser.replace(/\W/g, '.?')}\\/(\\d+)`)
+  const match = pattern.exec(userAgent)
+  const major = match?.[1] ?? match?.[2]
+  return major ? `${browser} ${major}` : null
+}
+
+function osVersion(os: string, userAgent: string): string | null {
+  const major = OS_VERSION[os]?.(userAgent)
+  return major ? `${os} ${major}` : null
+}
+
 /** `screenWidth` is what the tracker reports; it catches phones in desktop mode. */
 export function parseUserAgent(userAgent: string, screenWidth?: number): ParsedUserAgent {
+  const browser = firstMatch(BROWSER_RULES, userAgent)
+  const os = firstMatch(OS_RULES, userAgent)
   return {
-    browser: firstMatch(BROWSER_RULES, userAgent),
-    os: firstMatch(OS_RULES, userAgent),
+    browser,
+    os,
     device: deviceOf(userAgent, screenWidth),
+    browserVersion: browserVersion(browser, userAgent),
+    osVersion: osVersion(os, userAgent),
   }
 }
 

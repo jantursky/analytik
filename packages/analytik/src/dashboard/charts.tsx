@@ -395,6 +395,8 @@ export interface BarListRow {
   value: number
   /** The row's value in the comparison period: shows the change beside the value. */
   previous?: number
+  /** A short note beside the figures, such as the time on a page; read with the row. */
+  detail?: string
   /** Text a copy button next to the label puts on the clipboard, e.g. a page's address. */
   copy?: { text: string; label: string }
 }
@@ -464,6 +466,7 @@ export function BarList({ rows, label, formatValue, onSelect, limit = 10, metric
                 <span className="analytik-bar-label">{row.label ?? (row.key || t('(none)'))}</span>
               )}
               <span className="analytik-bar-figures">
+                {row.detail && <span className="analytik-bar-detail">{row.detail}</span>}
                 {total !== undefined && total > 0 && (
                   <span className="analytik-bar-share">{formatShare(row.value / total)}</span>
                 )}

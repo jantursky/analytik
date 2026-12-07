@@ -1150,4 +1150,21 @@ export default {
   'Show more': 'Показать ещё',
   'This funnel matched more events than can be read at once, so its numbers are lower than the real ones.':
     'Эта воронка охватила больше событий, чем можно прочитать за один раз, поэтому её числа ниже реальных.',
+  'Busiest hours': 'Самые загруженные часы',
+  'Visitors by weekday and hour': 'Посетители по дням недели и часам',
+  Weekday: 'День недели',
+  '{weekday} {hour}, {count} visitors': '{weekday} {hour}, посетителей: {count}',
+  'Busiest: {weekday} {hour}, {count} visitors. Times are in {zone}.':
+    'Пик: {weekday} {hour}, посетителей: {count}. Время указано в поясе {zone}.',
+  'No visitors in this period.': 'В этом периоде посетителей не было.',
+  'When visitors arrive, by weekday and hour of the day.': 'Когда приходят посетители: по дням недели и часам суток.',
+  'Visitors by weekday and hour of the day, with the busiest slot marked.':
+    'Посетители по дням недели и часам, самый загруженный промежуток отмечен.',
+  'Browser version': 'Версия браузера',
+  'OS version': 'Версия ОС',
+  'Channel rules': 'Правила каналов',
+  'One rule per line: host news.example.com Email sends visits from a site and its subdomains to a channel, tag newsletter Email does the same for a utm_source or ref value. Rules apply to all visits, past ones included, and removing one restores them.':
+    'Одно правило на строку: host news.example.com Email относит визиты с сайта и его поддоменов к каналу, tag newsletter Email делает то же для значения utm_source или ref. Правила действуют на все визиты, в том числе прошлые, а удаление правила возвращает их обратно.',
+  '{time} on page': '{time} на странице',
+  '{percent}% scrolled': 'прокручено {percent}%',
 } satisfies Messages

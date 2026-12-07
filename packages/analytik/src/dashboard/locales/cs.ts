@@ -1145,4 +1145,21 @@ export default {
   'Show more': 'Zobrazit více',
   'This funnel matched more events than can be read at once, so its numbers are lower than the real ones.':
     'Tento trychtýř zachytil více událostí, než lze najednou přečíst, takže jeho čísla jsou nižší než skutečná.',
+  'Busiest hours': 'Nejrušnější hodiny',
+  'Visitors by weekday and hour': 'Návštěvníci podle dne v týdnu a hodiny',
+  Weekday: 'Den v týdnu',
+  '{weekday} {hour}, {count} visitors': '{weekday} {hour}, návštěvníků: {count}',
+  'Busiest: {weekday} {hour}, {count} visitors. Times are in {zone}.':
+    'Nejrušnější: {weekday} {hour}, návštěvníků: {count}. Časy jsou v pásmu {zone}.',
+  'No visitors in this period.': 'V tomto období nebyli žádní návštěvníci.',
+  'When visitors arrive, by weekday and hour of the day.': 'Kdy návštěvníci přicházejí, podle dne v týdnu a hodiny.',
+  'Visitors by weekday and hour of the day, with the busiest slot marked.':
+    'Návštěvníci podle dne v týdnu a hodiny s označeným nejrušnějším časem.',
+  'Browser version': 'Verze prohlížeče',
+  'OS version': 'Verze OS',
+  'Channel rules': 'Pravidla kanálů',
+  'One rule per line: host news.example.com Email sends visits from a site and its subdomains to a channel, tag newsletter Email does the same for a utm_source or ref value. Rules apply to all visits, past ones included, and removing one restores them.':
+    'Jedno pravidlo na řádek: host news.example.com Email přiřadí návštěvy z webu a jeho subdomén ke kanálu, tag newsletter Email totéž pro hodnotu utm_source nebo ref. Pravidla platí pro všechny návštěvy včetně minulých a jejich odebrání je vrátí zpět.',
+  '{time} on page': '{time} na stránce',
+  '{percent}% scrolled': 'posunuto na {percent} %',
 } satisfies Messages

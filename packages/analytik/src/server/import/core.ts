@@ -114,8 +114,9 @@ function sessionStatements(site: SiteRecord, source: ImportSource, prepared: Pre
     {
       sql: `INSERT INTO sessions (site_id, id, visitor_id, started_at, last_seen_at, duration, pageviews, goals,
               hostname, entry_page, exit_page, referrer, referrer_domain, source, channel, utm_source, utm_medium,
-              utm_campaign, utm_term, utm_content, country, region, city, browser, os, device, imported)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+              utm_campaign, utm_term, utm_content, country, region, city, browser, os, device, imported, browser_version,
+              os_version)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT DO NOTHING`,
       params: [
         site.id,
@@ -145,6 +146,8 @@ function sessionStatements(site: SiteRecord, source: ImportSource, prepared: Pre
         visit.os ?? null,
         visit.device ?? null,
         source,
+        clip(visit.browserVersion),
+        clip(visit.osVersion),
       ],
     },
   ] satisfies Statement[]

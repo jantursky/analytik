@@ -14,6 +14,7 @@ import type {
   ShareView,
   Site,
   TimeseriesPoint,
+  HeatmapResult,
   VitalsResult,
 } from '../src/shared/types'
 
@@ -30,6 +31,7 @@ export const site: Site = {
   ignoredIps: ['10.0.0.1'],
   ignoreAdmins: false,
   pathRules: [],
+  channelRules: [],
   targets: [],
   vitalsSample: 0,
   color: null,
@@ -198,6 +200,15 @@ export function fakeApi(overrides: Record<string, Handler> = {}) {
       total: { samples: 0, lcp: null, inp: null, cls: null },
       pages: [],
     } as VitalsResult,
+    /** The busiest-hours grid: Tuesday 14:00 is the busiest slot. */
+    heatmap: {
+      from: 0,
+      to: 1,
+      tz: 'UTC',
+      cells: Array.from({ length: 7 }, (_, day) =>
+        Array.from({ length: 24 }, (_, hour) => (day === 1 && hour === 14 ? 12 : day === 1 && hour === 15 ? 3 : 0)),
+      ),
+    } as HeatmapResult,
     version: { current: '1.1.0', latest: null as string | null },
     preferences: {} as Record<string, unknown>,
     debug: false,
@@ -518,6 +529,7 @@ export function fakeApi(overrides: Record<string, Handler> = {}) {
       other: params.key === 'seats' ? { visitors: 12, events: 30 } : null,
     }),
     'GET /sites/:id/vitals': () => state.vitals,
+    'GET /sites/:id/heatmap': () => state.heatmap,
     'GET /sites/:id/realtime': () => realtime,
     'GET /sites/:id/sessions': ({ params }) =>
       Number(params.offset ?? 0) > 0

@@ -1137,4 +1137,22 @@ export default {
   'Show more': 'और दिखाएँ',
   'This funnel matched more events than can be read at once, so its numbers are lower than the real ones.':
     'इस फ़नल में एक बार में पढ़ी जा सकने वाली संख्या से अधिक इवेंट मेल खाए, इसलिए इसके आँकड़े वास्तविक से कम हैं।',
+  'Busiest hours': 'सबसे व्यस्त घंटे',
+  'Visitors by weekday and hour': 'सप्ताह के दिन और घंटे के अनुसार विज़िटर',
+  Weekday: 'सप्ताह का दिन',
+  '{weekday} {hour}, {count} visitors': '{weekday} {hour}, {count} विज़िटर',
+  'Busiest: {weekday} {hour}, {count} visitors. Times are in {zone}.':
+    'सबसे व्यस्त: {weekday} {hour}, {count} विज़िटर। समय {zone} में हैं।',
+  'No visitors in this period.': 'इस अवधि में कोई विज़िटर नहीं।',
+  'When visitors arrive, by weekday and hour of the day.':
+    'विज़िटर कब आते हैं, सप्ताह के दिन और दिन के घंटे के अनुसार।',
+  'Visitors by weekday and hour of the day, with the busiest slot marked.':
+    'सप्ताह के दिन और घंटे के अनुसार विज़िटर, सबसे व्यस्त समय चिह्नित।',
+  'Browser version': 'ब्राउज़र संस्करण',
+  'OS version': 'OS संस्करण',
+  'Channel rules': 'चैनल नियम',
+  'One rule per line: host news.example.com Email sends visits from a site and its subdomains to a channel, tag newsletter Email does the same for a utm_source or ref value. Rules apply to all visits, past ones included, and removing one restores them.':
+    'प्रति पंक्ति एक नियम: host news.example.com Email किसी साइट और उसके सबडोमेन की विज़िट को एक चैनल में भेजता है, tag newsletter Email यही utm_source या ref मान के लिए करता है। नियम सभी विज़िट पर लागू होते हैं, पुरानी विज़िट पर भी, और नियम हटाने से वे पहले जैसी हो जाती हैं।',
+  '{time} on page': 'पेज पर {time}',
+  '{percent}% scrolled': '{percent}% स्क्रॉल',
 } satisfies Messages

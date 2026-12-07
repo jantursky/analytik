@@ -34,6 +34,7 @@ const site = shape(
     ignoredIps: strings,
     ignoreAdmins: boolean,
     pathRules: list(open),
+    channelRules: list(open),
     targets: list(open),
     vitalsSample: number,
     createdAt: number,
@@ -206,7 +207,13 @@ export const RESPONSE_SCHEMAS: Record<string, Json> = {
     values: list(shape({ value: string, visitors: number, events: number })),
     other: nullable(shape({ visitors: number, events: number })),
   }),
-  'GET /sites/:id/breakdown': list(shape({ key: string, ...breakdown, previous: shape(breakdown) }, ['previous'])),
+  'GET /sites/:id/breakdown': list(
+    shape({ key: string, ...breakdown, avgTimeOnPage: number, avgScrollDepth: number, previous: shape(breakdown) }, [
+      'previous',
+      'avgTimeOnPage',
+      'avgScrollDepth',
+    ]),
+  ),
   'GET /sites/:id/bots': shape({
     total: number,
     series: list(shape({ ts: number, requests: number })),
@@ -239,6 +246,7 @@ export const RESPONSE_SCHEMAS: Record<string, Json> = {
     ),
     links: list(shape({ from: string, to: string, sessions: number })),
   }),
+  'GET /sites/:id/heatmap': shape({ from: number, to: number, tz: string, cells: list(list(number)) }),
   'GET /sites/:id/retention': shape({
     available: boolean,
     privacyMode: string,

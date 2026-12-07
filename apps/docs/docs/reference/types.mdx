@@ -54,7 +54,9 @@ type Dimension =
   | 'region'
   | 'city'
   | 'browser'
+  | 'browser_version'
   | 'os'
+  | 'os_version'
   | 'device'
   | 'screen'
   | 'language'
@@ -67,6 +69,12 @@ type Props = Record<string, string | number | boolean | null>
 
 /** `*` matches within one segment, `**` across segments, `:name` is one segment. */
 type PathRule = { type: 'exclude'; pattern: string } | { type: 'rewrite'; pattern: string; to: string }
+
+type ChannelRule = {
+  type: 'host' | 'tag'
+  value: string // a lowercase host such as news.example.com, or a utm_source or ref value
+  channel: 'Direct' | 'Organic Search' | 'Organic Social' | 'AI' | 'Referral' | 'Email' | 'Paid'
+}
 ```
 
 ## Site
@@ -89,6 +97,8 @@ interface Site {
   ignoreAdmins: boolean
   /** Rules applied to page paths before they are stored, at most 50; the first that matches decides. */
   pathRules: PathRule[]
+  /** Rules that send a referrer host or tag to a channel when stats are read, at most 50; the first that matches decides. */
+  channelRules: ChannelRule[]
   /** Targets for goals, at most 20. */
   targets: GoalTarget[]
   /** Percent of page views, 0 to 100, that measure Core Web Vitals; 0 turns it off. */
@@ -280,6 +290,15 @@ interface BreakdownRow {
   revenue: number
   orders: number
   conversionRate: number
+  avgTimeOnPage?: number // pages only: seconds, left out when no visit has a measurable time
+  avgScrollDepth?: number // pages only: percent, left out without scroll events
+}
+
+interface HeatmapResult {
+  from: number
+  to: number
+  tz: string
+  cells: number[][] // cells[weekday][hour], Monday is 0
 }
 
 interface Realtime {

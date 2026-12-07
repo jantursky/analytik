@@ -83,7 +83,7 @@ export async function funnelResult(
   funnel: Funnel,
   query: StatsQuery,
 ): Promise<FunnelResult> {
-  const filters = filterSql(query.filters, query.dialect)
+  const filters = filterSql(query.filters, query.dialect, query.channelRules)
   const params: unknown[] = []
   const stages = funnel.steps.map((step, index) => {
     const condition = stepCondition(step)

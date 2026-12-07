@@ -1138,4 +1138,22 @@ export default {
   'Show more': 'Tampilkan lebih banyak',
   'This funnel matched more events than can be read at once, so its numbers are lower than the real ones.':
     'Corong ini cocok dengan lebih banyak peristiwa daripada yang bisa dibaca sekaligus, jadi angkanya lebih rendah dari yang sebenarnya.',
+  'Busiest hours': 'Jam tersibuk',
+  'Visitors by weekday and hour': 'Pengunjung menurut hari dan jam',
+  Weekday: 'Hari',
+  '{weekday} {hour}, {count} visitors': '{weekday} {hour}, {count} pengunjung',
+  'Busiest: {weekday} {hour}, {count} visitors. Times are in {zone}.':
+    'Tersibuk: {weekday} {hour}, {count} pengunjung. Waktu dalam {zone}.',
+  'No visitors in this period.': 'Tidak ada pengunjung pada periode ini.',
+  'When visitors arrive, by weekday and hour of the day.':
+    'Kapan pengunjung datang, menurut hari dalam seminggu dan jam.',
+  'Visitors by weekday and hour of the day, with the busiest slot marked.':
+    'Pengunjung menurut hari dan jam, dengan slot tersibuk ditandai.',
+  'Browser version': 'Versi browser',
+  'OS version': 'Versi OS',
+  'Channel rules': 'Aturan saluran',
+  'One rule per line: host news.example.com Email sends visits from a site and its subdomains to a channel, tag newsletter Email does the same for a utm_source or ref value. Rules apply to all visits, past ones included, and removing one restores them.':
+    'Satu aturan per baris: host news.example.com Email mengarahkan kunjungan dari sebuah situs dan subdomainnya ke satu saluran, tag newsletter Email melakukan hal yang sama untuk nilai utm_source atau ref. Aturan berlaku untuk semua kunjungan, termasuk yang lalu, dan menghapusnya mengembalikan kunjungan itu.',
+  '{time} on page': '{time} di halaman',
+  '{percent}% scrolled': '{percent}% digulir',
 } satisfies Messages

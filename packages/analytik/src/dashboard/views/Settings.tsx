@@ -1,7 +1,15 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { type ComponentType, type SubmitEvent, useEffect, useRef, useState } from 'react'
 
-import type { GoalTarget, PathRule, PaymentProvider, PrivacyMode, Site, TargetPeriod } from '../../shared/types'
+import type {
+  ChannelRule,
+  GoalTarget,
+  PathRule,
+  PaymentProvider,
+  PrivacyMode,
+  Site,
+  TargetPeriod,
+} from '../../shared/types'
 import { cleanDomain, domainProblem } from '../../shared/url'
 import type { ExportFormat } from '../api'
 import { useDashboard } from '../context'
@@ -270,6 +278,9 @@ export function PrivacySettings() {
       .map((rule) => (rule.type === 'rewrite' ? `rewrite ${rule.pattern} ${rule.to}` : `exclude ${rule.pattern}`))
       .join('\n'),
   )
+  const [channelRules, setChannelRules] = useState(
+    site.channelRules.map((rule) => `${rule.type} ${rule.value} ${rule.channel}`).join('\n'),
+  )
   const [ipProblem, setIpProblem] = useState(false)
   const addMyIp = (): void => {
     setIpProblem(false)
@@ -289,7 +300,7 @@ export function PrivacySettings() {
   const ignoreLink = `https://${site.domain}/?analytik_ignore=true`
   const undoLink = `https://${site.domain}/?analytik_ignore=false`
   const { draft, set, submit, outcome } = useSiteForm(
-    ['privacyMode', 'retentionDays', 'ignoredIps', 'ignoreAdmins', 'allowLocalhost', 'pathRules'],
+    ['privacyMode', 'retentionDays', 'ignoredIps', 'ignoreAdmins', 'allowLocalhost', 'pathRules', 'channelRules'],
     (patch) => {
       // One rule per line: `exclude /admin/**` or `rewrite /user/:id /user/[id]`; a line that is neither reaches the server as is.
       patch.pathRules = pathRules
@@ -299,6 +310,15 @@ export function PrivacySettings() {
         .map((line) => {
           const [type, pattern, to] = line.split(/\s+/)
           return (type === 'exclude' ? { type, pattern } : { type, pattern, to }) as PathRule
+        })
+      // One rule per line: `host news.example.com Email` or `tag newsletter Email`; the rest of the line names the channel.
+      patch.channelRules = channelRules
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .map((line) => {
+          const [type, value, ...channel] = line.split(/\s+/)
+          return { type, value, channel: channel.join(' ') } as ChannelRule
         })
       patch.ignoredIps = ignoredIps
         .split(/[\s,]+/)
@@ -403,6 +423,20 @@ export function PrivacySettings() {
             spellCheck={false}
             value={pathRules}
             onChange={(e) => setPathRules(e.target.value)}
+          />
+        </Field>
+        <Field
+          label={t('Channel rules')}
+          hint={t(
+            'One rule per line: host news.example.com Email sends visits from a site and its subdomains to a channel, tag newsletter Email does the same for a utm_source or ref value. Rules apply to all visits, past ones included, and removing one restores them.',
+          )}
+        >
+          <textarea
+            className="analytik-input"
+            rows={3}
+            spellCheck={false}
+            value={channelRules}
+            onChange={(e) => setChannelRules(e.target.value)}
           />
         </Field>
         <Field

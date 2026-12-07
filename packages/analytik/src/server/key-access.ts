@@ -56,6 +56,7 @@ export const KEY_ROUTES: readonly KeyRoute[] = [
   read('/sites/:id/vitals'),
   read('/sites/:id/journeys', true),
   read('/sites/:id/retention', true),
+  read('/sites/:id/heatmap'),
   read('/sites/:id/realtime'),
   read('/sites/:id/sessions', (url) => (url.searchParams.get('search') ?? '') !== ''),
   read('/sites/:id/sessions/:sid'),

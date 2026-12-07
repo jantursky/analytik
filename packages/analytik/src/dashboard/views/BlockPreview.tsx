@@ -113,6 +113,20 @@ function Figure({ label, value, change }: { label: string; value: string; change
 }
 
 const PREVIEWS: Partial<Record<BlockId, () => ReactNode>> = {
+  heatmap: () => (
+    <svg viewBox="0 0 120 48" preserveAspectRatio="none" className="analytik-preview-chart">
+      {Array.from({ length: 7 * 12 }, (_, i) => (
+        <rect
+          key={i}
+          x={(i % 12) * 10 + 1}
+          y={Math.floor(i / 12) * 7 + 1}
+          width="8"
+          height="5"
+          opacity={0.15 + 0.85 * (((i * 7) % 11) / 10)}
+        />
+      ))}
+    </svg>
+  ),
   summary: () => (
     <>
       <span className="analytik-preview-row">

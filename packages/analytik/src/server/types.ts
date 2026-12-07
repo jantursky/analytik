@@ -11,6 +11,7 @@ import type {
   EventRow,
   EventType,
   FunnelResult,
+  HeatmapResult,
   JourneysResult,
   RetentionResult,
   Overview,
@@ -357,6 +358,8 @@ export interface StatsApi {
   vitals(siteId: string, query: Query): Promise<VitalsResult>
   /** How sessions move between pages: the first four pages of the newest sessions, at most the last 30 days. */
   journeys(siteId: string, query: Query): Promise<JourneysResult>
+  /** Visitors per weekday and hour of the day in the time zone, over the range and filters. */
+  heatmap(siteId: string, query: Query): Promise<HeatmapResult>
   retention(siteId: string, query: Query): Promise<RetentionResult>
   /** Crawler traffic reported with `POST /v1/bots`, kept apart from visitors and revenue. */
   bots(siteId: string, query: Query, filters?: BotFilters): Promise<BotStats>

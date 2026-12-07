@@ -67,6 +67,15 @@ interface BreakdownRow {
   revenue: number
   orders: number
   conversionRate: number
+  avgTimeOnPage?: number // pages only: seconds, left out when no visit has a measurable time
+  avgScrollDepth?: number // pages only: percent, left out without scroll events
+}
+
+interface HeatmapResult {
+  from: number
+  to: number
+  tz: string
+  cells: number[][] // cells[weekday][hour], Monday is 0
 }
 
 interface Realtime {

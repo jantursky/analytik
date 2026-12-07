@@ -1153,4 +1153,22 @@ export default {
   'Show more': 'Afficher plus',
   'This funnel matched more events than can be read at once, so its numbers are lower than the real ones.':
     'Cet entonnoir a rassemblé plus d’événements qu’on ne peut en lire d’un coup ; ses chiffres sont donc inférieurs aux chiffres réels.',
+  'Busiest hours': 'Heures de pointe',
+  'Visitors by weekday and hour': 'Visiteurs par jour de la semaine et heure',
+  Weekday: 'Jour de la semaine',
+  '{weekday} {hour}, {count} visitors': '{weekday} {hour}, {count} visiteurs',
+  'Busiest: {weekday} {hour}, {count} visitors. Times are in {zone}.':
+    'Pic : {weekday} {hour}, {count} visiteurs. Les heures sont en {zone}.',
+  'No visitors in this period.': 'Aucun visiteur sur cette période.',
+  'When visitors arrive, by weekday and hour of the day.':
+    'Quand les visiteurs arrivent, par jour de la semaine et heure.',
+  'Visitors by weekday and hour of the day, with the busiest slot marked.':
+    'Visiteurs par jour de la semaine et heure, avec le créneau le plus chargé marqué.',
+  'Browser version': 'Version du navigateur',
+  'OS version': 'Version du système',
+  'Channel rules': 'Règles de canal',
+  'One rule per line: host news.example.com Email sends visits from a site and its subdomains to a channel, tag newsletter Email does the same for a utm_source or ref value. Rules apply to all visits, past ones included, and removing one restores them.':
+    "Une règle par ligne : host news.example.com Email envoie les visites d'un site et de ses sous-domaines vers un canal, tag newsletter Email fait de même pour une valeur de utm_source ou ref. Les règles s'appliquent à toutes les visites, passées comprises, et supprimer une règle les rétablit.",
+  '{time} on page': '{time} sur la page',
+  '{percent}% scrolled': '{percent} % défilé',
 } satisfies Messages

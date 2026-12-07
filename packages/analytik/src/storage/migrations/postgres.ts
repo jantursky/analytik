@@ -17,6 +17,8 @@ import { apiKeyAllowlist } from './0015_api_key_allowlist'
 import { botCounts } from './0016_bot_counts'
 import { pathRulesAndDimensions } from './0017_path_rules_dimensions'
 import { eventKeys } from './0018_event_keys'
+import { versionDimensions } from './0019_version_dimensions'
+import { channelRules } from './0020_channel_rules'
 
 /** Postgres (Supabase, Neon or self-hosted), applied in order and recorded in `schema_migrations`. */
 export const migrations: readonly Migration[] = [
@@ -38,4 +40,6 @@ export const migrations: readonly Migration[] = [
   { version: '0016_bot_counts', sql: botCounts({ big: 'BIGINT' }) },
   { version: '0017_path_rules_dimensions', sql: pathRulesAndDimensions() },
   { version: '0018_event_keys', sql: eventKeys({ big: 'BIGINT' }) },
+  { version: '0019_version_dimensions', sql: versionDimensions() },
+  { version: '0020_channel_rules', sql: channelRules() },
 ]

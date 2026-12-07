@@ -248,7 +248,7 @@ function newSessionStatements(
     utmMedium: campaign.utmMedium,
     ref: campaign.ref,
   })
-  const { browser, os, device } = parseUserAgent(input.userAgent ?? '', payload.sw)
+  const { browser, os, device, browserVersion, osVersion } = parseUserAgent(input.userAgent ?? '', payload.sw)
   const geo: Geo = input.geo ?? { country: null, region: null, city: null, lat: null, lon: null }
   return [
     {
@@ -258,8 +258,9 @@ function newSessionStatements(
     {
       sql: `INSERT INTO sessions (site_id, id, visitor_id, started_at, last_seen_at, hostname, entry_page, exit_page,
               referrer, referrer_domain, source, channel, utm_source, utm_medium, utm_campaign, utm_term, utm_content,
-              ref, country, region, city, browser, os, device, lat, lon, language, screen_bucket)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
+              ref, country, region, city, browser, os, device, lat, lon, language, screen_bucket, browser_version,
+              os_version)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
       params: [
         site.id,
         visit.sessionId,
@@ -289,6 +290,8 @@ function newSessionStatements(
         geo.lon,
         payload.lg ?? null,
         screenBucket(payload.sw),
+        browserVersion,
+        osVersion,
       ],
     },
   ]

@@ -39,7 +39,7 @@ describe.each(storageKinds())('funnel counted in SQL on %s', (kind) => {
   let siteId: string
   const query = () =>
     toStatsQuery(
-      { id: siteId, timezone: 'UTC' } as never,
+      { id: siteId, timezone: 'UTC', channelRules: [] } as never,
       { from: Date.UTC(2026, 2, 16), to: Date.UTC(2026, 2, 17) },
       server.context.storage.dialect,
     )

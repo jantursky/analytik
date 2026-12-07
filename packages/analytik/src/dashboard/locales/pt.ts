@@ -1143,4 +1143,22 @@ export default {
   'Show more': 'Mostrar mais',
   'This funnel matched more events than can be read at once, so its numbers are lower than the real ones.':
     'Este funil reuniu mais eventos do que se pode ler de uma vez, por isso os seus números são inferiores aos reais.',
+  'Busiest hours': 'Horas mais movimentadas',
+  'Visitors by weekday and hour': 'Visitantes por dia da semana e hora',
+  Weekday: 'Dia da semana',
+  '{weekday} {hour}, {count} visitors': '{weekday} {hour}, {count} visitantes',
+  'Busiest: {weekday} {hour}, {count} visitors. Times are in {zone}.':
+    'Mais movimentado: {weekday} {hour}, {count} visitantes. Os horários estão em {zone}.',
+  'No visitors in this period.': 'Nenhum visitante neste período.',
+  'When visitors arrive, by weekday and hour of the day.':
+    'Quando os visitantes chegam, por dia da semana e hora do dia.',
+  'Visitors by weekday and hour of the day, with the busiest slot marked.':
+    'Visitantes por dia da semana e hora, com o horário mais movimentado marcado.',
+  'Browser version': 'Versão do navegador',
+  'OS version': 'Versão do SO',
+  'Channel rules': 'Regras de canal',
+  'One rule per line: host news.example.com Email sends visits from a site and its subdomains to a channel, tag newsletter Email does the same for a utm_source or ref value. Rules apply to all visits, past ones included, and removing one restores them.':
+    'Uma regra por linha: host news.example.com Email envia as visitas de um site e dos seus subdomínios para um canal, tag newsletter Email faz o mesmo para um valor de utm_source ou ref. As regras valem para todas as visitas, também as passadas, e remover uma regra as restaura.',
+  '{time} on page': '{time} na página',
+  '{percent}% scrolled': '{percent}% rolado',
 } satisfies Messages

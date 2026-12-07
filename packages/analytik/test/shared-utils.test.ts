@@ -186,6 +186,8 @@ describe('user agents', () => {
       browser: 'Edge',
       os: 'Windows',
       device: 'Desktop',
+      browserVersion: 'Edge 141',
+      osVersion: 'Windows 10',
     })
     expect(
       parseUserAgent(
@@ -195,6 +197,8 @@ describe('user agents', () => {
       browser: 'Mobile Safari',
       os: 'iPadOS',
       device: 'Tablet',
+      browserVersion: 'Mobile Safari 18',
+      osVersion: 'iPadOS 18',
     })
     expect(
       parseUserAgent('Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/141.0 Mobile Safari/537.36'),
@@ -202,6 +206,8 @@ describe('user agents', () => {
       browser: 'Chrome',
       os: 'Android',
       device: 'Mobile',
+      browserVersion: 'Chrome 141',
+      osVersion: 'Android 14',
     })
     expect(parseUserAgent('Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0', 390).device).toBe(
       'Mobile',
@@ -307,7 +313,42 @@ describe('user agents', () => {
       ['Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36 Chrome/100.0 Mobile Safari/537.36 Line/13.0.0', 'Line'],
     ]
     for (const [ua, browser] of cases) expect(browserOf(ua), browser).toBe(browser)
-    expect(parseUserAgent('Something else')).toEqual({ browser: 'Other', os: 'Other', device: 'Desktop' })
+    expect(parseUserAgent('Something else')).toEqual({
+      browser: 'Other',
+      os: 'Other',
+      device: 'Desktop',
+      browserVersion: null,
+      osVersion: null,
+    })
+  })
+
+  it('reads the major version of the browser and the system, and nothing it cannot know', () => {
+    const versions = (ua: string) => {
+      const { browserVersion, osVersion } = parseUserAgent(ua)
+      return [browserVersion, osVersion]
+    }
+    expect(versions('Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0')).toEqual([
+      'Firefox 140',
+      null,
+    ])
+    expect(
+      versions(
+        'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 Version/17.5 Mobile/15E148 Safari/604.1',
+      ),
+    ).toEqual(['Mobile Safari 17', 'iOS 17'])
+    expect(versions('Mozilla/5.0 (Windows NT 6.3; Trident/7.0; rv:11.0) like Gecko')).toEqual([
+      'Internet Explorer 11',
+      'Windows 8.1',
+    ])
+    // Safari keeps saying 10.15, so the system has no version; an unknown Windows number has none either.
+    expect(
+      versions('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/17.4 Safari/605.1.15'),
+    ).toEqual(['Safari 17', null])
+    expect(
+      versions('Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/605.1.15 Version/17.4 Safari/605.1.15')[1],
+    ).toBe('Mac OS 14')
+    expect(versions('Mozilla/5.0 (Windows NT 99.0) AppleWebKit/537.36 Chrome/141.0 Safari/537.36')[1]).toBeNull()
+    expect(versions('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Vivaldi/7.1 Chrome/141.0')[0]).toBe('Vivaldi 7')
   })
 })
 

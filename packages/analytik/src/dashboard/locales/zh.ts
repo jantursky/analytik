@@ -1105,4 +1105,21 @@ export default {
   'Show more': '显示更多',
   'This funnel matched more events than can be read at once, so its numbers are lower than the real ones.':
     '此漏斗匹配的事件超过一次可读取的数量，因此显示的数字低于实际值。',
+  'Busiest hours': '最繁忙时段',
+  'Visitors by weekday and hour': '按星期和小时统计的访客',
+  Weekday: '星期',
+  '{weekday} {hour}, {count} visitors': '{weekday} {hour}，{count} 位访客',
+  'Busiest: {weekday} {hour}, {count} visitors. Times are in {zone}.':
+    '最繁忙：{weekday} {hour}，{count} 位访客。时间为 {zone} 时区。',
+  'No visitors in this period.': '此期间没有访客。',
+  'When visitors arrive, by weekday and hour of the day.': '访客到达的时间，按星期和一天中的小时统计。',
+  'Visitors by weekday and hour of the day, with the busiest slot marked.':
+    '按星期和小时统计的访客，并标出最繁忙的时段。',
+  'Browser version': '浏览器版本',
+  'OS version': '操作系统版本',
+  'Channel rules': '渠道规则',
+  'One rule per line: host news.example.com Email sends visits from a site and its subdomains to a channel, tag newsletter Email does the same for a utm_source or ref value. Rules apply to all visits, past ones included, and removing one restores them.':
+    '每行一条规则：host news.example.com Email 把某个网站及其子域名的访问归入某个渠道，tag newsletter Email 对 utm_source 或 ref 的值做同样的事。规则适用于所有访问，包括过去的访问，删除规则后即可恢复。',
+  '{time} on page': '页面停留 {time}',
+  '{percent}% scrolled': '滚动 {percent}%',
 } satisfies Messages

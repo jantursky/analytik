@@ -60,6 +60,12 @@ export function tzOffset(timeZone: string, at: number): number {
   return asUtc - Math.floor(at / MINUTE) * MINUTE
 }
 
+/** The weekday (Monday is 0) and hour of the day that the wall clock in `timeZone` shows at the instant `at`. */
+export function weekdayAndHour(at: number, timeZone: string): { weekday: number; hour: number } {
+  const wall = wallClock(at, timeZone)
+  return { weekday: (new Date(Date.UTC(wall.year, wall.month - 1, wall.day)).getUTCDay() + 6) % 7, hour: wall.hour }
+}
+
 /** The instant at which the wall clock in `timeZone` shows the given local time. */
 export function zonedTime(timeZone: string, year: number, month: number, day = 1, hour = 0): number {
   const local = Date.UTC(year, month - 1, day, hour)

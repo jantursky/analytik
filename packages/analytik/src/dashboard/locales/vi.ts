@@ -1140,4 +1140,22 @@ export default {
   'Show more': 'Xem thêm',
   'This funnel matched more events than can be read at once, so its numbers are lower than the real ones.':
     'Phễu này khớp với nhiều sự kiện hơn mức có thể đọc cùng lúc, nên số liệu thấp hơn thực tế.',
+  'Busiest hours': 'Giờ đông nhất',
+  'Visitors by weekday and hour': 'Khách truy cập theo thứ và giờ',
+  Weekday: 'Thứ',
+  '{weekday} {hour}, {count} visitors': '{weekday} {hour}, {count} khách truy cập',
+  'Busiest: {weekday} {hour}, {count} visitors. Times are in {zone}.':
+    'Đông nhất: {weekday} {hour}, {count} khách truy cập. Giờ theo múi giờ {zone}.',
+  'No visitors in this period.': 'Không có khách truy cập trong giai đoạn này.',
+  'When visitors arrive, by weekday and hour of the day.':
+    'Khách truy cập đến lúc nào, theo thứ trong tuần và giờ trong ngày.',
+  'Visitors by weekday and hour of the day, with the busiest slot marked.':
+    'Khách truy cập theo thứ và giờ, đánh dấu khung giờ đông nhất.',
+  'Browser version': 'Phiên bản trình duyệt',
+  'OS version': 'Phiên bản hệ điều hành',
+  'Channel rules': 'Quy tắc kênh',
+  'One rule per line: host news.example.com Email sends visits from a site and its subdomains to a channel, tag newsletter Email does the same for a utm_source or ref value. Rules apply to all visits, past ones included, and removing one restores them.':
+    'Mỗi dòng một quy tắc: host news.example.com Email đưa lượt truy cập từ một trang và các tên miền con của nó vào một kênh, tag newsletter Email làm điều tương tự với giá trị utm_source hoặc ref. Quy tắc áp dụng cho mọi lượt truy cập, kể cả trước đây, và xóa quy tắc sẽ khôi phục chúng.',
+  '{time} on page': '{time} trên trang',
+  '{percent}% scrolled': 'đã cuộn {percent}%',
 } satisfies Messages

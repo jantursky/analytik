@@ -1898,6 +1898,69 @@ button.analytik-stat[aria-pressed='true'] {
   background: color-mix(in srgb, var(--analytik-primary) calc(var(--share) * 45%), var(--analytik-surface));
 }
 
+.analytik-bar-detail {
+  color: var(--analytik-text-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.analytik-heatmap-scroll {
+  overflow-x: auto;
+}
+
+.analytik-heatmap {
+  display: grid;
+  gap: 2px;
+  min-width: 560px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.analytik-heatmap-row {
+  display: grid;
+  grid-template-columns: 44px repeat(24, minmax(0, 1fr));
+  gap: 2px;
+  align-items: center;
+}
+
+.analytik-heatmap-day,
+.analytik-heatmap-hour {
+  color: var(--analytik-text-muted);
+  font-weight: 600;
+}
+
+.analytik-heatmap-hour {
+  text-align: center;
+}
+
+.analytik-heatmap-cell {
+  height: 22px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--analytik-primary) calc(var(--share) * 55%), var(--analytik-surface));
+}
+
+/* The busiest slot is outlined, so it does not depend on colour alone. */
+.analytik-heatmap-cell[data-peak] {
+  outline: 2px solid var(--analytik-text);
+  outline-offset: -2px;
+}
+
+.analytik .analytik-heatmap-cell:focus-visible {
+  outline: 2px solid var(--analytik-primary);
+  outline-offset: 1px;
+}
+
+@media (forced-colors: active) {
+  .analytik-heatmap-cell {
+    border: 1px solid CanvasText;
+    background: Canvas;
+  }
+
+  .analytik-heatmap-cell[data-peak] {
+    background: Highlight;
+  }
+}
+
 .analytik-funnel {
   display: flex;
   flex-direction: column;

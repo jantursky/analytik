@@ -1,3 +1,5 @@
+import type { Channel } from './channels'
+
 /** Shared contract between the server, tracker, client and dashboard. */
 import type { BotCategory } from './ua'
 
@@ -26,7 +28,9 @@ export type Dimension =
   | 'region'
   | 'city'
   | 'browser'
+  | 'browser_version'
   | 'os'
+  | 'os_version'
   | 'device'
   | 'screen'
   | 'language'
@@ -84,6 +88,8 @@ export interface Site {
   ignoreAdmins: boolean
   /** Rules applied to page paths before they are stored, at most 50; the first that matches decides. */
   pathRules: PathRule[]
+  /** Rules that send a referrer host or tag to a channel when stats are read, at most 50; the first that matches decides. */
+  channelRules: ChannelRule[]
   /** Targets for goals, at most 20. */
   targets: GoalTarget[]
   /** Share of page views, in percent, that measure Core Web Vitals; 0 turns it off. */
@@ -106,6 +112,17 @@ export interface Site {
  * is one segment. `exclude` drops what matches; `rewrite` stores `to` instead.
  */
 export type PathRule = { type: 'exclude'; pattern: string } | { type: 'rewrite'; pattern: string; to: string }
+
+/**
+ * Sends the visits of a referrer host (and its subdomains) or of a `utm_source` or `ref` value to a channel, when stats
+ * are read; stored visits are not changed. The first rule that matches decides, before the built-in channels.
+ */
+export interface ChannelRule {
+  type: 'host' | 'tag'
+  /** A lowercase host such as `news.example.com`, or a tag such as `newsletter`. */
+  value: string
+  channel: Channel
+}
 
 /** The details of a site that can be taken over from its own website. */
 export type SyncField = 'name' | 'color' | 'icon'
@@ -209,6 +226,15 @@ export interface RetentionCohort {
   size: number
   /** Visitors of the cohort active in the week `index` weeks after it began; index 0 is the cohort's own week. */
   active: number[]
+}
+
+/** Visitors per weekday and hour of the day in the time zone, for the busiest-hours grid. */
+export interface HeatmapResult {
+  from: number
+  to: number
+  tz: string
+  /** `cells[weekday][hour]`: weekday 0 is Monday, hour 0 to 23. */
+  cells: number[][]
 }
 
 export interface RetentionResult {
@@ -416,8 +442,12 @@ export interface BreakdownRow {
   revenue: number
   orders: number
   conversionRate: number
+  /** Pages only: average seconds on the page, when the visits in the range have a measurable time. */
+  avgTimeOnPage?: number
+  /** Pages only: average deepest scroll in percent, when the site loads the extras script with `data-scroll`. */
+  avgScrollDepth?: number
   /** The row's numbers in the comparison period (all 0 when it had none), when `compare` was asked for. */
-  previous?: Omit<BreakdownRow, 'key' | 'previous'>
+  previous?: Omit<BreakdownRow, 'key' | 'previous' | 'avgTimeOnPage' | 'avgScrollDepth'>
 }
 
 export interface Realtime {

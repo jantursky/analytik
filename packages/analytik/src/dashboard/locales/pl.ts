@@ -1151,4 +1151,22 @@ export default {
   'Show more': 'Pokaż więcej',
   'This funnel matched more events than can be read at once, so its numbers are lower than the real ones.':
     'Ten lejek objął więcej zdarzeń, niż można odczytać naraz, więc jego liczby są niższe od rzeczywistych.',
+  'Busiest hours': 'Najbardziej ruchliwe godziny',
+  'Visitors by weekday and hour': 'Odwiedzający według dnia tygodnia i godziny',
+  Weekday: 'Dzień tygodnia',
+  '{weekday} {hour}, {count} visitors': '{weekday} {hour}, odwiedzających: {count}',
+  'Busiest: {weekday} {hour}, {count} visitors. Times are in {zone}.':
+    'Najwięcej: {weekday} {hour}, odwiedzających: {count}. Godziny w strefie {zone}.',
+  'No visitors in this period.': 'Brak odwiedzających w tym okresie.',
+  'When visitors arrive, by weekday and hour of the day.':
+    'Kiedy przychodzą odwiedzający, według dnia tygodnia i godziny.',
+  'Visitors by weekday and hour of the day, with the busiest slot marked.':
+    'Odwiedzający według dnia tygodnia i godziny, z zaznaczonym najruchliwszym przedziałem.',
+  'Browser version': 'Wersja przeglądarki',
+  'OS version': 'Wersja systemu',
+  'Channel rules': 'Reguły kanałów',
+  'One rule per line: host news.example.com Email sends visits from a site and its subdomains to a channel, tag newsletter Email does the same for a utm_source or ref value. Rules apply to all visits, past ones included, and removing one restores them.':
+    'Jedna reguła w wierszu: host news.example.com Email przypisuje do kanału wizyty z witryny i jej subdomen, tag newsletter Email robi to samo dla wartości utm_source lub ref. Reguły dotyczą wszystkich wizyt, także dawnych, a usunięcie reguły je przywraca.',
+  '{time} on page': '{time} na stronie',
+  '{percent}% scrolled': 'przewinięto {percent}%',
 } satisfies Messages

@@ -1,12 +1,13 @@
 import { fromBase64, toBase64Url } from '../../shared/crypto'
 import { DAY, clampInterval, isValidTimeZone, startOfBucket } from '../../shared/time'
 import { DIMENSIONS, PROP_PREFIX, isFilterKey } from '../../shared/dimensions'
-import type { Comparison, Dimension, FilterKey, Filters, Interval, Page, Query } from '../../shared/types'
+import type { ChannelRule, Comparison, Dimension, FilterKey, Filters, Interval, Page, Query } from '../../shared/types'
 import { jsonText } from '../../storage/sql/json'
 import { placeholders } from '../../storage/sql/statements'
 import type { Dialect } from '../../storage/types'
 import { AnalytikError, type Context } from '../context'
 import type { SiteRecord } from '../sites'
+import { channelSql } from '../channel-rules'
 import type { PageOptions } from '../types'
 
 export { DIMENSIONS }
@@ -27,11 +28,20 @@ export const SESSION_COLUMNS: Partial<Record<Dimension, string>> = {
   region: 'region',
   city: 'city',
   browser: 'browser',
+  browser_version: 'browser_version',
   os: 'os',
+  os_version: 'os_version',
   device: 'device',
   screen: 'screen_bucket',
   language: 'language',
   hostname: 'hostname',
+}
+
+/** The SQL for a session dimension: its column, or for the channel the column as the site's rules read it. */
+export function sessionColumn(dimension: Dimension, query: StatsQuery): string | undefined {
+  const column = SESSION_COLUMNS[dimension]
+  if (!column) return undefined
+  return dimension === 'channel' ? channelSql(query.channelRules) : `s.${column}`
 }
 
 /** Dimensions that come from events: the event type and the column holding the key. */
@@ -53,6 +63,8 @@ export interface StatsQuery {
   filters: FilterValues
   /** The storage's dialect, for the filters that read inside JSON. */
   dialect: Dialect
+  /** The site's channel rules, applied here instead of to stored sessions. */
+  channelRules?: ChannelRule[]
   /** Set when the response should carry the comparison period too. */
   compare?: Comparison
 }
@@ -155,7 +167,7 @@ export function matchValues(column: string, values: string[]): Fragment {
 }
 
 /** ` AND ...` conditions restricting sessions `s` by the filters. */
-export function filterSql(filters: FilterValues, dialect: Dialect): Fragment {
+export function filterSql(filters: FilterValues, dialect: Dialect, channelRules?: readonly ChannelRule[]): Fragment {
   const parts: string[] = []
   const params: unknown[] = []
   // A property filter and a goal or event filter must be met by the same event.
@@ -184,7 +196,7 @@ export function filterSql(filters: FilterValues, dialect: Dialect): Fragment {
     const column = SESSION_COLUMNS[key as Dimension]
     const event = EVENT_DIMENSIONS[key as Dimension]
     if (column) {
-      const match = matchValues(`s.${column}`, values)
+      const match = matchValues(key === 'channel' ? channelSql(channelRules) : `s.${column}`, values)
       parts.push(match.sql)
       params.push(...match.params)
     } else if (event) {
@@ -209,7 +221,7 @@ export function hasFilters(filters: FilterValues): boolean {
 
 /** Sessions of the site that started in `[from, to)` and match the filters. */
 export function sessionWhere(siteId: string, query: StatsQuery, from = query.from, to = query.to): Fragment {
-  const filters = filterSql(query.filters, query.dialect)
+  const filters = filterSql(query.filters, query.dialect, query.channelRules)
   return {
     sql: `s.site_id = ? AND s.started_at >= ? AND s.started_at < ?${filters.sql}`,
     params: [siteId, from, to, ...filters.params],
@@ -236,6 +248,7 @@ export function toStatsQuery(site: SiteRecord, query: Query, dialect: Dialect): 
     tz,
     filters,
     dialect,
+    ...(site.channelRules.length > 0 && { channelRules: site.channelRules }),
     ...(compare && { compare }),
   }
 }

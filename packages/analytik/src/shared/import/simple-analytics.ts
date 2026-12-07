@@ -1,4 +1,12 @@
-import { normalizeBrowser, normalizeCountry, normalizeDevice, normalizeOs, parseTimestamp, pathOf } from './normalize'
+import {
+  normalizeBrowser,
+  normalizeCountry,
+  normalizeDevice,
+  normalizeOs,
+  parseTimestamp,
+  pathOf,
+  withMajor,
+} from './normalize'
 import { Row, type SourceRow } from './row'
 import type { ImportEvent, ImportVisit } from './types'
 
@@ -112,6 +120,8 @@ export function mapSimpleAnalytics(rows: readonly SourceRow[]): SimpleAnalyticsM
         name: hit.name,
         path: hit.path,
       }))
+      const browser = normalizeBrowser(first.row.text('browser_name'))
+      const os = normalizeOs(first.row.text('os_name'))
       visits.push({
         id: `${group}|${first.ts}`,
         visitor: group,
@@ -130,8 +140,10 @@ export function mapSimpleAnalytics(rows: readonly SourceRow[]): SimpleAnalyticsM
         utmTerm: any('utm_term'),
         utmContent: any('utm_content'),
         country: normalizeCountry(first.row.text('country_code')),
-        browser: normalizeBrowser(first.row.text('browser_name')),
-        os: normalizeOs(first.row.text('os_name')),
+        browser,
+        os,
+        browserVersion: withMajor(browser, first.row.text('browser_version')),
+        osVersion: withMajor(os, first.row.text('os_version')),
         device: device === null && first.row.text('device_type')?.toLowerCase() === 'tv' ? 'Desktop' : device,
         events,
       })

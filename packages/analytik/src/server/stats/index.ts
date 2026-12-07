@@ -13,6 +13,7 @@ import { overview, timeseries } from './overview'
 import { purgeBefore } from './purge'
 import { retention } from './retention'
 import { targetProgress } from './targets'
+import { heatmap } from './heatmap'
 import { journeys } from './journeys'
 import { vitalsResult } from './vitals'
 import { isDimension, pageLimit, type StatsQuery, toStatsQuery } from './query'
@@ -90,6 +91,10 @@ export function createStatsApi(ctx: Context, ready: () => Promise<unknown>): Sta
     async journeys(siteId, query) {
       const site = await load(siteId)
       return read('journeys', site, query, undefined, (q) => journeys(ctx, site, q))
+    },
+    async heatmap(siteId, query) {
+      const site = await load(siteId)
+      return read('heatmap', site, query, undefined, (q) => heatmap(ctx, site, q))
     },
     async retention(siteId, query) {
       const site = await load(siteId)

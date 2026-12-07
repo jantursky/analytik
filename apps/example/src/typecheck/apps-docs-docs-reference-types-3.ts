@@ -16,6 +16,8 @@ interface Site {
   ignoreAdmins: boolean
   /** Rules applied to page paths before they are stored, at most 50; the first that matches decides. */
   pathRules: PathRule[]
+  /** Rules that send a referrer host or tag to a channel when stats are read, at most 50; the first that matches decides. */
+  channelRules: ChannelRule[]
   /** Targets for goals, at most 20. */
   targets: GoalTarget[]
   /** Percent of page views, 0 to 100, that measure Core Web Vitals; 0 turns it off. */
