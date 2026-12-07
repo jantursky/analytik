@@ -26,6 +26,25 @@ export function createIngestLimiter(): IngestLimiter {
     for (const [key, entry] of windows) if (now - entry.start >= MINUTE) windows.delete(key)
   }
 
+  /** Drops the EVICT_ENTRIES windows with the fewest requests, oldest first among equals, in two passes and no sort. */
+  const evictFewest = () => {
+    // How many windows hold each count, then the count at which EVICT_ENTRIES windows have been reached.
+    const holding = new Map<number, number>()
+    for (const { count } of windows.values()) holding.set(count, (holding.get(count) ?? 0) + 1)
+    let cutoff = 0
+    let below = 0
+    for (const [count, windowsAtCount] of [...holding].sort((a, b) => a[0] - b[0])) {
+      cutoff = count
+      if (below + windowsAtCount >= EVICT_ENTRIES) break
+      below += windowsAtCount
+    }
+    // Everything under the cutoff goes; of those at it, the oldest until EVICT_ENTRIES are gone (a Map keeps its order).
+    let atCutoff = EVICT_ENTRIES - below
+    for (const [key, { count }] of windows) {
+      if (count < cutoff || (count === cutoff && atCutoff-- > 0)) windows.delete(key)
+    }
+  }
+
   return {
     get size() {
       return windows.size
@@ -37,10 +56,7 @@ export function createIngestLimiter(): IngestLimiter {
           sweep(now)
           // Still full of live windows: drop the ones with the fewest requests (oldest first among equals), so a
           // flood of one-off keys cannot push out a client that is over its limit and reset its count.
-          if (windows.size >= LIMIT_ENTRIES) {
-            const fewest = [...windows].sort((a, b) => a[1].count - b[1].count).slice(0, EVICT_ENTRIES)
-            for (const [evicted] of fewest) windows.delete(evicted)
-          }
+          if (windows.size >= LIMIT_ENTRIES) evictFewest()
         }
         windows.delete(key)
         entry = { start: now, count: 0 }

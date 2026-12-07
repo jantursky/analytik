@@ -35,6 +35,24 @@ describe('ingest limiter', () => {
     expect(limiter.hit('victim', 5, 1000)).not.toBeNull()
   })
 
+  it('evicts a full table without sorting its entries and drops the oldest of the fewest first', () => {
+    const limiter = createIngestLimiter()
+    // Two requests from `heavy`, one from every other key: heavy is never among the fewest.
+    limiter.hit('heavy', 5, 1000)
+    limiter.hit('heavy', 5, 1000)
+    const sort = vi.spyOn(Array.prototype, 'sort')
+    try {
+      for (let i = 0; i < 50_000; i++) limiter.hit(`spoofed${i}`, 5, 1000)
+      // Only the handful of distinct counts is ever sorted, never the table.
+      expect(Math.max(0, ...sort.mock.contexts.map((list) => (list as unknown[]).length))).toBeLessThan(10)
+    } finally {
+      sort.mockRestore()
+    }
+    expect(limiter.size).toBeLessThanOrEqual(LIMIT_ENTRIES)
+    expect(limiter.count('heavy', 1000).count).toBe(3)
+    expect(limiter.count('spoofed49999', 1000).count).toBe(2)
+  })
+
   it('sweeps expired windows before dropping live ones', () => {
     const limiter = createIngestLimiter()
     for (let i = 0; i < LIMIT_ENTRIES; i++) limiter.hit(`old${i}`, 5, 1000)

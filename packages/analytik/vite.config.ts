@@ -97,6 +97,14 @@ function standaloneAssets(): Plugin {
           lib: { entry: root('src/tracker/vitals.ts'), formats: ['iife'], name: 'analytikVitals' },
         },
       })
+      const extras = await output({
+        build: {
+          write: false,
+          target: 'es2020',
+          minify: true,
+          lib: { entry: root('src/tracker/extras.ts'), formats: ['iife'], name: 'analytikExtras' },
+        },
+      })
       const code = (list: typeof files): string => {
         const chunk = list.find((file) => file.type === 'chunk')
         return chunk && 'code' in chunk ? chunk.code : ''
@@ -107,6 +115,7 @@ function standaloneAssets(): Plugin {
         css: css && 'source' in css ? String(css.source) : '',
         tracker: code(scripts),
         vitals: code(vitals),
+        extras: code(extras),
       })}`
     },
   }

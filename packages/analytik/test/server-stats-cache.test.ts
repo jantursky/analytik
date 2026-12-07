@@ -63,6 +63,22 @@ describe('the stats cache', () => {
     expect(statsReads()).toBeGreaterThan(asked)
   })
 
+  it('pages a programmatic breakdown and keeps the pages apart in the cache', async () => {
+    for (const path of ['/b', '/c']) await server.event({ w: site.id, t: 'pageview', u: `https://example.com${path}` })
+    const query = { from: Date.UTC(2026, 2, 16), to: Date.UTC(2026, 2, 17), tz: 'UTC' }
+    const all = await server.analytik.stats.breakdown(site.id, 'page', query)
+    expect(all.length).toBeGreaterThanOrEqual(3)
+    const first = await server.analytik.stats.breakdown(site.id, 'page', query, { limit: 2 })
+    const second = await server.analytik.stats.breakdown(site.id, 'page', query, { limit: 2, offset: 2 })
+    expect(first).toEqual(all.slice(0, 2))
+    expect(second).toEqual(all.slice(2, 4))
+    expect(second).not.toEqual(first)
+    // An offset that is not a whole number counts as 0.
+    expect(await server.analytik.stats.breakdown(site.id, 'page', query, { limit: 2, offset: Number.NaN })).toEqual(
+      first,
+    )
+  })
+
   it('never serves the live view from the cache', async () => {
     const path = `/sites/${site.id}/realtime`
     expect((await server.admin(path)).status).toBe(200)

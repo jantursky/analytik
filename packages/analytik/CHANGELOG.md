@@ -6,6 +6,19 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.44.0]
+
+### Added
+
+- The standalone server and the Docker image serve `/js/analytik-extras.js`.
+- `stats.breakdown()` takes `offset`, like the HTTP route.
+
+### Changed
+
+- A prerelease version (with a `-`) publishes to the `next` tag, never `latest`; a release needs a changelog section with entries; `check` fails when a package export has no build entry or pack test.
+- The in-memory limiter evicts without sorting its table; SQLite storage names D1 and Postgres when the runtime has no SQLite module.
+- Size limits: standalone 1004.7 kB to 1005.5 kB (the extras script and these notes), dashboard 643.4 kB to 643.6 kB, server 70.3 kB to 70.4 kB, demo data and storage opener 9 kB to 9.31 kB.
+
 ## [1.43.1]
 
 ### Fixed

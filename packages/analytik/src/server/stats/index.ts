@@ -46,7 +46,11 @@ export function createStatsApi(ctx: Context, ready: () => Promise<unknown>): Sta
       if (!isDimension(dimension)) throw new AnalytikError(`unknown dimension ${String(dimension)}`)
       const site = await load(siteId)
       const limit = pageLimit(options.limit ?? 100)
-      return read('breakdown', site, query, [dimension, limit, 0], (q) => breakdown(ctx, site, dimension, q, limit))
+      const offset = Math.max(0, Math.trunc(options.offset ?? 0) || 0)
+      // The offset is part of the key, so two pages of one breakdown never share a cached result.
+      return read('breakdown', site, query, [dimension, limit, offset], (q) =>
+        breakdown(ctx, site, dimension, q, limit, offset),
+      )
     },
     async properties(siteId, query, options) {
       const site = await load(siteId)

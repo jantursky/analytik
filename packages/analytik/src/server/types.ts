@@ -327,7 +327,12 @@ export interface RematchResult {
 export interface StatsApi {
   overview(siteId: string, query: Query): Promise<Overview>
   timeseries(siteId: string, query: Query): Promise<TimeseriesPoint[]>
-  breakdown(siteId: string, dimension: Dimension, query: Query, options?: { limit?: number }): Promise<BreakdownRow[]>
+  breakdown(
+    siteId: string,
+    dimension: Dimension,
+    query: Query,
+    options?: { limit?: number; offset?: number },
+  ): Promise<BreakdownRow[]>
   /**
    * The custom properties of one goal's events: its keys, or with `key` the values of that key (at most 50, the rest
    * as `other`). Goal events only.

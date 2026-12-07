@@ -9,6 +9,8 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+import { changelogSection, hasEntries } from './changelog-section.js'
+
 const root = new URL('..', import.meta.url).pathname
 const args = process.argv.slice(2)
 const flags = new Set(args.filter((a) => a.startsWith('--')))
@@ -50,9 +52,9 @@ function verify({ npm }) {
   if (out('git', ['rev-parse', 'HEAD']) !== out('git', ['rev-parse', 'origin/main'])) {
     fail('main is not the same as origin/main: pull or push first')
   }
-  if (!readFileSync(join(root, 'packages/analytik/CHANGELOG.md'), 'utf8').includes(`## [${version}]`)) {
-    fail(`CHANGELOG.md has no section for ${version}`)
-  }
+  const section = changelogSection(readFileSync(join(root, 'packages/analytik/CHANGELOG.md'), 'utf8'), version)
+  if (section === null) fail(`CHANGELOG.md has no section for ${version}`)
+  if (!hasEntries(section)) fail(`the CHANGELOG.md section for ${version} has no entries`)
   if (npm) {
     if (out('git', ['tag', '--list', version])) fail(`the tag ${version} already exists`)
     let published = ''

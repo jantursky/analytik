@@ -85,7 +85,7 @@ The core tracker does not record file downloads or not-found pages, to stay smal
 - **Forms.** With `data-forms`, submitting a form marked `data-analytik-form="newsletter"` sends a `form` goal with the form's name. Field names and values are never read, and unmarked forms send nothing.
 - **Same rules as every event.** The goals go through the core's consent, Do Not Track and bot rules, and carry no query parameters. Events from the extras wait for the core when it loads after them.
 - **Content-Security-Policy.** The second script needs the same allowance as `analytik.js`, as with [Core Web Vitals](#core-web-vitals).
-- **Where the file comes from.** Copy `analytik/analytik-extras.js` next to `analytik.js`. The standalone server does not serve it yet.
+- **Where the file comes from.** Copy `analytik/analytik-extras.js` next to `analytik.js`. The standalone server and the Docker image serve it at `/js/analytik-extras.js`, so the script tag above works without copying anything.
 
 ## JavaScript API
 

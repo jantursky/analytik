@@ -44,19 +44,45 @@ function wrap(db: Driver): SqliteConnection {
 const BUN_SQLITE = 'bun:sqlite'
 const NODE_SQLITE = 'node:sqlite'
 
+/** Whether an import failed because the module does not exist here, as opposed to a failure of the module itself. */
+function isMissingModule(error: unknown): boolean {
+  const { code, message } = error as { code?: string; message: string }
+  return (
+    code === 'ERR_UNKNOWN_BUILTIN_MODULE' ||
+    code === 'ERR_MODULE_NOT_FOUND' ||
+    code === 'MODULE_NOT_FOUND' ||
+    /cannot find module|no such built-in module|failed to resolve|unknown builtin/i.test(message)
+  )
+}
+
 /** Opens a database with `bun:sqlite` on Bun and `node:sqlite` on Node. */
-export async function openSqlite(filename: string): Promise<SqliteConnection> {
+export async function openSqlite(
+  filename: string,
+  // Replaced in tests, which cannot make the real import fail.
+  importModule: (name: string) => Promise<unknown> = (name) => import(/* @vite-ignore */ name),
+): Promise<SqliteConnection> {
   let db: Driver
-  if ('Bun' in globalThis) {
-    const { Database } = (await import(/* @vite-ignore */ BUN_SQLITE)) as {
-      Database: new (filename: string, options: { create: boolean }) => Driver
+  const runtime = 'Bun' in globalThis ? 'Bun' : 'this runtime'
+  try {
+    if ('Bun' in globalThis) {
+      const { Database } = (await importModule(BUN_SQLITE)) as {
+        Database: new (filename: string, options: { create: boolean }) => Driver
+      }
+      db = new Database(filename, { create: true })
+    } else {
+      const { DatabaseSync } = (await importModule(NODE_SQLITE)) as {
+        DatabaseSync: new (filename: string) => Driver
+      }
+      db = new DatabaseSync(filename)
     }
-    db = new Database(filename, { create: true })
-  } else {
-    const { DatabaseSync } = (await import(/* @vite-ignore */ NODE_SQLITE)) as {
-      DatabaseSync: new (filename: string) => Driver
-    }
-    db = new DatabaseSync(filename)
+  } catch (error) {
+    if (!isMissingModule(error)) throw error
+    throw new Error(
+      `SQLite storage needs bun:sqlite or node:sqlite, and ${runtime} has neither. ` +
+        'On Cloudflare Workers, Vercel Edge and Deno use D1 (analytik/storage/d1) or Postgres (analytik/storage/postgres); ' +
+        'for tests use analytik/storage/memory on Node 22.5 or later or on Bun.',
+      { cause: error },
+    )
   }
   db.exec('PRAGMA busy_timeout = 5000')
   if (filename !== ':memory:') db.exec('PRAGMA journal_mode = WAL')

@@ -50,6 +50,15 @@ describe('the dashboard served in front of the app', () => {
     expect(vitals.headers.get('cache-control')).toBe('public, max-age=86400')
   })
 
+  it('serves the opt-in extras script with the same headers as the vitals script', async () => {
+    const extras = await get(withDashboard(app()), '/js/analytik-extras.js')
+    expect(extras.status).toBe(200)
+    expect(await extras.text()).toContain('extras')
+    expect(extras.headers.get('content-type')).toBe('text/javascript; charset=utf-8')
+    expect(extras.headers.get('cache-control')).toBe('public, max-age=86400')
+    expect(extras.headers.get('x-content-type-options')).toBe('nosniff')
+  })
+
   it('serves the tracker at /js/analytik.js, and still at the old /analytik.js, and leaves everything else to the app', async () => {
     const handler = withDashboard(app())
     const tracker = await get(handler, '/js/analytik.js')

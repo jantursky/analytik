@@ -4,4 +4,5 @@ export default {
   css: 'body{margin:0}',
   tracker: '(function(){})()',
   vitals: '(function(){/*vitals*/})()',
+  extras: '(function(){/*extras*/})()',
 }

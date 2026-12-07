@@ -85,6 +85,10 @@ export function withDashboard<A extends unknown[]>(
         if (pathname === '/js/analytik-vitals.js') {
           return asset(assets.vitals, 'text/javascript; charset=utf-8', 'public, max-age=86400')
         }
+        // Loaded by the page itself, only on sites that turned on downloads, 404 pages, scroll depth or forms.
+        if (pathname === '/js/analytik-extras.js') {
+          return asset(assets.extras, 'text/javascript; charset=utf-8', 'public, max-age=86400')
+        }
         const match = /^\/_analytik\/([0-9a-f]{12})\.(js|css)$/.exec(pathname)
         if (match) {
           const [js, css] = await names
