@@ -6,6 +6,8 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
 const packageDir = resolve(import.meta.dirname, '..')
+// Install the peers at the range the package declares, so a bumped peer cannot leave this script behind.
+const { peerDependencies: peers } = JSON.parse(readFileSync(join(packageDir, 'package.json'), 'utf8'))
 const dir = mkdtempSync(join(tmpdir(), 'analytik-pack-'))
 // On Windows npm and node are .cmd and .exe launchers that only a shell resolves.
 const run = (command, args, cwd) =>
@@ -29,12 +31,7 @@ try {
       '--no-fund',
       '--loglevel=error',
       `./${packed.filename}`,
-      'hono@^4',
-      'react@^19',
-      'react-dom@^19',
-      '@base-ui/react@^1.9.0',
-      'motion@^14.6.0',
-      'recharts@^3.10.1',
+      ...['hono', 'react', 'react-dom', '@base-ui/react', 'motion', 'recharts'].map((name) => `${name}@${peers[name]}`),
     ],
     dir,
   )

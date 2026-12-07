@@ -48,7 +48,7 @@ export function fixedSleeps(dir: string, allowed: string[] = POLLING_HELPERS): s
     }
   }
   walk(dir)
-  return found
+  return found.sort()
 }
 
 describe('tests wait for conditions', () => {
