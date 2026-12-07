@@ -75,7 +75,7 @@ You can also build funnels in the dashboard's Funnels view.
 
 `GET /api/sites/SITE_ID/funnels/FUNNEL_ID` returns a `FunnelResult`: the funnel and, for each step, the number of visitors who reached it and the drop-off from the previous step (`null` for the first).
 
-```ts
+```ts sample
 import type { FunnelResult } from 'analytik'
 
 const res = await fetch('/api/sites/SITE_ID/funnels/FUNNEL_ID?from=2026-10-01&to=2026-10-31', {

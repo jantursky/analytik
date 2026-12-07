@@ -6,6 +6,17 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.45.0]
+
+### Added
+
+- Docs: a privacy and law page, a glossary, a comparison with Plausible, Umami, Matomo and Google Analytics 4, and a page on breaking changes and upgrading.
+
+### Changed
+
+- The docs checks also cover error codes and tracker attributes, code samples in the docs pages are type-checked, and CI builds the docs and checks their links.
+- Size limits: standalone 1005.5 kB to 1005.7 kB and dashboard 643.6 kB to 643.8 kB (both bundle these notes).
+
 ## [1.44.0]
 
 ### Added

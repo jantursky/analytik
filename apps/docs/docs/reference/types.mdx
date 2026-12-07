@@ -5,7 +5,7 @@ description: The TypeScript types exported from the package root, which are shar
 
 The root export, `analytik`, contains types only. There is no runtime code in it, so importing from it adds nothing to a bundle.
 
-```ts
+```ts sample
 import type { Overview, PaymentInput, PrivacyMode } from 'analytik'
 ```
 
@@ -30,7 +30,7 @@ The root holds types only. Everything with code in it has its own subpath, so a 
 
 ## Unions
 
-```ts
+```ts sample
 type PrivacyMode = 'strict' | 'enriched' | 'persistent'
 type Interval = 'hour' | 'day' | 'week' | 'month'
 type EventType = 'pageview' | 'goal' | 'outbound' | 'ping' | 'identify' | 'revenue'
@@ -71,7 +71,7 @@ type PathRule = { type: 'exclude'; pattern: string } | { type: 'rewrite'; patter
 
 ## Site
 
-```ts
+```ts sample
 interface Site {
   id: string
   name: string
@@ -101,7 +101,7 @@ interface Site {
 }
 ```
 
-```ts
+```ts sample
 type TargetPeriod = 'week' | 'month' | 'quarter'
 
 interface GoalTarget {
@@ -123,7 +123,7 @@ interface TargetsResult {
 }
 ```
 
-```ts
+```ts sample
 interface VitalValues {
   samples: number // reports that carry any metric
   lcp: number | null // 75th percentile, milliseconds
@@ -140,7 +140,7 @@ interface VitalsResult {
 
 ## Events and payments
 
-```ts
+```ts sample
 /** What the tracker posts to `POST {basePath}/event`. */
 interface TrackerPayload {
   w: string // site id
@@ -211,7 +211,7 @@ interface AttributionIds {
 
 `Overview.revenue`, `orders` and the other revenue figures count only payments in the site's own `currency`. Payments in any other currency are listed in `otherCurrencies`, not converted.
 
-```ts
+```ts sample
 interface Filters {
   [dimension: string]: string | undefined
 }
@@ -345,7 +345,7 @@ interface Page<T> {
 
 ## Funnels
 
-```ts
+```ts sample
 interface Funnel {
   id: string
   name: string
@@ -370,7 +370,7 @@ interface FunnelResult {
 
 Body and answer of `POST /debug/generate`, for servers created with `debug: true`.
 
-```ts
+```ts sample
 interface TestDataInput {
   /** Write into this site instead of making new test sites. */
   siteId?: string

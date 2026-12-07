@@ -5,7 +5,7 @@ description: createAnalytik, its options and the object it returns, with the adm
 
 Exported from `analytik/server`. The server is a [Hono](https://hono.dev) app, so it runs anywhere that serves a `fetch` handler.
 
-```ts
+```ts sample
 import { createAnalytik } from 'analytik/server'
 ```
 
@@ -44,7 +44,7 @@ function createAnalytik(options: CreateAnalytikOptions): Analytik
 
 ### Hooks
 
-```ts
+```ts sample
 interface HookEvent {
   siteId: string
   type: 'pageview' | 'goal' | 'outbound' | 'revenue'

@@ -19,6 +19,8 @@ export default defineConfig(
       '**/dashboard/flags-data.ts',
       // Types for a plain script, outside every tsconfig.
       '**/scripts/*.d.mts',
+      // Examples copied from the docs pages by scripts/samples.js: they are type-checked, but written to be read, not linted.
+      'apps/example/src/typecheck/apps-docs-*',
       '**/test-results/**',
       '**/playwright-report/**',
     ],

@@ -1,0 +1,62 @@
+---
+title: Glossary
+description: 'The terms Analytik uses: visitor, session, page view, goal, channel, attribution, the three privacy modes, salt and the rest, each in a sentence or two.'
+---
+
+Terms are listed alphabetically. Each links to the page that explains it fully.
+
+## Attribution
+
+Giving credit for a conversion or a payment to the channel, source or campaign that brought the visitor. See [Attribution and payments](/concepts/attribution-and-payments).
+
+## Bot
+
+A request from a crawler or automation, recognised by its user agent or `navigator.webdriver`. Bots are filtered from the stats and counted separately. See [Bot traffic](/guides/bot-traffic).
+
+## Channel
+
+A group of traffic sources such as Direct, Organic Search, Social, Email, Referral or Paid. It is worked out from the referrer and the `utm_*` keys. See [Attribution and payments](/concepts/attribution-and-payments).
+
+## Enriched mode
+
+A privacy mode that adds a tab-scoped id after `consent()` and allows `identify()`. Treat it as needing consent in the EU. See [Privacy modes](/concepts/privacy-modes).
+
+## Event
+
+One record: a page view, a goal, a ping or a payment. A custom event is a goal with a name you choose. See [Funnels and goals](/guides/funnels-and-goals).
+
+## Goal
+
+A named event you want to count, such as `signup`, with optional properties and an optional target. See [Funnels and goals](/guides/funnels-and-goals).
+
+## Page view
+
+One load of a page, or one route change in a single-page app. The tracker records it with the path, the referrer and the campaign keys.
+
+## Persistent mode
+
+A privacy mode that sets two first-party cookies, `analytik_vid` and `analytik_sid`, and gives the most exact counts. Treat it as needing consent in the EU. See [Privacy modes](/concepts/privacy-modes).
+
+## Ping
+
+A small event that tells the server a visitor is still on the page, used for session duration and the live view.
+
+## Salt
+
+The secret that goes into the strict-mode visitor hash. It belongs to one UTC month, or one day with `visitorWindow: 'day'`, and is deleted afterwards, so older ids can no longer be recomputed. See [Privacy modes](/concepts/privacy-modes).
+
+## Session
+
+A run of activity by one visitor, ended by 30 minutes of quiet. It carries the entry page, the exit page, the source and the duration.
+
+## Site
+
+One website or app you collect for, with its own settings, privacy mode, retention and visitors.
+
+## Strict mode
+
+The default privacy mode. The tracker writes nothing to the visitor's device, and the visitor id is a salted hash of the site, IP address and user agent. See [Privacy modes](/concepts/privacy-modes).
+
+## Visitor
+
+One person or device as Analytik can tell. In `strict` mode it is a pseudonymous hash that changes monthly. It is not an account and not a name unless you call `identify()`.

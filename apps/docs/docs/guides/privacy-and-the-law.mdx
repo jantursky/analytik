@@ -1,0 +1,54 @@
+---
+title: Privacy and the law
+description: How Analytik's privacy modes relate to the GDPR, ePrivacy, CCPA and CPRA, UK PECR, Do Not Track and Global Privacy Control, and how to answer a data request for one visitor.
+---
+
+This page explains how Analytik behaves, so you can match it against the rules that apply to you. It is a description of design, not legal advice. Which rules apply, and whether your set-up meets them, depends on your country, your regulator's guidance and what else your site collects. Ask a lawyer who knows your jurisdiction when the stakes are high. What each mode stores is in [Privacy modes](/concepts/privacy-modes) and the [security and privacy checklist](/guides/security-and-privacy).
+
+## What Analytik does, in one paragraph
+
+You host it, so the data stays on infrastructure you choose and nothing is sent to Analytik or to a third party. In `strict` mode, the default, the tracker writes nothing to the visitor's device. The server uses the IP address and user agent for one computation, a salted hash that serves as a pseudonymous visitor id, and does not store the address. Coordinates are rounded and query strings are stripped from paths except campaign keys.
+
+## GDPR
+
+The GDPR applies to personal data of people in the EU, and a pseudonymous id can be personal data. As the site owner you decide why and how the data is processed, so you are the controller.
+
+- **Legal basis.** Pick one and write it down. Many site owners rely on legitimate interest for `strict` mode and on consent for `enriched` and `persistent`. That is a decision for you and your lawyer, not something the software can make.
+- **Privacy policy.** Name the tool, what it records, how long you keep it (`retentionDays`) and where it is hosted.
+- **Processors.** If a hosting company stores the database for you, it processes the data on your behalf. Check that your agreement with it covers this.
+- **Retention.** Set `retentionDays` on each site and schedule the purge with `cronSecret`. See [Backups, retention and upgrades](/deploy/backups-retention-and-upgrades).
+- **Requests from a person.** Access, portability and erasure are covered below. The GDPR sets one month to answer, which can be extended in some cases.
+
+## ePrivacy and cookies
+
+The ePrivacy rules, in the EU and in national laws that implement them, apply when you store information on a visitor's device or read it. `strict` mode writes nothing and reads only its own opt-out and consent keys if they exist, which is why it is designed to run without a banner under the conditions in [Cookies, consent and the EU](/concepts/privacy-modes#cookies-consent-and-the-eu). Some regulators have published conditions for exempting audience measurement; some are stricter. `enriched` writes a tab id only after `consent()`, and `persistent` sets two first-party cookies, so treat both as needing consent for EU visitors.
+
+## UK PECR
+
+The UK has its own rules on storing and reading information on a device, the Privacy and Electronic Communications Regulations, next to the UK GDPR. The same design applies: `strict` writes nothing to the device. Check the Information Commissioner's current guidance on analytics before you decide you need no banner.
+
+## CCPA and CPRA
+
+The California laws give residents rights to know, delete and opt out of the sale or sharing of personal information. Analytik does not sell or share data and has no advertising features, so the opt-out concerns your other tools. The right to delete is answered with the erase call below. A request is usually answered within 45 days, with a possible extension. Check the current thresholds to see whether the laws apply to your business.
+
+## Do Not Track and Global Privacy Control
+
+Both signals are honoured by default (`privacy.respectDoNotTrack`). A visitor whose browser sends either is still counted, but the event is processed in `strict` mode on any site: no tab id, no identity and, in `persistent` mode, no cookies until `analytik.consent()` is called. Turning `respectDoNotTrack` off stops this.
+
+## Answering a request for one person
+
+Both routes need an admin sign-in and are closed to API keys. Pass exactly one of `visitor` (a visitor id shown on a session) or `email`.
+
+1. **Find the person.** Use the email address if you called `identify()` for them. Otherwise open one of their sessions in the dashboard and copy the visitor id.
+2. **Export** what you hold: `GET /sites/:id/visitors/export?email=person@example.com` returns visitor records, sessions, events and payments as JSON. The dashboard has an **Export** button on the session's timeline.
+3. **Erase** when asked: `DELETE /sites/:id/visitors?email=person@example.com`, the **Erase** button, or `npx analytik erase`. It deletes events, sessions, return-page claims and visitor records. Payments stay for revenue figures, with email, name, customer id, visitor id and session id cleared. It cannot be undone.
+4. **Know the limit.** A `strict` visitor id changes every month, so one person can hold several ids. Erase by `email` when the person was identified, because that finds every linked id. Without an email, only the id you pass is erased.
+5. **Backups.** Erasing does not reach backups. Say in your policy how long they are kept.
+
+The calls and their answers are in [Data requests](/reference/http-api#data-requests).
+
+## Where a template helps
+
+Your own privacy policy, a processing agreement with your host and a record of your legal basis are yours to write. Analytik gives you the facts they need: what is stored (the table on [Security and privacy](/guides/security-and-privacy#what-each-privacy-mode-stores)), for how long, and how to export and erase.
+
+See also the [glossary](/reference/glossary) and the [FAQ](/faq#do-i-need-a-cookie-banner).

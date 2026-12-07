@@ -19,7 +19,7 @@ The tracker adds `/event` itself. The [Cloudflare guide](/deploy/cloudflare-work
 
 `createProxyHandler` takes a `Request` and answers it from the analytics server. It forwards only `…/event` and `…/attribution`, at most 8 KB, with the headers the server needs: the browser, Do Not Track, the location headers of the edge and the visitor's address.
 
-```ts
+```ts sample
 import { createProxyHandler } from 'analytik/server'
 
 export const proxy = createProxyHandler({ target: 'https://stats.example.com/api' })

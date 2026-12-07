@@ -1,0 +1,33 @@
+---
+title: Breaking changes and upgrading
+description: The releases that changed behaviour in a way you may need to act on, with what to check, and how to upgrade safely.
+---
+
+Analytik follows semantic versioning and has had no major release, so every release is meant to work without changes to your code. A few minor releases changed behaviour that you may notice. They are listed here, newest first. Everything else is in the [changelog](/changelog).
+
+For the steps to upgrade, back up first and read [Backups, retention and upgrades](/deploy/backups-retention-and-upgrades). The schema updates itself on the first request after a deploy, and `npx analytik migrate` runs it ahead of time.
+
+## Releases that need a look
+
+| Version | What changed                                                                                                            | What to check                                                                                                          |
+| ------- | ----------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| 1.43    | The in-process stats API and the MCP tools answer `invalid_filter` for an unknown filter key instead of ignoring it.    | Code that passed a filter key by mistake now gets an error. Use a key from the [dimensions list](/reference/http-api). |
+| 1.33    | Strict mode counts IPv6 addresses by their /64 prefix, so rotating privacy addresses no longer split one visitor.       | Visitor counts from IPv6-heavy audiences can drop slightly, toward the true figure.                                    |
+| 1.23    | Migrations add three indexes.                                                                                           | They take longer on very large tables, so run `npx analytik migrate` in a quiet period.                                |
+| 1.22    | Site icons are stored by the server and shown from there. The standalone page no longer allows images from other hosts. | A custom page built on the standalone one that showed icons from other hosts shows them from the server instead.       |
+| 1.12    | `identify()` no longer rewrites a stored email, name or user id.                                                        | Calling `identify()` again with another email, name or user id does not overwrite the stored ones.                     |
+| 1.9     | Migration `0002_imported` adds an `imported` column to sessions and events, also present in exports.                    | Code that reads exports by column position should read by name.                                                        |
+
+## Every other release
+
+Releases from 1.0 up to 1.45 that are not in the table need no action. When a new minor release adds a row, this page is updated in the same change, and `bun run check` fails if the page does not mention the current minor version.
+
+## Upgrading step by step
+
+1. Read the changelog from your version to the new one, and the table above.
+2. Back up the database, as described on the [upgrades page](/deploy/backups-retention-and-upgrades).
+3. Update the package: `npm install analytik@latest`, or `npx analytik upgrade` in a project made with `npx analytik create`.
+4. Deploy. The schema migrates on the first request, or run `npx analytik migrate` first.
+5. Open the dashboard and check **Settings**, then **Changelog**, which lists what changed in the version you now run.
+
+A prerelease, such as `1.45.0-rc.1`, is published under the `next` tag and is never what `npm install analytik` gives you.

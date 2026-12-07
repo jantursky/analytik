@@ -1,0 +1,27 @@
+---
+title: Compared with other tools
+description: Analytik next to Plausible, Umami, Matomo and Google Analytics 4 on hosting, storage, cookies and licence, checked against each project's own pages on 7 December 2026.
+---
+
+This page lists only facts that each project states on its own pages, with a link to the page and the date it was read. Tools change. Check the linked source before you decide, and tell us if a row is out of date. It does not rank features or say which tool is better: that depends on what you need.
+
+**Checked on 7 December 2026.**
+
+|                                         | Analytik                                                               | Plausible                                                                                                   | Umami                                                               | Matomo                                                                                                | Google Analytics 4                                                                                |
+| --------------------------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Self-hosted                             | Yes, the only way                                                      | Yes, [Community Edition](https://github.com/plausible/community-edition)                                    | Yes, [repository](https://github.com/umami-software/umami)          | Yes, [Matomo On-Premise](https://matomo.org/terms)                                                    | No: a Google service                                                                              |
+| Licence of the self-hosted code         | MIT                                                                    | See the [repository](https://github.com/plausible/community-edition)                                        | MIT ([repository](https://github.com/umami-software/umami))         | GPL v3 or later ([terms](https://matomo.org/terms))                                                   | Not self-hosted                                                                                   |
+| Database the self-hosted version names  | D1, Postgres or SQLite                                                 | ClickHouse ([README](https://github.com/plausible/community-edition))                                       | PostgreSQL ([README](https://github.com/umami-software/umami))      | MySQL or MariaDB ([licences page](https://matomo.org/licences/))                                      | Not applicable                                                                                    |
+| Cookies in the default set-up           | None in the default `strict` mode                                      | None: ["We don't use cookies or generate persistent visitor identifiers"](https://plausible.io/data-policy) | Described as working [without cookies](https://docs.umami.is/docs/) | First-party cookies by default, and [a way to turn them off](https://matomo.org/faq/general/faq_146/) | `_ga` cookie, 2 years by default ([Google](https://support.google.com/analytics/answer/11397207)) |
+| Raw IP address stored                   | No: used for one hash and dropped                                      | No: ["We do not store raw User-Agent strings or IP addresses"](https://plausible.io/data-policy)            | See the docs                                                        | See the docs                                                                                          | See the docs                                                                                      |
+| Can run on Cloudflare Workers or Vercel | Yes, with D1, Postgres or the [Docker image](/deploy/docker) elsewhere | Not named in the sources above                                                                              | Not named in the sources above                                      | Not named in the sources above                                                                        | Not applicable                                                                                    |
+
+## What the table leaves out
+
+Rows that need a judgement, such as ease of use, report depth or price, are not here, because they cannot be settled by quoting a page. Rows marked "See the docs" are ones where we did not find a clear statement to quote.
+
+Analytik's own column comes from this documentation: [Privacy modes](/concepts/privacy-modes), [Storage](/reference/storage) and [Deploy](/deploy).
+
+## Moving over
+
+If you decide to switch, the guides cover [Plausible](/guides/migrate-from-plausible), [Umami](/guides/migrate-from-umami), [Matomo](/guides/migrate-from-matomo) and [Google Analytics 4](/guides/migrate-from-ga4), and [importing data](/guides/importing-data) lists what each import brings across.

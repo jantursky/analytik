@@ -58,7 +58,7 @@ CI runs all of them on every pull request, plus the server tests on Postgres, on
 
 - TypeScript strict. React components are function components with hooks.
 - Every behavior change comes with a test. Server tests use the in-memory storage unless the behavior depends on a real database.
-- Code samples in `packages/analytik/README.md` and `apps/docs` are type-checked. After editing them, run `bun run sync:samples`.
+- Code samples in `packages/analytik/README.md` and `apps/docs` are type-checked: mark a complete example as `ts sample` or `tsx sample` after the opening fence, and run `bun run sync:samples` after editing one. A fence without the marker is not compiled. CI also builds the docs and runs `node scripts/check-doc-links.js`.
 - Add a line under `## [Unreleased]` in `packages/analytik/CHANGELOG.md` for anything users will notice.
   The file is also shown in Settings → Changelog, so keep entries short: one line per change, no implementation
   detail, and merge related changes of a release into one bullet. Group them as Added, Changed or Fixed.

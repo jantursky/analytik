@@ -46,4 +46,26 @@ describe('scripts/check-reference.js', () => {
     expect(result.status).toBe(1)
     expect(result.stderr).toContain('route "GET /sites/:id/imports"')
   })
+  it('names an error code that the HTTP reference leaves out', () => {
+    const root = copy()
+    edit(root, 'reference/http-api.mdx', (text) => text.replace('`bad_gateway` or ', ''))
+    const result = check(root)
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain('error code "bad_gateway" is not on the HTTP API page')
+  })
+
+  it('names an error code in the reference that the server never sends', () => {
+    const root = copy()
+    edit(root, 'reference/http-api.mdx', (text) => text.replace('`conflict`, ', '`conflict`, `teapot`, '))
+    expect(check(root).stderr).toContain('the error code "teapot", which the server never sends')
+  })
+
+  it('names a tracker attribute that the reference does not list', () => {
+    const root = copy()
+    edit(root, 'reference/tracker-attributes.mdx', (text) => text.replaceAll('`data-scroll`', '`data-scrolling`'))
+    const result = check(root)
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain('the tracker reads data-scroll,')
+    expect(result.stderr).toContain('lists data-scrolling, which no tracker script reads')
+  })
 })

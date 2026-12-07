@@ -136,7 +136,7 @@ const analytik = createAnalytik({
 
 Each view is exported on its own, so you can place a few in your own layout. Apart from `Overview`, the parts take no props. They read the client, the site, the date range and the filters from a context, so they must sit inside `<Dashboard>` or inside a `<DashboardProvider>`; rendered anywhere else they throw. `DashboardProvider` takes a client from `createApiClient`, the absolute API URL (used in snippets and webhook URLs), the `Site` to show and a `DateRange`:
 
-```tsx
+```tsx sample
 import {
   createApiClient,
   DashboardProvider,
@@ -180,7 +180,7 @@ The dashboard module exports these building blocks:
 
 If you want your own components, `createApiClient(api, fetcher?)` returns a typed client for the admin routes, with the response types from [Types](/reference/types). `api` is the API base path as a string, and the optional second argument is a `fetch`-compatible function:
 
-```ts
+```ts sample
 import { createApiClient } from 'analytik/dashboard'
 
 const api = createApiClient('/api')
@@ -277,7 +277,7 @@ self.addEventListener('fetch', (event) => {
 })
 ```
 
-```ts
+```ts sample
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js')
 ```
 

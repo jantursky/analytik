@@ -50,6 +50,48 @@ if (optionsStart === -1) {
   }
 }
 
+// Error codes: the ERROR_CODES list in src/server/context.ts and the codes named on the HTTP API page must match.
+const contextSource = readFileSync(join(root, 'packages/analytik/src/server/context.ts'), 'utf8')
+const codeList = /export const ERROR_CODES = \[([\s\S]*?)\] as const/.exec(contextSource)?.[1]
+const httpApiPage = readFileSync(join(referenceDir, 'http-api.mdx'), 'utf8')
+const documentedCodes = /`code` is stable: ([^\n]+)/.exec(httpApiPage)?.[1]
+if (codeList === undefined || documentedCodes === undefined) {
+  failures.push('the error codes were not found in src/server/context.ts or in reference/http-api.mdx')
+} else {
+  const inCode = new Set([...codeList.matchAll(/'(\w+)'/g)].map((match) => match[1]))
+  const inDocs = new Set([...documentedCodes.matchAll(/`(\w+)`/g)].map((match) => match[1]))
+  for (const code of inCode) if (!inDocs.has(code)) failures.push(`error code "${code}" is not on the HTTP API page`)
+  for (const code of inDocs)
+    if (!inCode.has(code))
+      failures.push(`the HTTP API page names the error code "${code}", which the server never sends`)
+}
+
+// Tracker attributes: every data-* attribute the tracker scripts read must be in reference/tracker-attributes.mdx, and
+// every one listed there must be read by a script. data-analytik-<key> (a property on an element) is a pattern, not a name.
+const trackerDir = join(root, 'packages/analytik/src/tracker')
+const trackerSource = readdirSync(trackerDir)
+  .filter((name) => name.endsWith('.ts'))
+  .map((name) => readFileSync(join(trackerDir, name), 'utf8'))
+  .join('\n')
+const read = new Set(
+  [...trackerSource.matchAll(/\b(?:attr|flag|number)\(\s*'([a-z0-9-]+)'/g)].map((match) => `data-${match[1]}`),
+)
+for (const match of trackerSource.matchAll(/'(data-[a-z0-9-]+)'|\[(data-[a-z0-9-]+)\]|\((?:'|")(data-[a-z0-9-]+)/g)) {
+  const name = match[1] ?? match[2] ?? match[3]
+  if (name !== 'data-analytik-' && !name.endsWith('-')) read.add(name)
+}
+const attributesPage = readFileSync(join(referenceDir, 'tracker-attributes.mdx'), 'utf8')
+const listed = new Set(
+  [...attributesPage.matchAll(/`(data-[a-z0-9-]+)/g)].map((match) => match[1]).filter((name) => !name.endsWith('-')),
+)
+// Documented as an example of the property pattern, not an attribute of its own.
+listed.delete('data-analytik-plan')
+for (const name of read)
+  if (!listed.has(name))
+    failures.push(`the tracker reads ${name}, which reference/tracker-attributes.mdx does not list`)
+for (const name of listed)
+  if (!read.has(name)) failures.push(`reference/tracker-attributes.mdx lists ${name}, which no tracker script reads`)
+
 // Every member of the testing helpers (src/testing/index.ts) must be named in reference/testing.mdx.
 const testingSource = readFileSync(join(root, 'packages/analytik/src/testing/index.ts'), 'utf8')
 const testingPage = readFileSync(join(referenceDir, 'testing.mdx'), 'utf8')

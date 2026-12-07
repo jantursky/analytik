@@ -229,3 +229,24 @@ jobs:
       - run: bun run build:lib
       - name: Audit and write the SBOM
         run: AUDIT=1 scripts/sbom.sh "$RUNNER_TEMP/analytik.cdx.json"
+
+  # The docs site builds, and every internal link names a page and a heading that exist. A separate job: the build is
+  # slow, so it stays out of `bun run check`.
+  docs:
+    name: Docs build and links
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: bun install --frozen-lockfile
+      - name: Internal links
+        run: node scripts/check-doc-links.js
+      - name: Build the docs
+        run: bun run build:docs

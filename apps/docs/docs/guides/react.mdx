@@ -22,7 +22,7 @@ createRoot(document.getElementById('root')!).render(
 )
 ```
 
-```tsx
+```tsx sample
 import { createClient } from 'analytik/client'
 import { AnalytikProvider } from 'analytik/react'
 
@@ -39,7 +39,7 @@ If you already load `analytik.js` with a script tag, do not also mount a provide
 
 `useAnalytik()` returns the client, with `track`, `revenue`, `identify`, `pageview`, `attribution`, `consent`, `withdrawConsent`, `optOut` and `optIn`.
 
-```tsx
+```tsx sample
 import { useAnalytik } from 'analytik/react'
 
 export function UpgradeButton({ plan }: { plan: string }) {
@@ -91,7 +91,7 @@ export function Pageviews() {
 
 `<TrackClick>` sends a goal when its content is clicked.
 
-```tsx
+```tsx sample
 import { TrackClick } from 'analytik/react'
 
 export const Cta = () => (
@@ -105,7 +105,7 @@ export const Cta = () => (
 
 `useTrackEvent(name, props?)` returns one function, the same on every render, that records the goal. Props given when you call it are added to the ones given to the hook.
 
-```tsx
+```tsx sample
 import { useTrackEvent } from 'analytik/react'
 
 export function Signup() {
@@ -118,7 +118,7 @@ export function Signup() {
 
 `useTrackVisible(name, { props, threshold })` returns a `ref` for the element. The goal is recorded once, the first time at least `threshold` of the element (default half) shows, however often it scrolls in and out. Where `IntersectionObserver` does not exist, it records nothing.
 
-```tsx
+```tsx sample
 import { useTrackVisible } from 'analytik/react'
 
 export function Pricing() {
@@ -131,7 +131,7 @@ export function Pricing() {
 
 `useConsent()` returns `{ granted, grant, revoke }` for the enriched and persistent [privacy modes](/concepts/privacy-modes). `grant()` and `revoke()` call the client's `consent()` and `withdrawConsent()`. `granted` is `null` until the visitor has answered, or until an earlier answer, kept in this browser in persistent mode, has been read.
 
-```tsx
+```tsx sample
 import { useConsent } from 'analytik/react'
 
 export function ConsentBanner() {

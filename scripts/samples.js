@@ -1,10 +1,18 @@
-// Copies the code blocks marked `ts sample` or `tsx sample` in the READMEs into apps/example/src/typecheck/,
-// so `bun run typecheck` compiles them against the real library. `--check` fails when the copies are stale.
+// Copies the code blocks marked `ts sample` or `tsx sample` in the READMEs and in the docs pages (apps/docs/docs, MDX)
+// into apps/example/src/typecheck/, so `bun run typecheck` compiles them against the real library. A fence without the
+// marker is not compiled. `--check` fails when the copies are stale.
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, existsSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 
 const root = new URL('..', import.meta.url).pathname
-const sources = ['README.md', 'packages/analytik/README.md']
+const docsDir = join(root, 'apps/docs/docs')
+const walk = (dir) =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name)
+    if (entry.isDirectory()) return entry.name.startsWith('_') ? [] : walk(path)
+    return /\.mdx?$/.test(entry.name) ? [relative(root, path)] : []
+  })
+const sources = ['README.md', 'packages/analytik/README.md', ...walk(docsDir).sort()]
 const outDir = join(root, 'apps/example/src/typecheck')
 const check = process.argv.includes('--check')
 
@@ -12,7 +20,7 @@ const files = new Map()
 for (const source of sources) {
   const text = readFileSync(join(root, source), 'utf8')
   const stem = source
-    .replace(/\.md$/, '')
+    .replace(/\.mdx?$/, '')
     .replace(/[^a-z0-9]+/gi, '-')
     .toLowerCase()
   let index = 0

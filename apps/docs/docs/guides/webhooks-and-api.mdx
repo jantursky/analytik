@@ -37,7 +37,7 @@ Addresses must be `https` on port 443 and point at a public host: no credentials
 
 Every signed request carries `x-analytik-delivery` (a unique id) and `x-analytik-signature: t=SECONDS,v1=HEX`, where `HEX` is the HMAC-SHA256 of `SECONDS.BODY` with the webhook's secret (`whsec_…`, shown once when you add it). Check it on your side:
 
-```ts
+```ts sample
 import { createHmac, timingSafeEqual } from 'node:crypto'
 
 function verify(body: string, header: string, secret: string): boolean {

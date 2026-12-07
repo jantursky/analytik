@@ -158,7 +158,7 @@ In `strict` mode the tracker has no identifier to ask consent for, and `identify
 
 For apps that bundle their code, `analytik/client` offers the same methods without a script tag. It is safe to import in server-rendered code: without `window`, every call does nothing.
 
-```ts
+```ts sample
 import { createClient } from 'analytik/client'
 
 export const analytik = createClient({ site: 'SITE_ID', api: 'https://analytics.example.com/api', mode: 'strict' })
