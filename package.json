@@ -47,10 +47,10 @@
     "eslint": "^10",
     "eslint-config-prettier": "^10",
     "eslint-plugin-react-hooks": "latest",
-    "globals": "^17.14.0",
-    "playwright": "~1.65.1",
+    "globals": "^17.15.0",
+    "playwright": "~1.65.2",
     "prettier": "^3",
-    "sharp": "^0.35.5",
+    "sharp": "^0.35.6",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8"
   }
