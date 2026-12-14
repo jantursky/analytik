@@ -61,4 +61,22 @@ describe.each(storageKinds())('time on page and scroll depth on %s', (kind) => {
     const [country] = await server.adminJson<BreakdownRow[]>(`/sites/${siteId}/breakdown?${RANGE}&dimension=browser`)
     expect(country).not.toHaveProperty('avgTimeOnPage')
   })
+
+  it('measures more pages than one statement can bind', async () => {
+    server = await testServer(kind)
+    const siteId = (await server.createSite({ privacyMode: 'persistent' })).site.id
+    // 120 one-page visits, each pinged 10 s later, and one scroll on the last page.
+    for (let index = 0; index < 120; index++) {
+      const visit = { w: siteId, m: 'persistent', vid: `visitor-${index}`, sid: `session-${index}` }
+      const u = `https://example.com/page-${index}`
+      await server.event({ ...visit, t: 'pageview', u })
+      if (index === 119) await server.event({ ...visit, t: 'goal', u, n: 'scroll', p: { depth: '40' } })
+      server.advance(10_000)
+      await server.event({ ...visit, t: 'ping', u, d: 10_000 })
+    }
+    const rows = await server.adminJson<BreakdownRow[]>(`/sites/${siteId}/breakdown?${RANGE}&dimension=page&limit=500`)
+    expect(rows).toHaveLength(120)
+    expect(rows.every((row) => row.avgTimeOnPage === 10)).toBe(true)
+    expect(rows.find((row) => row.key === '/page-119')).toMatchObject({ avgScrollDepth: 40 })
+  })
 })

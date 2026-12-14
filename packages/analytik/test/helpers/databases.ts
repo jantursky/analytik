@@ -16,11 +16,14 @@ import type { Storage } from '../../src/storage/types'
 
 /**
  * A D1 binding backed by the runtime's SQLite (`bun:sqlite` on Bun, `node:sqlite` on Node), with D1's
- * batch-as-transaction semantics.
+ * batch-as-transaction semantics and its limit of 100 bound values per statement.
  */
 export function fakeD1(connection: Promise<SqliteConnection> = openSqlite(':memory:')): D1Like {
   const statement = (sql: string, values: unknown[] = []): D1StatementLike => ({
-    bind: (...next) => statement(sql, next),
+    bind: (...next) => {
+      if (next.length > 100) throw new Error(`D1_ERROR: too many SQL variables (${next.length})`)
+      return statement(sql, next)
+    },
     all: async () => ({ results: (await connection).all(sql, values) }),
     run: async () => ({ meta: { changes: (await connection).run(sql, values) } }),
   })

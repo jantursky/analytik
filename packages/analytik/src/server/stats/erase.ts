@@ -4,8 +4,8 @@ import type { Context } from '../context'
 type Erasing = Pick<Context, 'storage' | 'now'>
 import type { EraseResult, VisitorExport, VisitorSelector } from '../types'
 
-/** Ids per statement: D1 and SQLite cap the number of bound parameters. */
-const CHUNK = 100
+/** Ids per statement: D1 allows 100 bound values, and the site id takes one. */
+const CHUNK = 99
 
 const lower = (email: string): string => email.trim().toLowerCase()
 

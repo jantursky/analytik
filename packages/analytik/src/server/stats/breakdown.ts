@@ -127,6 +127,9 @@ async function byEvent(
 /** A page counts at most this long per view, so a tab left open does not decide the average. */
 const MAX_PAGE_MS = 30 * 60_000
 
+/** D1 refuses a statement with more bound values than this. */
+const MAX_BOUND_VALUES = 100
+
 /**
  * Time on page and scroll depth of the given pages. Pings only extend the session, so a page's time is the gap to the
  * next page view of the session, and for the last page the time until the session was last seen (which pings keep
@@ -141,31 +144,35 @@ async function pageEngagement(
 ): Promise<Map<string, { avgTimeOnPage?: number; avgScrollDepth?: number }>> {
   const filters = filterSql(query.filters, query.dialect, query.channelRules)
   const depth = jsonText('e.props', 'depth', query.dialect)
-  const marks = paths.map(() => '?').join(', ')
-  const where = `FROM events e JOIN sessions s ON s.site_id = e.site_id AND s.id = e.session_id
-    WHERE e.site_id = ? AND e.ts >= ? AND e.ts < ? AND e.path IN (${marks})${filters.sql}`
-  const window = [site.id, query.from, query.to, ...paths, ...filters.params]
-  const [time, scroll] = await Promise.all([
-    ctx.storage.query<{ key: string; seconds: number }>(
-      `SELECT capped.path AS key, AVG(capped.spent) / 1000.0 AS seconds FROM (
-         SELECT timed.path, CASE WHEN timed.spent > ${MAX_PAGE_MS} THEN ${MAX_PAGE_MS} ELSE timed.spent END AS spent FROM (
-           SELECT e.path AS path, COALESCE(LEAD(e.ts) OVER (PARTITION BY e.session_id ORDER BY e.ts), s.last_seen_at) - e.ts AS spent
-           ${where} AND e.type = 'pageview'
-         ) timed WHERE timed.spent > 0
-       ) capped GROUP BY capped.path`,
-      window,
-    ),
-    ctx.storage.query<{ key: string; depth: number }>(
-      `SELECT e.path AS key, AVG(CAST(${depth.sql} AS REAL)) AS depth ${where} AND e.type = 'goal' AND e.name = 'scroll'
-       AND ${depth.sql} IS NOT NULL GROUP BY e.path`,
-      [...depth.params, ...window, ...depth.params],
-    ),
-  ])
+  // The scroll query binds the most besides the paths: site, range, filters and the depth expression twice.
+  const room = Math.max(1, MAX_BOUND_VALUES - 3 - filters.params.length - 2 * depth.params.length)
   const result = new Map<string, { avgTimeOnPage?: number; avgScrollDepth?: number }>()
-  // Under half a second rounds to nothing, which is no measurement.
-  for (const row of time)
-    if (Math.round(row.seconds) > 0) result.set(row.key, { avgTimeOnPage: Math.round(row.seconds) })
-  for (const row of scroll) result.set(row.key, { ...result.get(row.key), avgScrollDepth: Math.round(row.depth) })
+  for (let start = 0; start < paths.length; start += room) {
+    const part = paths.slice(start, start + room)
+    const where = `FROM events e JOIN sessions s ON s.site_id = e.site_id AND s.id = e.session_id
+      WHERE e.site_id = ? AND e.ts >= ? AND e.ts < ? AND e.path IN (${part.map(() => '?').join(', ')})${filters.sql}`
+    const window = [site.id, query.from, query.to, ...part, ...filters.params]
+    const [time, scroll] = await Promise.all([
+      ctx.storage.query<{ key: string; seconds: number }>(
+        `SELECT capped.path AS key, AVG(capped.spent) / 1000.0 AS seconds FROM (
+           SELECT timed.path, CASE WHEN timed.spent > ${MAX_PAGE_MS} THEN ${MAX_PAGE_MS} ELSE timed.spent END AS spent FROM (
+             SELECT e.path AS path, COALESCE(LEAD(e.ts) OVER (PARTITION BY e.session_id ORDER BY e.ts), s.last_seen_at) - e.ts AS spent
+             ${where} AND e.type = 'pageview'
+           ) timed WHERE timed.spent > 0
+         ) capped GROUP BY capped.path`,
+        window,
+      ),
+      ctx.storage.query<{ key: string; depth: number }>(
+        `SELECT e.path AS key, AVG(CAST(${depth.sql} AS REAL)) AS depth ${where} AND e.type = 'goal' AND e.name = 'scroll'
+         AND ${depth.sql} IS NOT NULL GROUP BY e.path`,
+        [...depth.params, ...window, ...depth.params],
+      ),
+    ])
+    // Under half a second rounds to nothing, which is no measurement.
+    for (const row of time)
+      if (Math.round(row.seconds) > 0) result.set(row.key, { avgTimeOnPage: Math.round(row.seconds) })
+    for (const row of scroll) result.set(row.key, { ...result.get(row.key), avgScrollDepth: Math.round(row.depth) })
+  }
   return result
 }
 
