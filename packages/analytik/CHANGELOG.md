@@ -6,6 +6,12 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.47.1]
+
+### Fixed
+
+- The Pages breakdown failed on D1 when more than about 95 pages were shown, and erasing a person with more than 99 visitors failed on D1; size limits: server 72.09 kB to 72.15 kB, dashboard 653.6 kB to 653.7 kB, standalone 1016.3 kB to 1016.4 kB.
+
 ## [1.47.0]
 
 ### Added
