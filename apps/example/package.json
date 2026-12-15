@@ -23,7 +23,7 @@
     "@axe-core/playwright": "^4.14.0",
     "@playwright/test": "~1.65.1",
     "@types/node": "^26",
-    "@types/react": "^19.3.0",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^6",
     "typescript": "~5.9.3",
