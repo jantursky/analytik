@@ -2949,6 +2949,12 @@ button.analytik-stat[aria-pressed='true'] .analytik-sparkline {
   translate: 0 -3px;
 }
 
+/* Each card paints on its own layer, so the one in use has to be above the next: a chart tooltip reaches past it. */
+.analytik-site-item:hover,
+.analytik-site-item:focus-within {
+  z-index: 1;
+}
+
 /* The domain opens the site in a new tab: it underlines and shifts on hover. */
 .analytik-site-domain {
   width: fit-content;
