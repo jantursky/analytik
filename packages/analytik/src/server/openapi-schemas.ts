@@ -36,6 +36,7 @@ const site = shape(
     pathRules: list(open),
     channelRules: list(open),
     targets: list(open),
+    alertRules: list(open),
     vitalsSample: number,
     createdAt: number,
     webhooks: shape(
@@ -151,6 +152,13 @@ export const RESPONSE_SCHEMAS: Record<string, Json> = {
       }),
     ],
   },
+  'GET /rollup': shape({
+    from: number,
+    to: number,
+    visitors: number,
+    pageviews: number,
+    sites: list(shape({ siteId: string, visitors: number, pageviews: number })),
+  }),
   'GET /summary': list(
     shape(
       {

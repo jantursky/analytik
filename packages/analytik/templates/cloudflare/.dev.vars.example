@@ -7,3 +7,6 @@ SESSION_SECRET=
 # RESEND_API_KEY=
 # EMAIL_FROM=analytik@example.com
 # EMAIL_TO=you@example.com
+# Optional, for Google search keywords: an OAuth client of your own (https://analytik-docs.vercel.app/guides/search-console).
+# GOOGLE_CLIENT_ID=
+# GOOGLE_CLIENT_SECRET=

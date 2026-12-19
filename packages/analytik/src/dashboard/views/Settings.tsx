@@ -28,9 +28,11 @@ import { Select, type SelectOption } from '../ui/select'
 import { Switch } from '../ui/switch'
 import { TimeZoneSelect } from '../ui/timezone'
 import { Tooltip } from '../ui/tooltip'
+import { AlertSettings } from './AlertSettings'
 import { Changelog } from './Changelog'
 import { DebugSettings } from './DebugSettings'
 import { DefaultsSettings } from './DefaultsSettings'
+import { SearchConsoleSettings, useSearchConsole } from './SearchConsole'
 import { ApiKeysSettings } from './ApiKeysSettings'
 import { EmailSettings } from './EmailSettings'
 import { FormatSettings, ThemeSettings } from './FormatSettings'
@@ -960,6 +962,7 @@ const SECTIONS: readonly [Section, ...Section[]] = [
   },
   { value: 'campaigns', label: msg('Campaign links'), icon: 'link', content: CampaignLinkBuilder },
   { value: 'goals', label: msg('Goals'), icon: 'target', content: GoalSettings },
+  { value: 'alerts', label: msg('Alerts'), icon: 'alert', content: AlertSettings },
   {
     value: 'payments',
     label: msg('Payments and API'),
@@ -984,6 +987,7 @@ const SECTIONS: readonly [Section, ...Section[]] = [
       </>
     ),
   },
+  { value: 'search', label: msg('Search Console'), icon: 'search', content: SearchConsoleSettings },
   { value: 'sharing', label: msg('Sharing'), icon: 'link', content: SharingSettings },
   { value: 'api', label: msg('API keys'), icon: 'lock', content: ApiKeysSettings },
   { value: 'email', label: msg('Email'), icon: 'mail', content: EmailSettings },
@@ -1003,8 +1007,10 @@ export type SettingsSection =
   | 'tracking'
   | 'campaigns'
   | 'goals'
+  | 'alerts'
   | 'payments'
   | 'data'
+  | 'search'
   | 'sharing'
   | 'api'
   | 'email'
@@ -1025,7 +1031,10 @@ export function Settings({
   const { client } = useDashboard()
   // The debug tools write made-up data, so the section only shows on a server that opted in with `debug: true`.
   const debug = useResource('debug', () => client.debug().catch(() => ({ enabled: false })))
-  const sections = SECTIONS.filter((s) => s.value !== 'debug' || debug.data?.enabled)
+  const searching = useSearchConsole()
+  const sections = SECTIONS.filter(
+    (s) => (s.value !== 'debug' || debug.data?.enabled) && (s.value !== 'search' || searching),
+  )
   const [own, setOwn] = useState<string>(chosen ?? SECTIONS[0].value)
   const section = onSectionChange ? (chosen ?? SECTIONS[0].value) : own
   const setSection = (value: SettingsSection): void => {

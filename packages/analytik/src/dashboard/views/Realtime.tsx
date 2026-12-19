@@ -9,7 +9,7 @@ import { countryName, formatAgo, formatNumber } from '../format'
 import { t } from '../i18n'
 import { Icon } from '../icons'
 import { groupPlaces, type MapPlace, WorldMap } from '../map'
-import { SiteTile, Status } from '../ui'
+import { LastUpdated, SiteTile, Status } from '../ui'
 import { LayerContext } from '../ui/layer'
 import { AnimatedNumber, EASE, View } from '../ui/motion'
 import { Tooltip } from '../ui/tooltip'
@@ -133,7 +133,6 @@ function PlaceCard({
       animate={{ opacity: 1, x: 0 }}
       exit={{ opacity: 0, x: 12, transition: { duration: 0.15 } }}
       transition={{ duration: 0.25, ease: EASE }}
-      onKeyDown={(event) => event.key === 'Escape' && onClose()}
     >
       <div className="analytik-place-head">
         <div>
@@ -182,7 +181,12 @@ export function Realtime() {
   const [session, setSession] = useState<string | null>(null)
   const seen = useRef(0)
   const { reload } = live
-  const data = live.data
+  // While paused the view keeps showing what it had when Pause was pressed.
+  const [paused, setPaused] = useState<{ site: string; data: RealtimeData; at: number | undefined }>()
+  const frozen = paused?.site === site.id ? paused : undefined
+  const data = frozen?.data ?? live.data
+  const [announcement, setAnnouncement] = useState('')
+  const announcedUpTo = useRef<{ site: string; ts: number }>(undefined)
   const latest = data?.recent[0]?.ts ?? 0
   const feed = data?.recent.slice(0, FEED_LENGTH) ?? []
   const keys = feedKeys(feed)
@@ -192,7 +196,7 @@ export function Realtime() {
   usePolling(
     () => {
       setNow(Date.now())
-      reload()
+      if (!frozen) reload()
     },
     liveSignature(data),
     REFRESH_MS,
@@ -203,6 +207,35 @@ export function Realtime() {
     if (sound && seen.current && latest > seen.current) ping()
     seen.current = Math.max(seen.current, latest)
   }, [latest, sound])
+
+  // One summary per answer, instead of the screen reader reading every line of the feed.
+  useEffect(() => {
+    if (!data) return
+    const last = announcedUpTo.current
+    announcedUpTo.current = { site: site.id, ts: latest }
+    if (last?.site !== site.id) return
+    const count = data.recent.filter((event) => event.ts > last.ts).length
+    if (count) setAnnouncement(t('{count, plural, one {# new event} other {# new events}}', { count }))
+  }, [data, latest, site.id])
+
+  // Clicking a marker leaves focus outside the card (Safari never focuses it), so Escape is heard on the page.
+  const placeOpen = !!place && !session
+  useEffect(() => {
+    if (!placeOpen) return
+    const close = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape' && !event.defaultPrevented) setPlaceKey(null)
+    }
+    document.addEventListener('keydown', close)
+    return () => document.removeEventListener('keydown', close)
+  }, [placeOpen])
+
+  const togglePause = (): void => {
+    if (frozen) {
+      setPaused(undefined)
+      setNow(Date.now())
+      reload()
+    } else if (data) setPaused({ site: site.id, data, at: live.updatedAt })
+  }
 
   const toggleSound = (): void => {
     if (!sound && typeof AudioContext === 'function') audio ??= new AudioContext()
@@ -215,7 +248,12 @@ export function Realtime() {
 
   return (
     <View>
-      <Status loading={live.loading && !data} error={live.error} onRetry={live.reload}>
+      <Status
+        loading={live.loading && !data}
+        error={data ? undefined : live.error}
+        skeleton="map"
+        onRetry={live.reload}
+      >
         {data && (
           <section className="analytik-realtime" aria-label={t('Real-time visitors')} ref={setRoot}>
             <LayerContext value={root}>
@@ -245,6 +283,9 @@ export function Realtime() {
                     <p className="analytik-eyebrow">{t('Real-time')}</p>
                   </div>
                   <div className="analytik-icon-row">
+                    <IconButton label={t('Pause updates')} pressed={!!frozen} onClick={togglePause}>
+                      <Icon name={frozen ? 'play' : 'pause'} />
+                    </IconButton>
                     <IconButton label={t('Sound on new visits')} pressed={sound} onClick={toggleSound}>
                       <Icon name={sound ? 'sound' : 'muted'} />
                     </IconButton>
@@ -273,11 +314,15 @@ export function Realtime() {
                     domain: site.domain,
                   })}
                 </p>
+                <LastUpdated at={frozen ? frozen.at : live.updatedAt} failed={!!live.error} />
+                <p className="analytik-sr-only" role="status">
+                  {announcement}
+                </p>
               </div>
               <div className="analytik-float analytik-feed">
                 <h3 className="analytik-eyebrow">{t('Recent activity')}</h3>
                 {data.recent.length ? (
-                  <ol className="analytik-timeline" aria-live="polite">
+                  <ol className="analytik-timeline">
                     <AnimatePresence initial={false} mode="popLayout">
                       {feed.map((e, i) => {
                         const { who, action, target } = describeEvent(e)

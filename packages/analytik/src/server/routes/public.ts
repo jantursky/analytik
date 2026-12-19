@@ -32,6 +32,9 @@ const BOTS_LIMIT = 256 * 1024
 const WEBHOOK_LIMIT = 512 * 1024
 const ATTRIBUTION_PER_MINUTE = 60
 
+/** A transparent 1x1 GIF. */
+const PIXEL = Uint8Array.from(atob('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'), (c) => c.charCodeAt(0))
+
 const ADAPTERS: Record<
   PaymentProvider,
   {
@@ -103,11 +106,61 @@ function deferrer(c: HonoContext): (work: Promise<unknown>) => void {
   }
 }
 
+/** An image request names no `Origin`; the page's address, when the browser sends it, stands in for it. */
+function pageOrigin(request: Request): string | null {
+  const origin = request.headers.get('origin')
+  if (origin) return origin
+  try {
+    return new URL(request.headers.get('referer') ?? '').origin
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Records the page view an image tag asks for, through the same limits and filters as the tracker. It has no ids of its
+ * own, so it is always counted as in strict mode, on the site's own domain.
+ */
+async function recordPixel(c: HonoContext, ctx: Context): Promise<void> {
+  const request = c.req.raw
+  const siteId = c.req.query('site') ?? ''
+  if (!isSiteId(siteId)) return
+  const ip = ctx.clientIp(request)
+  if ((await checkIngestLimit(ctx, { w: siteId }, ip)) !== null) return
+  const site = await getSite(ctx, siteId)
+  if (!site) return
+  const path = c.req.query('path') ?? '/'
+  await ingest(ctx, {
+    payload: { w: siteId, t: 'pageview', u: `https://${site.domain}${path.startsWith('/') ? '' : '/'}${path}` },
+    ip,
+    defer: deferrer(c),
+    userAgent: c.req.header('user-agent') ?? null,
+    origin: pageOrigin(request),
+    geo: await (ctx.geo ?? geoFromRequest)(request),
+    doNotTrack: doNotTrack(request),
+    admin: await hasAdminSession(ctx, c),
+  })
+}
+
 /** Tracker, attribution, server-side API and payment webhooks. */
 export function publicRoutes(app: Hono, ctx: Context): void {
   const open = cors({ origin: '*', allowMethods: ['POST', 'OPTIONS'], maxAge: 86400 })
   app.use('/event', open)
   app.use('/attribution', open)
+
+  // Tracking without JavaScript. The image is the answer whatever happens to the page view: a broken image on a page
+  // would tell a visitor, and a scraper, more than the site means to.
+  app.get('/pixel.gif', async (c) => {
+    // A HEAD request loads no image.
+    if (c.req.raw.method !== 'HEAD') {
+      await recordPixel(c, ctx).catch((error: unknown) => console.error('analytik: pixel failed', error))
+    }
+    return c.body(PIXEL, 200, {
+      'content-type': 'image/gif',
+      'cache-control': 'no-store',
+      'cross-origin-resource-policy': 'cross-origin',
+    })
+  })
 
   app.post('/event', async (c) => {
     const text = await readText(c.req.raw, EVENT_LIMIT)

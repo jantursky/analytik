@@ -125,7 +125,7 @@ export function TrafficHeatmap() {
   const result = useResource<HeatmapResult>(requestKey('heatmap', site.id, query), () => client.heatmap(site.id, query))
   return (
     <Card title={t('Busiest hours')} description={t('When visitors arrive, by weekday and hour of the day.')}>
-      <Status loading={result.loading && !result.data} error={result.error} onRetry={result.reload}>
+      <Status skeleton="chart" loading={result.loading && !result.data} error={result.error} onRetry={result.reload}>
         {result.data && <Grid result={result.data} />}
       </Status>
     </Card>

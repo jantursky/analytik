@@ -1,0 +1,50 @@
+---
+title: Search Console keywords
+description: Show the Google searches that led to your pages, with your own Google OAuth client. Off unless you configure it.
+---
+
+Browsers no longer pass the search words in the referrer, so no tracker can see them. Google Search Console has them. With a Google OAuth client of your own, Analytik shows them under **Acquisition**: the query, the page, clicks, impressions and average position, for the dashboard's date range in the site's time zone. Google's numbers arrive two or three days late, and dashboard filters do not apply to them.
+
+The report is off by default. Without credentials there is no route, no setting and no request to Google.
+
+## 1. Create a Google OAuth client
+
+You need a verified property for your site in [Search Console](https://search.google.com/search-console).
+
+1. In the [Google Cloud console](https://console.cloud.google.com), create a project (or pick one) and enable the **Google Search Console API**.
+2. Configure the OAuth consent screen and add the scope `https://www.googleapis.com/auth/webmasters.readonly`.
+3. Create an **OAuth client ID** of type **Web application** with this authorized redirect URI, using your own address:
+
+```text
+https://analytics.example.com/api/search-console/callback
+```
+
+While the consent screen is in **Testing**, only the accounts you list as test users can connect, and Google ends their access after seven days. Publish the app to keep the link.
+
+## 2. Configure the server
+
+```ts
+createAnalytik({
+  storage,
+  admin: { password, secret },
+  searchConsole: {
+    clientId: process.env.GOOGLE_CLIENT_ID!,
+    clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
+  },
+})
+```
+
+The Cloudflare and Vercel templates read `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` when both are set. Two more settings exist:
+
+- `secret`: what stored tokens are encrypted with, at least 32 characters. Default: `admin.secret`. It is required when you sign admins in with `verify()`. After you change it, connect each site again.
+- `redirectUri`: the callback registered with Google, when the address the server sees differs from the public one, as behind some proxies.
+
+## 3. Connect a site
+
+Open **Settings → Search Console** and press **Connect Google**. After you allow access, the property that matches the site's domain is chosen; pick another one there if none matched. **Disconnect** deletes the stored token. To withdraw the permission itself, remove the app under [third-party access](https://myaccount.google.com/connections) in your Google account.
+
+The callback needs your admin session, so finish connecting in the same browser you started in. With `verify()` authentication, the browser coming back from Google must pass it too, which works for cookie-based sessions.
+
+## What is sent to Google
+
+Only the OAuth exchange and the report requests: the property, the date range and the dimensions `query` and `page`. No visitor data leaves your server. The refresh token is stored encrypted with AES-GCM, so a copy of the database alone cannot read your Search Console.

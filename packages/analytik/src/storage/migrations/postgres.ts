@@ -19,6 +19,8 @@ import { pathRulesAndDimensions } from './0017_path_rules_dimensions'
 import { eventKeys } from './0018_event_keys'
 import { versionDimensions } from './0019_version_dimensions'
 import { channelRules } from './0020_channel_rules'
+import { alertRules } from './0021_alert_rules'
+import { searchConsole } from './0022_search_console'
 
 /** Postgres (Supabase, Neon or self-hosted), applied in order and recorded in `schema_migrations`. */
 export const migrations: readonly Migration[] = [
@@ -42,4 +44,6 @@ export const migrations: readonly Migration[] = [
   { version: '0018_event_keys', sql: eventKeys({ big: 'BIGINT' }) },
   { version: '0019_version_dimensions', sql: versionDimensions() },
   { version: '0020_channel_rules', sql: channelRules() },
+  { version: '0021_alert_rules', sql: alertRules() },
+  { version: '0022_search_console', sql: searchConsole('BIGINT') },
 ]

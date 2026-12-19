@@ -13,6 +13,11 @@ const { app } = createAnalytik({
   // Vercel Cron sends this as `Authorization: Bearer <CRON_SECRET>`. With it set, the daily call in vercel.json deletes data
   // past each site's retention period, and events no longer start a purge themselves.
   cronSecret: process.env.CRON_SECRET,
+  // Optional: set both to show Google search keywords under Acquisition (Settings → Search Console).
+  searchConsole:
+    process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
+      ? { clientId: process.env.GOOGLE_CLIENT_ID, clientSecret: process.env.GOOGLE_CLIENT_SECRET }
+      : undefined,
   // Optional: set RESEND_API_KEY and EMAIL_FROM for payment alerts, a summary and a tracker-down warning (Settings → Email).
   email:
     process.env.RESEND_API_KEY && process.env.EMAIL_FROM

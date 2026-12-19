@@ -163,6 +163,19 @@ export interface CreateAnalytikOptions {
    * it the route answers 401 and retention keeps running from ingest, at most once an hour per instance.
    */
   cronSecret?: string
+  /**
+   * Turns on the Search Console keyword report with a Google OAuth client of your own. Without it there is no route,
+   * no view and no request to Google. Refresh tokens are stored encrypted with `secret`, by default `admin.secret`;
+   * one of the two is required. `redirectUri` is the callback registered with Google, by default
+   * `<the address of the request><basePath>/search-console/callback`. `fetch` replaces the global one.
+   */
+  searchConsole?: {
+    clientId: string
+    clientSecret: string
+    secret?: string
+    redirectUri?: string
+    fetch?: typeof fetch
+  }
   /** How long one scheduled retention run may keep deleting before it stops and reports `done: false`. Default 20000. */
   retentionBudgetMs?: number
 }

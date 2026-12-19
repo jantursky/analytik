@@ -6,6 +6,23 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- Drag, long-press or Shift + arrows on a chart to zoom the date range, with Reset zoom; pause the real-time view; "Last updated" on refreshing views, which wait while hidden or offline; a print stylesheet.
+- Alert rules for spikes and drops in visitors or a goal, by email and webhook (`alert` event), under Settings → Alerts.
+- A tracking pixel, `GET /pixel.gif?site=&path=`, for pages without JavaScript.
+- All sites added up: `GET /rollup`, visitor and pageview totals on the All sites view and pageviews on each card.
+- An optional Search Console keyword report under Acquisition (`searchConsole` option with your own Google OAuth client); off unless configured.
+
+### Changed
+
+- Loading shows skeletons, dashboard text is at least 12px, real-time announces a count of new events instead of the whole feed, and tables on a phone pin their first column and start with fewer columns.
+- Size limits: dashboard 653.7 kB to 677.1 kB, standalone 1016.4 kB to 1039.9 kB, language catalogs 438.8 kB to 457.31 kB, views chunk 94.1 kB to 97.63 kB, command palette chunk 10.7 kB to 11.71 kB, dashboard styles 18.48 kB to 18.95 kB, server 72.15 kB to 76.15 kB, Postgres storage 3.4 kB to 3.51 kB, demo data 9.38 kB to 9.5 kB.
+
+### Fixed
+
+- Escape now closes the place card of the real-time map also when it was opened with the mouse.
+
 ## [1.47.1]
 
 ### Fixed

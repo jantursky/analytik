@@ -1,6 +1,7 @@
 import { t } from '../i18n'
 import { View } from '../ui/motion'
 import { BreakdownCard } from './Breakdown'
+import { SearchKeywords } from './SearchConsole'
 import { Vitals } from './Vitals'
 
 export function Sources() {
@@ -11,6 +12,7 @@ export function Sources() {
         dimensions={['channel', 'source', 'referrer', 'campaign', 'medium', 'term', 'content', 'ref']}
         limit={50}
       />
+      <SearchKeywords />
     </View>
   )
 }

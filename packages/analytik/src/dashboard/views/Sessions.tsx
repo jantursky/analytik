@@ -22,7 +22,7 @@ function TimelineBody({ sessionId }: { sessionId: string }) {
   )
   const session = detail.data?.session
   return (
-    <Status loading={detail.loading} error={detail.error} onRetry={detail.reload}>
+    <Status skeleton="list" loading={detail.loading} error={detail.error} onRetry={detail.reload}>
       {session && (
         <>
           <div className="analytik-session-head">
@@ -124,6 +124,7 @@ export function Sessions() {
     { key: 'visitor', label: t('Visitor'), render: (s) => <VisitorCell id={s.visitorId} /> },
     { key: 'started', label: t('Started'), sort: 'time', render: (s) => formatDateTime(s.startedAt, site.timezone) },
     {
+      phone: false,
       key: 'location',
       label: t('Location'),
       sort: 'country',
@@ -140,9 +141,10 @@ export function Sessions() {
         </span>
       ),
     },
-    { key: 'device', label: t('Device'), render: (s) => <DeviceType device={s.device} /> },
-    { key: 'browser', label: t('Browser'), render: (s) => <Browser browser={s.browser} os={s.os} /> },
+    { phone: false, key: 'device', label: t('Device'), render: (s) => <DeviceType device={s.device} /> },
+    { phone: false, key: 'browser', label: t('Browser'), render: (s) => <Browser browser={s.browser} os={s.os} /> },
     {
+      phone: false,
       key: 'path',
       label: t('Entry → Exit'),
       sort: 'entry',
@@ -150,6 +152,7 @@ export function Sessions() {
     },
     { key: 'pages', label: t('Pages'), sort: 'pageviews', numeric: true, render: (s) => formatNumber(s.pageviews) },
     {
+      phone: false,
       key: 'duration',
       label: t('Duration'),
       sort: 'duration',
@@ -157,6 +160,7 @@ export function Sessions() {
       render: (s) => formatDuration(s.durationMs),
     },
     {
+      phone: false,
       key: 'revenue',
       label: t('Revenue'),
       sort: 'revenue',

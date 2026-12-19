@@ -40,6 +40,8 @@ export interface ScheduledResult {
   summary: 'daily' | 'weekly' | null
   /** Ids of the sites a tracker-down alert was sent for. */
   down: string[]
+  /** Ids of the sites an alert rule was sent for, one per rule; only set when some were. */
+  alerts?: string[]
   /** What the retention run removed, when it ran: `scheduled()` and `/v1/cron` run it. */
   retention?: RetentionRun
 }

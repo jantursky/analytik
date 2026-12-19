@@ -8,7 +8,7 @@ import { liveSignature, usePolling, useResource } from '../data'
 import { formatAgo, formatMoney, formatNumber, formatPercent } from '../format'
 import { Icon, type IconName } from '../icons'
 import { msg, t } from '../i18n'
-import { Card, DeltaBadge, StatTile, Status } from '../ui'
+import { Card, DeltaBadge, StatTile, Status, LastUpdated } from '../ui'
 import { AnimatedNumber, EASE, rise } from '../ui/motion'
 import { BreakdownCard } from './Breakdown'
 import { Visitor } from './cells'
@@ -63,7 +63,7 @@ function KeyNumbersBlock() {
   }))
   return (
     <motion.section className="analytik-kpis" aria-label={t('Key numbers')} variants={rise}>
-      <Status loading={overview.loading && !data} error={overview.error} onRetry={overview.reload}>
+      <Status skeleton="stats" loading={overview.loading && !data} error={overview.error} onRetry={overview.reload}>
         {data &&
           tiles.map((tile) => (
             <div key={tile.key} className="analytik-card analytik-kpi">
@@ -93,7 +93,7 @@ function ChannelTableBlock() {
   const list = rows.data ?? []
   return (
     <Card title={t('Channel performance')}>
-      <Status loading={rows.loading && !rows.data} error={rows.error} onRetry={rows.reload}>
+      <Status skeleton="list" loading={rows.loading && !rows.data} error={rows.error} onRetry={rows.reload}>
         {list.length ? (
           <div className="analytik-table-wrap">
             <table className="analytik-table analytik-compact">
@@ -151,7 +151,7 @@ function DeviceSplitBlock() {
   const starts = lengths.map((_, index) => lengths.slice(0, index).reduce((sum, length) => sum + length, 0))
   return (
     <Card title={t('Device split')}>
-      <Status loading={rows.loading && !rows.data} error={rows.error} onRetry={rows.reload}>
+      <Status skeleton="list" loading={rows.loading && !rows.data} error={rows.error} onRetry={rows.reload}>
         {total ? (
           <div className="analytik-donut">
             <svg viewBox="0 0 100 100" role="img" aria-label={t('Visitors by device')}>
@@ -201,7 +201,7 @@ function OrderValueBlock() {
   const change = previous ? (value - previous) / previous : null
   return (
     <Card title={t('Average order value')}>
-      <Status loading={overview.loading && !data} error={overview.error} onRetry={overview.reload}>
+      <Status skeleton="stats" loading={overview.loading && !data} error={overview.error} onRetry={overview.reload}>
         {data && (
           <div className="analytik-big-number">
             <span className="analytik-kpi-icon" aria-hidden="true">
@@ -238,7 +238,12 @@ function RecentPaymentsBlock() {
         )
       }
     >
-      <Status loading={payments.loading && !payments.data} error={payments.error} onRetry={payments.reload}>
+      <Status
+        skeleton="list"
+        loading={payments.loading && !payments.data}
+        error={payments.error}
+        onRetry={payments.reload}
+      >
         {list.length ? (
           <ul className="analytik-feed-list">
             {list.map((p) => (
@@ -343,7 +348,13 @@ function LiveBlock() {
         )
       }
     >
-      <Status loading={live.loading && !data} error={live.error} onRetry={live.reload}>
+      <Status
+        skeleton="list"
+        loading={live.loading && !data}
+        error={data ? undefined : live.error}
+        onRetry={live.reload}
+      >
+        <LastUpdated at={live.updatedAt} failed={!!live.error} />
         {data && (
           <>
             <p className="analytik-live-count">

@@ -39,6 +39,10 @@ Each name below is checked against the code by `bun run check`, so this list can
 | `ipAllowlist`       | API key and share link setting |
 | `expiresInDays`     | share link setting             |
 
+## Search Console
+
+The [keyword report](/guides/search-console) is off unless you configure a Google OAuth client. Connected, the server sends Google the OAuth exchange and report requests (property, date range, dimensions) and nothing about your visitors, and keeps the refresh token encrypted with AES-GCM.
+
 ## What each privacy mode stores
 
 | Mode         | On the visitor's device                   | In your database                                                                |

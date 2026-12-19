@@ -83,6 +83,11 @@ export const DESCRIPTIONS: Readonly<Record<string, Described>> = {
     ],
     response: 'One entry per site.',
   },
+  'GET /rollup': {
+    summary: 'Visitors and pageviews of every site the key can see, added up and per site.',
+    query: [text('from', 'Start, ISO 8601. Default: 24 hours ago.'), text('to', 'End, ISO 8601. Default: now.')],
+    response: 'The totals and one entry per site.',
+  },
   'GET /sites': { summary: 'The sites the key can see.', response: 'A list of sites.' },
   'GET /sites/:id': { summary: 'One site.', response: 'The site.' },
   'GET /sites/:id/shared': { summary: 'The site’s name, formats and shared views.', response: 'Shared site data.' },

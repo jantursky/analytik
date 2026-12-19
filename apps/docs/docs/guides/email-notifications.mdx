@@ -11,6 +11,20 @@ Analytik can email you so you do not have to open the dashboard. There are three
 
 Nothing is sent until you configure a sender and turn at least one message on.
 
+## Spike and drop alerts
+
+Each site can have up to 10 alert rules under **Settings → Alerts**: visitors, or a goal, rising or falling by a percentage. The scheduled job compares the last full hour (or yesterday, in the site's time zone) with the same hour or day a week earlier, and stays quiet while that earlier number is below the rule's minimum. A rule is sent at most once a day, by email when a sender and a recipient are set, and to every [outgoing webhook](/guides/webhooks-and-api#outgoing-webhooks) that takes alerts, so webhooks work without email. An hourly rule needs the job to run every hour: a job that runs once a day only ever checks the hour before it.
+
+The same rules can be set through the API, as `alertRules` on the site:
+
+```json
+{
+  "alertRules": [
+    { "metric": "goal", "goal": "signup", "window": "day", "direction": "down", "percent": 50, "minimum": 10 }
+  ]
+}
+```
+
 ## 1. Configure a sender
 
 Pass `email` to `createAnalytik()`. The helpers in `analytik/email` use only `fetch`, so they run on Workers and Node.
@@ -41,7 +55,7 @@ Your own sender is a function `(message: EmailMessage) => Promise<void>` that th
 
 ## 2. Run the schedule
 
-Payment alerts need nothing more. The summary and the tracker-down alert need something to call Analytik about once an hour. It is safe to call more often: each email goes out once.
+Payment alerts need nothing more. The summary, the tracker-down alert and the alert rules need something to call Analytik about once an hour. It is safe to call more often: each email goes out once.
 
 **Cloudflare Workers**: add a cron trigger and call `scheduled()` (the Cloudflare template already does):
 

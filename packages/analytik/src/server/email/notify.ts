@@ -1,14 +1,18 @@
 import { DAY, HOUR, startOfBucket, tzOffset } from '../../shared/time'
 import type { ApiKey, Payment } from '../../shared/types'
+import { alertRuleKey } from '../alert-rules'
+import { checkAlert } from '../alerts'
 import type { Context } from '../context'
 import { type SiteRecord, listSites } from '../sites'
 import { breakdown } from '../stats/breakdown'
 import { overview } from '../stats/overview'
 import { toStatsQuery } from '../stats/query'
+import { type AlertNotice, alertLine, deliverNotice, wantsWebhook } from '../webhooks'
 import {
   type SiteSummaryData,
   type SummaryData,
   oneLine,
+  renderAlert,
   renderDown,
   renderKeyEvent,
   renderPayment,
@@ -201,6 +205,47 @@ async function sendDown(ctx: Context, to: string, alerted: string[], errors: unk
   }
 }
 
+/** One channel's send of an alert, once a day. A failed one frees its key, so the next run tries again. */
+async function webhookOnce(ctx: Context, key: string, site: SiteRecord, notice: AlertNotice): Promise<boolean> {
+  if (!(await wantsWebhook(ctx, site.id, 'alert')) || !(await claim(ctx, key))) return false
+  await deliverNotice(ctx, site, 'alert', () => notice, null)
+  await markSent(ctx, key)
+  return true
+}
+
+/** The sites' own spike and drop rules, sent by email and to webhooks, each rule at most once a day. */
+async function sendAlerts(
+  ctx: Context,
+  to: string | null,
+  url: string | undefined,
+  alerted: string[],
+  errors: unknown[],
+): Promise<void> {
+  for (const site of await listSites(ctx)) {
+    if (site.paused) continue
+    for (const rule of site.alertRules) {
+      try {
+        const found = await checkAlert(ctx, site, rule)
+        if (!found) continue
+        const notice: AlertNotice = {
+          type: 'alert',
+          metric: rule.metric,
+          goal: rule.goal ?? null,
+          window: rule.window,
+          ...found,
+          ts: ctx.now(),
+        }
+        const key = `alert:${site.id}:${localDate(ctx.now(), site.timezone)}:${alertRuleKey(rule)}`
+        const hooked = await webhookOnce(ctx, `${key}:webhook`, site, notice)
+        const mailed = to ? await sendOnce(ctx, `${key}:email`, to, renderAlert(site, alertLine(notice), url)) : false
+        if (hooked || mailed) alerted.push(site.id)
+      } catch (error) {
+        errors.push(error)
+      }
+    }
+  }
+}
+
 /** Thrown by the scheduled work when something failed; `result` says what was sent before it did. */
 export class ScheduledError extends Error {
   constructor(
@@ -212,19 +257,27 @@ export class ScheduledError extends Error {
   }
 }
 
-/** The hourly job: the due summary and the tracker-down alerts. A failure in one does not stop the other. */
+/**
+ * The hourly job: the due summary, the tracker-down alerts and the sites' alert rules. A failure in one does not stop
+ * the others. Alert rules also reach webhooks, so they run without an email sender.
+ */
 export async function runScheduled(ctx: Context, url: string | undefined): Promise<ScheduledResult> {
   const result: ScheduledResult = { summary: null, down: [] }
   const settings = await getEmailSettings(ctx)
   const to = recipient(ctx, settings)
-  if (!to) return result
+  const link = ctx.email?.url ?? url
   const errors: unknown[] = []
-  try {
-    result.summary = await sendSummary(ctx, settings, to, ctx.email?.url ?? url)
-  } catch (error) {
-    errors.push(error)
+  if (to) {
+    try {
+      result.summary = await sendSummary(ctx, settings, to, link)
+    } catch (error) {
+      errors.push(error)
+    }
+    if (settings.down) await sendDown(ctx, to, result.down, errors)
   }
-  if (settings.down) await sendDown(ctx, to, result.down, errors)
+  const alerted: string[] = []
+  await sendAlerts(ctx, to, link, alerted, errors)
+  if (alerted.length > 0) result.alerts = alerted
   if (errors.length > 0) throw new ScheduledError(errors, result)
   return result
 }

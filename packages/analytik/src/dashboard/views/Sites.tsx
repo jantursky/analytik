@@ -1,7 +1,7 @@
 import { motion } from 'motion/react'
 import { useState } from 'react'
 
-import type { Site, SiteSummary } from '../../shared/types'
+import type { Rollup, Site, SiteSummary } from '../../shared/types'
 import type { ApiClient } from '../api'
 import { requestKey } from '../context'
 import { useResource } from '../data'
@@ -94,6 +94,7 @@ function SiteCard({
   client,
   site,
   data,
+  pageviews,
   failed,
   foot,
   trend,
@@ -107,6 +108,7 @@ function SiteCard({
   client: ApiClient
   site: Site
   data: SiteSummary | undefined
+  pageviews: number | undefined
   failed: boolean
   /** The period's caption under the visitor number. */
   foot: string
@@ -177,7 +179,11 @@ function SiteCard({
           {visitors}
           {data?.previous && !failed && <DeltaBadge change={visitorChange(data)} />}
         </span>
-        <span className="analytik-muted">{t(foot)}</span>
+        <span className="analytik-muted">
+          {t(foot)}
+          {pageviews !== undefined &&
+            ` · ${t('{count, plural, one {# pageview} other {# pageviews}}', { count: pageviews })}`}
+        </span>
         {data?.traffic && spark(data.traffic, formatNumber)}
         {takesPayments &&
           data?.sales &&
@@ -273,6 +279,10 @@ export function SitesOverview({
   const summary = useResource<SiteSummary[]>(requestKey('summary', period.value, to, sites.length), () =>
     client.summary({ from, to }, { series: period.series, compare: true, fresh: refreshed }),
   )
+  const totals = useResource<Rollup>(requestKey('rollup', period.value, to, sites.length), () =>
+    client.rollup({ from, to }, refreshed),
+  )
+  const pageviews = new Map(totals.data?.sites.map((row) => [row.siteId, row.pageviews]))
   // What the page showed when Refresh was pressed; the request is under way until the answer or the error is a new one.
   const [waiting, setWaiting] = useState<{ data: unknown; error: unknown }>()
   const refreshing = !!waiting && summary.data === waiting.data && summary.error === waiting.error
@@ -282,6 +292,7 @@ export function SitesOverview({
     setRefreshed(true)
     setNow(Math.floor(Date.now() / MINUTE) * MINUTE)
     summary.reload()
+    totals.reload()
   }
   const summaries = new Map((summary.data ?? []).map((row) => [row.siteId, row]))
   const { by, descending } = parseSort(values.sitesSort)
@@ -349,6 +360,19 @@ export function SitesOverview({
           )}
         </div>
       </div>
+      {/* With one site its card says the same. */}
+      {sites.length > 1 && totals.data && (
+        <dl className="analytik-stats analytik-rollup" aria-label={t('All sites together')}>
+          <div className="analytik-stat">
+            <dt className="analytik-stat-label">{t('Visitors')}</dt>
+            <dd className="analytik-stat-value">{formatNumber(totals.data.visitors)}</dd>
+          </div>
+          <div className="analytik-stat">
+            <dt className="analytik-stat-label">{t('Pageviews')}</dt>
+            <dd className="analytik-stat-value">{formatNumber(totals.data.pageviews)}</dd>
+          </div>
+        </dl>
+      )}
       <motion.ul className="analytik-site-grid" aria-label={t('Sites')} variants={hold}>
         {sorted.map((site, index) => (
           <SiteCard
@@ -357,6 +381,7 @@ export function SitesOverview({
             client={client}
             site={site}
             data={summaries.get(site.id)}
+            pageviews={pageviews.get(site.id)}
             failed={!!summary.error}
             foot={period.foot}
             trend={{ from, step: period.series === 'hour' ? HOUR : DAY }}

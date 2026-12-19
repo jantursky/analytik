@@ -9,7 +9,11 @@ import { Actions, Card, ConfirmButton, CopyButton, Field, Status, useOutcome } f
 import { MultiSelect } from '../ui/multi-select'
 import { Select } from '../ui/select'
 
-const EVENT_LABELS: Record<WebhookEvent, string> = { goal: msg('Goals'), payment: msg('Payments') }
+const EVENT_LABELS: Record<WebhookEvent, string> = {
+  goal: msg('Goals'),
+  payment: msg('Payments'),
+  alert: msg('Alerts'),
+}
 
 const FORMATS: { value: WebhookFormat; label: string }[] = [
   { value: 'json', label: msg('Signed JSON') },

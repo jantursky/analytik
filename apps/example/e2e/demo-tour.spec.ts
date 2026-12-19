@@ -17,6 +17,11 @@ const FEATURES = [
   'annotations',
   'erase',
   'keys',
+  'targets',
+  'properties',
+  'bots',
+  'import',
+  'changelog',
 ] as const
 
 const day = (offset: number): string => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10)

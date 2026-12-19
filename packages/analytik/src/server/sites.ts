@@ -6,6 +6,7 @@ import {
   DEFAULT_GROUPS,
   type DefaultsGroup,
   type ChannelRule,
+  type AlertRule,
   type GoalTarget,
   type PathRule,
   type PaymentProvider,
@@ -15,6 +16,7 @@ import {
   type TargetPeriod,
 } from '../shared/types'
 import { cleanDomain } from '../shared/url'
+import { parseAlertRules } from './alert-rules'
 import { AnalytikError, type Context } from './context'
 import { parseChannelRules } from './channel-rules'
 import { parsePathRules } from './path-rules'
@@ -57,6 +59,7 @@ interface SiteRow {
   path_rules: string
   channel_rules: string
   targets: string
+  alert_rules: string
   vitals_sample: number
   share_token: string | null
   color: string | null
@@ -89,6 +92,7 @@ function toRecord(row: SiteRow): SiteRecord {
     pathRules: parseJson<PathRule[]>(row.path_rules, []),
     channelRules: parseJson<ChannelRule[]>(row.channel_rules, []),
     targets: parseJson<GoalTarget[]>(row.targets, []),
+    alertRules: parseJson<AlertRule[]>(row.alert_rules, []),
     vitalsSample: row.vitals_sample,
     createdAt: row.created_at,
     apiKeyHash: row.api_key_hash,
@@ -160,6 +164,8 @@ export interface SiteInput {
   channelRules?: ChannelRule[]
   /** Targets for goals, at most 20; replaces the list. */
   targets?: GoalTarget[]
+  /** Spike and drop alerts, at most 10; replaces the list. */
+  alertRules?: AlertRule[]
   /** Percent of page views, 0 to 100, that measure Core Web Vitals; 0 is off. */
   vitalsSample?: number
   /** Set or (with null) remove a provider's webhook secret. */
@@ -248,6 +254,7 @@ function validate(input: Record<string, unknown>, current: SiteRecord | null): C
     })
     columns.targets = JSON.stringify(targets)
   }
+  if (input.alertRules !== undefined) columns.alert_rules = JSON.stringify(parseAlertRules(input.alertRules))
   if (input.vitalsSample !== undefined) {
     const sample = input.vitalsSample
     if (typeof sample !== 'number' || !Number.isInteger(sample) || sample < 0 || sample > 100) {
@@ -349,6 +356,7 @@ export async function createSite(
     ignored_ips: '[]',
     ignore_admins: false,
     targets: '[]',
+    alert_rules: '[]',
     ...inherited,
     ...columns,
     api_key_hash: await hashApiKey(apiKey),
@@ -401,6 +409,7 @@ export async function deleteSite(ctx: Context, id: string): Promise<void> {
       'site_icons',
       'outbound_webhooks',
       'event_keys',
+      'search_console',
     ]
       .map((table) => ({ sql: `DELETE FROM ${table} WHERE site_id = ?`, params: [id] }))
       .concat({ sql: 'DELETE FROM sites WHERE id = ?', params: [id] }),

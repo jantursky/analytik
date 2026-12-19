@@ -3,6 +3,7 @@ import type { PrivacyMode } from '../shared/types'
 import type { Storage } from '../storage/types'
 import { clientIpFrom } from './request'
 import type { EmailOptions } from './email/types'
+import { type SearchConsoleConfig, searchConsoleConfig } from './search-console-config'
 import { createIngestLimiter, type IngestLimiter } from './ingest-limit'
 import { createStatsCache, type StatsCache } from './stats/cache'
 import type { AdminAuth, AllowedOrigins, AnalytikHooks, CreateAnalytikOptions, Geo } from './types'
@@ -46,6 +47,8 @@ export interface Context {
   rateLimit: { perClient: number | false; perSite: number | false; store: 'memory' | 'database' }
   /** The most page views and goals one session takes. */
   limits: { eventsPerSession: number }
+  /** The Google OAuth client of the keyword report; undefined keeps the report off. */
+  searchConsole: SearchConsoleConfig | undefined
   /** Results of the aggregate stats reads, kept for `ttlMs`. */
   statsCache: StatsCache
   /** Requests per minute for one API key, and for its costly routes; `false` turns a limit off. */
@@ -100,6 +103,7 @@ export function createContext(options: CreateAnalytikOptions): Context {
       store: options.rateLimit?.store ?? 'memory',
     },
     limits: { eventsPerSession: options.limits?.eventsPerSession ?? 500 },
+    searchConsole: searchConsoleConfig(options),
     statsCache: createStatsCache(options.statsCache?.ttlMs ?? 10_000),
     keyRateLimit: {
       perMinute: options.keyRateLimit?.perMinute ?? 120,

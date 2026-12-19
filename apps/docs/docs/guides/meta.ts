@@ -11,6 +11,7 @@ export default defineMeta({
     'payments',
     'bot-traffic',
     'email-notifications',
+    'search-console',
     'webhooks-and-api',
     'api-keys',
     'mcp',

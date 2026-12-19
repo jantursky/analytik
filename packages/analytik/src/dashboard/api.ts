@@ -37,6 +37,9 @@ import type {
   SiteDefaults,
   SyncField,
   SyncPreview,
+  Rollup,
+  SearchConsoleStatus,
+  SearchReport,
   SiteSummary,
   TargetsResult,
   TestDataInput,
@@ -154,7 +157,14 @@ export interface ApiClient {
   login(password: string): Promise<unknown>
   logout(): Promise<unknown>
   /** Whether this browser is signed in, and how admins sign in: `password`, `custom` (the `verify()` option) or `none`. */
-  me(): Promise<{ loggedIn: boolean; login: 'password' | 'custom' | 'none' }>
+  me(): Promise<{ loggedIn: boolean; login: 'password' | 'custom' | 'none'; searchConsole?: boolean }>
+  /** The site's Search Console link. These five answer only where the server has a Google client. */
+  searchConsole(siteId: string): Promise<SearchConsoleStatus>
+  /** Google's consent page; `back` is where the browser returns, when it is on the server's own origin. */
+  connectSearchConsole(siteId: string, back: string): Promise<{ url: string }>
+  setSearchProperty(siteId: string, property: string): Promise<SearchConsoleStatus>
+  unlinkSearchConsole(siteId: string): Promise<unknown>
+  searchReport(siteId: string, range: { from: number; to: number; tz?: string }): Promise<SearchReport>
   sites(): Promise<Site[]>
   /**
    * Every site's visitors, revenue and orders in the range (default the last 24 hours) and who is online. `series`
@@ -164,6 +174,8 @@ export interface ApiClient {
     range?: { from: number; to: number },
     options?: { series?: 'hour' | 'day'; compare?: boolean; fresh?: boolean },
   ): Promise<SiteSummary[]>
+  /** All sites added up in the range, and what each contributes; `fresh` skips the cache. */
+  rollup(range: { from: number; to: number }, fresh?: boolean): Promise<Rollup>
   /** The address this browser reaches the server from, as ingest would see it; null when the server can't tell. */
   myIp(): Promise<{ ip: string | null }>
   /** The running version and the newest release, when the server could look it up. */
@@ -391,6 +403,16 @@ export function createApiClient(api: string, fetcher: Fetcher = (input, init) =>
       if (params && options.compare) params.set('compare', '1')
       return get('/summary', params, options.fresh)
     },
+    searchConsole: (id) => get(`${site(id)}/search-console`),
+    connectSearchConsole: (id, back) => write('POST', `${site(id)}/search-console/connect`, { back }),
+    setSearchProperty: (id, property) => write('PUT', `${site(id)}/search-console`, { property }),
+    unlinkSearchConsole: (id) => write('DELETE', `${site(id)}/search-console`),
+    searchReport: (id, range) => {
+      const params = new URLSearchParams({ from: iso(range.from), to: iso(range.to) })
+      if (range.tz) params.set('tz', range.tz)
+      return get(`${site(id)}/search-console/report`, params)
+    },
+    rollup: (range, fresh) => get('/rollup', new URLSearchParams({ from: iso(range.from), to: iso(range.to) }), fresh),
     site: (id) => get(site(id)),
     sharedSite: (id) =>
       get<{
@@ -410,6 +432,7 @@ export function createApiClient(api: string, fetcher: Fetcher = (input, init) =>
           pathRules: [],
           channelRules: [],
           targets: [],
+          alertRules: [],
           vitalsSample: 0,
           nameSynced: false,
           ...shared.site,

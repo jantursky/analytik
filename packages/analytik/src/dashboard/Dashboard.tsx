@@ -8,7 +8,8 @@ import { createApiClient, type Fetcher } from './api'
 import { BrandMark } from './brand'
 import { DashboardProvider, requestKey } from './context'
 import { Credits } from './credits'
-import { useResource } from './data'
+import { canRefresh, useResource } from './data'
+import { dateKey } from './format'
 import { loadMessages, type Messages, msg, resolveLanguage, setLanguage, t } from './i18n'
 import { Icon } from './icons'
 import { LanguageSwitch } from './language-switch'
@@ -25,12 +26,12 @@ import {
   PreferencesProvider,
   usePreferencesStore,
 } from './preferences'
-import { customRange, type DateRange, presetRange, shiftRange } from './range'
+import { customRange, type DateRange, intervalFor, presetRange, shiftRange } from './range'
 import { sameFilters } from './segments'
 import { useShortcuts } from './shortcuts'
 import { NEXT_THEME, ThemeToggle } from './theme-toggle'
 import { ComparePicker, FilterBar, IntervalPicker, RangePicker } from './Toolbar'
-import { ConfirmButton, FaviconsContext, type FaviconSource, SiteTile, Status } from './ui'
+import { ConfirmButton, FaviconsContext, type FaviconSource, LastUpdated, SiteTile, Status } from './ui'
 import { LayerContext } from './ui/layer'
 import { rangeLabel } from './ui/date-picker'
 import { Select } from './ui/select'
@@ -228,6 +229,7 @@ const NEW_SITE = '\u0000new'
 const IMPORT_DATA = '\u0000import'
 // A live refresh reads the whole range again; once a minute keeps that affordable on metered databases.
 const LIVE_MS = 60_000
+const YEAR_MS = 365 * 24 * 3_600_000
 
 /** The time now; read by name so event handlers may call it. */
 const clock = (): number => Date.now()
@@ -386,6 +388,29 @@ export function Dashboard({
     setCompare(next)
     preferences.update({ compare: next })
   }
+  // What a zoomed chart goes back to. It counts only while the range is still the one the zoom set.
+  const [zoomed, setZoomed] = useState<{ range: DateRange; before: DateRange; compare?: Comparison }>()
+  const isZoomed = zoomed?.range === range
+  const zoom = (start: number, end: number | undefined): void => {
+    // A bucket such as a week may begin before the range does.
+    const from = Math.max(start, range.from)
+    const to = Math.min(end ?? range.to, range.to)
+    // Buckets of a day or more are cut in the site's timezone: the range takes their dates, not their instants.
+    const days =
+      range.interval === 'hour' ? null : customRange(dateKey(from, site?.timezone), dateKey(to - 1, site?.timezone))
+    const next: DateRange = days ?? { preset: 'custom', from, to, interval: intervalFor(from, to) }
+    setZoomed({ range: next, before: isZoomed ? zoomed.before : range, compare: isZoomed ? zoomed.compare : compare })
+    setChoicesSettled(true)
+    setRange(next)
+    // A year earlier would overlap a range longer than a year.
+    if (compare === 'year' && next.to - next.from > YEAR_MS) setCompare(undefined)
+  }
+  const resetZoom = (): void => {
+    if (!zoomed) return
+    setRange(renew(zoomed.before))
+    setCompare(zoomed.compare)
+    setZoomed(undefined)
+  }
   const segments = parseSegments(preferences.values.segments)
   // Set while rendering, as React allows for a component's own state, rather than in an effect that renders twice.
   const linked = pendingSegment ? segments.find((s) => s.id === pendingSegment) : undefined
@@ -471,12 +496,21 @@ export function Dashboard({
   })
 
   const liveOn = live && range.preset !== 'custom'
+  const [refreshedAt, setRefreshedAt] = useState(clock)
+  // Hidden or offline, nothing is asked; a connection that comes back is refreshed at once.
   useEffect(() => {
     if (!liveOn) return
-    const timer = setInterval(() => {
-      if (document.visibilityState === 'visible') setRange(renew)
-    }, LIVE_MS)
-    return () => clearInterval(timer)
+    const tick = (): void => {
+      if (!canRefresh()) return
+      setRange(renew)
+      setRefreshedAt(clock())
+    }
+    const timer = setInterval(tick, LIVE_MS)
+    addEventListener('online', tick)
+    return () => {
+      clearInterval(timer)
+      removeEventListener('online', tick)
+    }
   }, [liveOn])
 
   const list = sites.data ?? []
@@ -568,6 +602,7 @@ export function Dashboard({
   }
   const refresh = (): void => {
     client.clearCache()
+    setRefreshedAt(clock())
     if (range.preset === 'custom') setGeneration((g) => g + 1)
     else setRange(renew(range))
   }
@@ -648,6 +683,7 @@ export function Dashboard({
         compare={compare}
         known={known}
         onFilter={addFilter}
+        onZoom={zoom}
         onSiteChange={sites.reload}
         onViewChange={(next, section) => {
           setView(next)
@@ -715,6 +751,12 @@ export function Dashboard({
               <>
                 <RangePicker range={range} onChange={chooseRange} />
                 <IntervalPicker range={range} onChange={chooseRange} />
+                {isZoomed && (
+                  <button type="button" className="analytik-pill" onClick={resetZoom}>
+                    <Icon name="reset" />
+                    {t('Reset zoom')}
+                  </button>
+                )}
                 <ComparePicker compare={compare} onChange={chooseCompare} />
                 <Switch
                   className="analytik-pill analytik-live-toggle"
@@ -725,6 +767,7 @@ export function Dashboard({
                   <span className="analytik-live-dot" data-idle={liveOn ? undefined : ''} aria-hidden="true" />
                   {t('Live')}
                 </Switch>
+                {liveOn && <LastUpdated at={refreshedAt} />}
                 <Tooltip label={t('Refresh')}>
                   <button
                     type="button"

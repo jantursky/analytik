@@ -195,7 +195,28 @@ export interface PaymentNotice {
   ts: number
   source: string | null
 }
-export type Notice = GoalNotice | PaymentNotice | { type: 'test'; ts: number }
+export interface AlertNotice {
+  type: 'alert'
+  metric: 'visitors' | 'goal'
+  goal: string | null
+  window: 'hour' | 'day'
+  current: number
+  previous: number
+  /** Percent from the same window a week earlier; negative for a drop. */
+  change: number
+  from: number
+  to: number
+  ts: number
+}
+export type Notice = GoalNotice | PaymentNotice | AlertNotice | { type: 'test'; ts: number }
+
+/** `visitors up 250% in the last hour (70, a week earlier 20)`, for the chat line and the email. */
+export function alertLine(alert: AlertNotice): string {
+  const what = alert.metric === 'goal' ? `goal ${alert.goal}` : 'visitors'
+  const when = alert.window === 'hour' ? 'in the last hour' : 'yesterday'
+  const way = alert.change < 0 ? 'down' : 'up'
+  return `${what} ${way} ${Math.abs(alert.change)}% ${when} (${alert.current}, a week earlier ${alert.previous})`
+}
 
 function money(amount: number, currency: string): string {
   try {
@@ -213,6 +234,7 @@ export function chatLine(site: SiteRecord, notice: Notice): string {
     const verb = notice.kind === 'refund' ? 'refund of' : 'payment of'
     return `${site.name}: ${verb} ${money(notice.amount, notice.currency)} via ${notice.provider}`
   }
+  if (notice.type === 'alert') return `${site.name}: ${alertLine(notice)}`
   return `${site.name}: test message from analytik`
 }
 
@@ -282,20 +304,28 @@ async function sourceOf(ctx: Context, siteId: string, sessionId: string | null):
   return row?.source ?? null
 }
 
-/** Sends a goal or payment to the site's webhooks that want it. Never throws. */
+/** The site's webhooks that are on and want this kind of message. */
+async function subscribers(ctx: Context, siteId: string, kind: WebhookEvent): Promise<WebhookRow[]> {
+  const rows = await ctx.storage.query<WebhookRow>(
+    `SELECT ${COLUMNS} FROM outbound_webhooks WHERE site_id = ? AND paused = 0`,
+    [siteId],
+  )
+  return rows.filter((row) => parseEvents(row.events).includes(kind))
+}
+
+export const wantsWebhook = async (ctx: Context, siteId: string, kind: WebhookEvent): Promise<boolean> =>
+  (await subscribers(ctx, siteId, kind)).length > 0
+
+/** Sends a goal, payment or alert to the site's webhooks that want it. Never throws. */
 export async function deliverNotice(
   ctx: Context,
   site: SiteRecord,
   kind: WebhookEvent,
-  notice: (source: string | null) => GoalNotice | PaymentNotice,
+  notice: (source: string | null) => GoalNotice | PaymentNotice | AlertNotice,
   sessionId: string | null,
 ): Promise<void> {
   try {
-    const rows = await ctx.storage.query<WebhookRow>(
-      `SELECT ${COLUMNS} FROM outbound_webhooks WHERE site_id = ? AND paused = 0`,
-      [site.id],
-    )
-    const wanted = rows.filter((row) => parseEvents(row.events).includes(kind))
+    const wanted = await subscribers(ctx, site.id, kind)
     if (wanted.length === 0) return
     const message = notice(await sourceOf(ctx, site.id, sessionId))
     await Promise.all(wanted.map((row) => deliver(ctx, site, row, message)))

@@ -83,6 +83,7 @@ export function Revenue() {
       ),
     },
     {
+      phone: false,
       key: 'provider',
       label: t('Provider'),
       sort: 'provider',
@@ -97,6 +98,7 @@ export function Revenue() {
       },
     },
     {
+      phone: false,
       key: 'attribution',
       label: t('Attributed by'),
       sort: 'attribution',
@@ -113,7 +115,7 @@ export function Revenue() {
 
   return (
     <View>
-      <Status loading={overview.loading && !data} error={overview.error} onRetry={overview.reload}>
+      <Status skeleton="stats" loading={overview.loading && !data} error={overview.error} onRetry={overview.reload}>
         {data && (
           <div className="analytik-stats">
             <StatTile label={t('Revenue')} delta={data.revenue} format={short} exact={money} />
@@ -124,7 +126,7 @@ export function Revenue() {
         )}
       </Status>
       <Card title={t('Revenue')}>
-        <Status loading={series.loading && !series.data} error={series.error} onRetry={series.reload}>
+        <Status skeleton="chart" loading={series.loading && !series.data} error={series.error} onRetry={series.reload}>
           <TrafficChart points={series.data ?? []} metric="revenue" reload={series.reload} />
         </Status>
       </Card>
@@ -137,6 +139,7 @@ export function Revenue() {
       <DataTable
         title={t('Payments')}
         columns={columns}
+        phoneColumnsId="payments"
         basis={requestKey('payments', site.id)}
         load={({ filters, ...request }) =>
           client.payments(site.id, {

@@ -5,7 +5,8 @@ import { isTestDomain } from '../shared/test-sites'
 import type { Delta, Site } from '../shared/types'
 import { BrandMark } from './brand'
 import { Sparkline } from './charts'
-import { formatChange } from './format'
+import { useOnline } from './data'
+import { formatChange, formatTime } from './format'
 import { t } from './i18n'
 import { Icon, type IconName } from './icons'
 import { Dialog } from './ui/dialog'
@@ -310,13 +311,52 @@ export function ErrorNote({
   )
 }
 
-/** Shows children once loaded; a busy state before and an alert on error. */
+/** How old a polled view is, and why it is not being refreshed. */
+export function LastUpdated({ at, failed }: { at: number | undefined; failed?: boolean }) {
+  const online = useOnline()
+  if (at === undefined) return null
+  const time = formatTime(at)
+  return (
+    <p className="analytik-updated" data-stale={!online || failed ? '' : undefined}>
+      {!online
+        ? t('Offline. Last updated {time}', { time })
+        : failed
+          ? t('Could not refresh. Last updated {time}', { time })
+          : t('Last updated {time}', { time })}
+    </p>
+  )
+}
+
+/** The shape of the content that is loading, so its placeholder takes about the same room. */
+export type SkeletonShape = 'text' | 'list' | 'stats' | 'chart' | 'table' | 'map'
+
+const SKELETON_BLOCKS: Record<SkeletonShape, number> = { text: 2, list: 6, stats: 4, chart: 1, table: 8, map: 1 }
+
+/** Placeholder blocks with a status message for assistive technology. */
+function Skeleton({ shape, blocks = SKELETON_BLOCKS[shape] }: { shape: SkeletonShape; blocks?: number }) {
+  return (
+    <div className="analytik-loading analytik-skeleton" data-shape={shape} role="status">
+      <span className="analytik-sr-only">{t('Loading…')}</span>
+      {Array.from({ length: blocks }, (_, i) => (
+        <span key={i} className="analytik-skeleton-block" aria-hidden="true" />
+      ))}
+    </div>
+  )
+}
+
+/** Shows children once loaded; a skeleton before and an alert on error. */
 export function Status({
   loading,
   error,
   onRetry,
+  skeleton = 'text',
+  blocks,
   children,
 }: {
+  /** The shape of the placeholder shown while loading. */
+  skeleton?: SkeletonShape
+  /** How many placeholder blocks, when the shape's usual number is wrong, e.g. a table's page size. */
+  blocks?: number
   loading: boolean
   error?: Error
   /** Shows a Retry button on an error; it loads the data again and says when that worked. */
@@ -339,13 +379,7 @@ export function Status({
       </ErrorNote>
     )
   }
-  if (loading) {
-    return (
-      <p className="analytik-loading" role="status">
-        {t('Loading…')}
-      </p>
-    )
-  }
+  if (loading) return <Skeleton shape={skeleton} blocks={blocks} />
   return retried ? (
     <>
       <span className="analytik-sr-only" role="status">

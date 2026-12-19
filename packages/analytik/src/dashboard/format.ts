@@ -137,6 +137,9 @@ export function formatNumber(value: number): string {
   return Math.abs(value) < 10000 ? formatters().integer.format(value) : formatters().compact.format(value)
 }
 
+/** A number with at most one decimal, such as an average position. */
+export const formatDecimal = (value: number): string => formatters().numbers({ maximumFractionDigits: 1 }).format(value)
+
 /** A share of a whole (0 to 1) as a percentage: whole percent, but one decimal below 1%, and `<0.1%` for less. */
 export function formatShare(share: number): string {
   if (share >= 0.01 || share <= 0) return formatters().percent.format(share)

@@ -29,7 +29,7 @@ describe('outgoing webhooks in the settings', () => {
     await waitFor(() => container.querySelector('input[aria-label="Signing secret"]'))
     expect(api.find('POST', '/sites/site_1/webhooks')[0]?.body).toEqual({
       url: 'https://hooks.example.com/services/secret-path',
-      events: ['goal', 'payment'],
+      events: ['goal', 'payment', 'alert'],
       format: 'json',
     })
     await waitFor(() => container.querySelector('.analytik-share-list'))

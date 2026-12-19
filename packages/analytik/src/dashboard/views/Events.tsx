@@ -28,6 +28,7 @@ export function Events() {
   const columns: Column<EventRow>[] = [
     { key: 'time', label: t('Time'), sort: 'time', render: (e) => formatDateTime(e.ts, site.timezone) },
     {
+      phone: false,
       key: 'type',
       label: t('Type'),
       sort: 'type',
@@ -49,7 +50,7 @@ export function Events() {
         </>
       ),
     },
-    { key: 'visitor', label: t('Visitor'), render: (e) => <VisitorCell id={e.visitorId} /> },
+    { phone: false, key: 'visitor', label: t('Visitor'), render: (e) => <VisitorCell id={e.visitorId} /> },
   ]
   return (
     <View>
@@ -58,6 +59,7 @@ export function Events() {
       <DataTable
         title={name ? t('“{name}” events', { name }) : t('Events')}
         columns={columns}
+        phoneColumnsId="events"
         basis={requestKey('events', site.id, query.filters, name)}
         load={({ filters: picked, ...request }) =>
           client.events(site.id, {

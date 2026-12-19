@@ -125,7 +125,12 @@ export function logout(ctx: Context, c: HonoContext): Response {
 /** GET /auth/me: whether the caller is logged in and how the dashboard should offer login. */
 export async function me(ctx: Context, c: HonoContext): Promise<Response> {
   const login = !ctx.admin ? 'none' : isPasswordAuth(ctx.admin) ? 'password' : 'custom'
-  return c.json({ loggedIn: (await adminMethod(ctx, c)) !== null, login })
+  return c.json({
+    loggedIn: (await adminMethod(ctx, c)) !== null,
+    login,
+    // The dashboard shows the keyword report only where the server has a Google client.
+    ...(ctx.searchConsole && { searchConsole: true }),
+  })
 }
 
 /**

@@ -2,6 +2,9 @@ import { expect, test } from '@playwright/test'
 
 import { watchErrors } from './helpers'
 
+// Numbers count up as they appear; without motion they read as their final value at once.
+test.use({ reducedMotion: 'reduce' })
+
 test('comparing with the previous period puts the choice in the address and shows changes', async ({ page }) => {
   const errors = watchErrors(page)
   await page.goto('/#full')
@@ -29,7 +32,7 @@ test('a click on a breakdown row adds a filter chip that can be removed', async 
   await expect(filters).toBeVisible()
   await expect(page).toHaveURL(/[?&]f\./)
   await filters.getByRole('button', { name: /^Remove filter/ }).click()
-  await expect(filters).toBeHidden()
+  await expect(filters.getByRole('button', { name: /^Remove filter/ })).toHaveCount(0)
   await expect(page).not.toHaveURL(/[?&]f\./)
   expect(errors).toEqual([])
 })
@@ -37,10 +40,8 @@ test('a click on a breakdown row adds a filter chip that can be removed', async 
 test('an excluding filter in the address shows as a chip and takes the visits out', async ({ page }) => {
   const errors = watchErrors(page)
   await page.goto('/?section=overview&range=30d#full')
-  const visitors = page
-    .locator('.analytik-main')
-    .getByText(/^[\d,]+$/)
-    .first()
+  // The summary's own number: a list further down may load before it.
+  const visitors = page.locator('.analytik-overview .analytik-stat-value').first()
   await expect(visitors).toBeVisible()
   const all = Number((await visitors.innerText()).replace(/,/g, ''))
 
@@ -54,17 +55,15 @@ test('an excluding filter in the address shows as a chip and takes the visits ou
   await expect.poll(async () => Number((await visitors.innerText()).replace(/,/g, ''))).toBeLessThan(all)
 
   await filters.getByRole('button', { name: /^Remove filter/ }).click()
-  await expect(filters).toBeHidden()
+  await expect(filters.getByRole('button', { name: /^Remove filter/ })).toHaveCount(0)
   expect(errors).toEqual([])
 })
 
 test('a contains filter in the address narrows the visits to the ones that match', async ({ page }) => {
   const errors = watchErrors(page)
   await page.goto('/?section=overview&range=30d#full')
-  const visitors = page
-    .locator('.analytik-main')
-    .getByText(/^[\d,]+$/)
-    .first()
+  // The summary's own number: a list further down may load before it.
+  const visitors = page.locator('.analytik-overview .analytik-stat-value').first()
   await expect(visitors).toBeVisible()
   const all = Number((await visitors.innerText()).replace(/,/g, ''))
 

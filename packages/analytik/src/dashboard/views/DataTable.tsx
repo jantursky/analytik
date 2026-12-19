@@ -1,4 +1,13 @@
-import { createContext, type ReactNode, useContext, useEffect, useId, useRef, useState } from 'react'
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react'
 
 import { parseColumns } from '../../shared/choices'
 import type { Page } from '../../shared/types'
@@ -15,7 +24,7 @@ import { Card, Status } from '../ui'
 import { DateRangePicker } from '../ui/date-picker'
 import { Popover } from '../ui/popover'
 import { Select } from '../ui/select'
-import { type ArrangedColumn, arrangeColumns, columnChoice } from './columns'
+import { type ArrangedColumn, arrangeColumns, columnChoice, hiddenByDefault } from './columns'
 
 export interface Column<T> {
   key: string
@@ -24,6 +33,8 @@ export interface Column<T> {
   sort?: string
   /** Right-aligned, for numbers. */
   numeric?: boolean
+  /** `false` leaves the column out on a phone until it is picked in the Columns menu. */
+  phone?: boolean
   render: (row: T) => ReactNode
 }
 
@@ -65,6 +76,23 @@ export interface DataTableProps<T> {
   openLabel?: (row: T) => string
   /** Lets the admin hide and reorder the columns; the choice is saved under this name with the other preferences. */
   columnsId?: string
+  /** A table without `columnsId` but with `phone: false` columns: the name its phone choice is saved under. */
+  phoneColumnsId?: string
+}
+
+const PHONE = '(max-width: 640px)'
+const phoneQuery = (): MediaQueryList | undefined => (typeof matchMedia === 'function' ? matchMedia(PHONE) : undefined)
+
+function usePhone(): boolean {
+  return useSyncExternalStore(
+    (changed) => {
+      const query = phoneQuery()
+      query?.addEventListener('change', changed)
+      return () => query?.removeEventListener('change', changed)
+    },
+    () => phoneQuery()?.matches ?? false,
+    () => false,
+  )
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -187,17 +215,24 @@ export function DataTable<T>({
   onOpen,
   openLabel,
   columnsId,
+  phoneColumnsId = columnsId,
 }: DataTableProps<T>) {
+  const phone = usePhone()
   const { range, site } = useDashboard()
   const tableRef = useRef<HTMLTableElement>(null)
   const { values: preferences, update } = usePreferences()
-  const arranged = arrangeColumns(columns, columnsId ? parseColumns(preferences.columns, columnsId) : undefined)
+  // A phone starts with fewer columns and keeps its own choice, so picking columns there leaves the desktop alone.
+  const short = phone && !!phoneColumnsId && columns.some((column) => column.phone === false)
+  const choiceId = short ? `${phoneColumnsId}-phone` : columnsId
+  const defaults = short ? hiddenByDefault(columns) : undefined
+  const saved = choiceId ? parseColumns(preferences.columns, choiceId) : undefined
+  const arranged = arrangeColumns(columns, saved ?? defaults)
   const shownColumns = arranged.filter((item) => item.shown).map((item) => item.column)
   const arrange = (next: ArrangedColumn<T>[]): void => {
-    if (!columnsId) return
-    const { [columnsId]: _old, ...others } = isRecord(preferences.columns) ? preferences.columns : {}
-    const choice = columnChoice(next, columns)
-    const all = choice ? { ...others, [columnsId]: choice } : others
+    if (!choiceId) return
+    const { [choiceId]: _old, ...others } = isRecord(preferences.columns) ? preferences.columns : {}
+    const choice = columnChoice(next, columns, defaults?.hidden)
+    const all = choice ? { ...others, [choiceId]: choice } : others
     update({ columns: Object.keys(all).length ? all : undefined })
   }
   const searchId = useId()
@@ -301,11 +336,11 @@ export function DataTable<T>({
           ),
         )}
         <DateRangePicker range={shownRange} onChange={setOwnRange} />
-        {columnsId && (
+        {choiceId && (
           <ColumnsMenu
             arranged={arranged}
             onChange={arrange}
-            onReset={() => arrange(arrangeColumns(columns, undefined))}
+            onReset={() => arrange(arrangeColumns(columns, defaults))}
           />
         )}
         {narrowed && (
@@ -326,7 +361,7 @@ export function DataTable<T>({
           </button>
         )}
       </div>
-      <Status loading={!data} error={rows.error} onRetry={rows.reload}>
+      <Status skeleton="table" blocks={pageSize} loading={!data} error={rows.error} onRetry={rows.reload}>
         <FilterContext value={setFilter}>
           {data?.items.length ? (
             <div className="analytik-table-wrap">

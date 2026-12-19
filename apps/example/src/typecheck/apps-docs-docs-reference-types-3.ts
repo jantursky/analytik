@@ -20,6 +20,8 @@ interface Site {
   channelRules: ChannelRule[]
   /** Targets for goals, at most 20. */
   targets: GoalTarget[]
+  /** Spike and drop alerts, at most 10. */
+  alertRules: AlertRule[]
   /** Percent of page views, 0 to 100, that measure Core Web Vitals; 0 turns it off. */
   vitalsSample: number
   createdAt: number // Unix milliseconds

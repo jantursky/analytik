@@ -166,6 +166,20 @@ export const analytik = createClient({ site: 'SITE_ID', api: 'https://analytics.
 analytik.track('signup', { plan: 'pro' })
 ```
 
+## No-JavaScript tracking
+
+Where a script cannot run (a page read with JavaScript off, a static export, a README on your own domain), an image counts the page view:
+
+```html
+<noscript>
+  <img src="https://analytics.example.com/api/pixel.gif?site=SITE_ID&path=/pricing" alt="" width="1" height="1" />
+</noscript>
+```
+
+`path` defaults to `/` and is counted on the site's own domain. The image goes through the same bot filtering, [path rules](/reference/http-api#path-rules) and rate limit as the tracker, and the answer is a 1x1 GIF with `cache-control: no-store` whether or not the view was counted. A request whose `Referer` names another domain is not counted.
+
+The pixel carries no ids, so visitors it counts are anonymous, as in strict mode, and it reports no referrer, screen size, events or time on page. Put it inside `<noscript>` next to the tracking script; without it every page view would be counted twice.
+
 ## Bots and filtering
 
 Requests are dropped when the user agent looks like a bot or when `navigator.webdriver` is set. The server answers such events with 202 anyway, so scrapers get no signal. Events from hosts other than the site's domain and its subdomains are rejected with 403 unless `data-allow-localhost` or `allowedOrigins` says otherwise.

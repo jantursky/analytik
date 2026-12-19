@@ -110,6 +110,8 @@ export interface AreaChartProps {
   noteActions?: NoteActions
   /** Called after a note was added, changed or deleted, so the chart's data can be loaded again. */
   onNotesChanged?: () => void
+  /** Lets the person drag, long-press or Shift + arrow over a range; `to` is missing when it reaches the end. */
+  onZoom?: (from: number, to: number | undefined) => void
 }
 
 /**
@@ -129,6 +131,7 @@ export function AreaChart({
   notes,
   noteActions,
   onNotesChanged,
+  onZoom,
 }: AreaChartProps) {
   const [hidden, setHidden] = useState({ primary: false, secondary: false })
   const flags = useNotes(notes, noteActions, formatTime, onNotesChanged)
@@ -198,6 +201,7 @@ export function AreaChart({
             kind={kind}
             notes={notes}
             onNotes={flags.open}
+            onZoom={onZoom}
           />
         </Suspense>
       </div>
@@ -267,6 +271,7 @@ export interface MultiChartProps {
   notes?: ChartNote[]
   noteActions?: NoteActions
   onNotesChanged?: () => void
+  onZoom?: (from: number, to: number | undefined) => void
 }
 
 /**
@@ -281,6 +286,7 @@ export function MultiChart({
   notes,
   noteActions,
   onNotesChanged,
+  onZoom,
 }: MultiChartProps) {
   const [hidden, setHidden] = useState<string[]>([])
   const flags = useNotes(notes, noteActions, formatTime, onNotesChanged)
@@ -341,6 +347,7 @@ export function MultiChart({
             label={label}
             notes={notes}
             onNotes={flags.open}
+            onZoom={onZoom}
           />
         </Suspense>
       </div>

@@ -23,6 +23,8 @@ export interface DashboardState {
   /** The stats query for the range and filters, in the site timezone. */
   query: Query
   addFilter: (dimension: string, value: string) => void
+  /** Sets the range to part of a chart; undefined when the parts are rendered without `<Dashboard>`. */
+  zoom?: (from: number, to: number | undefined) => void
   /** Called after the site was saved in settings. */
   onSiteChange: (site: Site) => void
   /** Switches the dashboard view; undefined when the parts are rendered without `<Dashboard>`. */
@@ -56,6 +58,8 @@ export interface DashboardProviderProps {
   onViewChange?: (view: DashboardView, section?: SettingsSection) => void
   /** Opens the overview layout editor. */
   customizing?: boolean
+  /** Lets charts set the range. */
+  onZoom?: (from: number, to: number | undefined) => void
   /** Hides what edits, as on a shared dashboard. */
   readOnly?: boolean
   children: ReactNode
@@ -78,6 +82,7 @@ export function DashboardProvider({
   onFilter = ignore,
   onSiteChange = ignore,
   onViewChange,
+  onZoom,
   customizing,
   readOnly,
   children,
@@ -100,12 +105,27 @@ export function DashboardProvider({
         ...(compare && { compare }),
       },
       addFilter: onFilter,
+      zoom: onZoom,
       onSiteChange,
       openView: onViewChange,
       customizing,
       readOnly,
     }),
-    [client, apiUrl, site, range, filters, compare, known, onFilter, onSiteChange, onViewChange, customizing, readOnly],
+    [
+      client,
+      apiUrl,
+      site,
+      range,
+      filters,
+      compare,
+      known,
+      onFilter,
+      onSiteChange,
+      onViewChange,
+      onZoom,
+      customizing,
+      readOnly,
+    ],
   )
   // Motion follows the visitor's reduced-motion setting here and in <Dashboard>.
   return (

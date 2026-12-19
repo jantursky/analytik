@@ -22,13 +22,24 @@ export function arrangeColumns<T>(columns: readonly Column<T>[], saved: ColumnCh
   return arranged.some((item) => item.shown) ? arranged : arranged.map(({ column }) => ({ column, shown: true }))
 }
 
-/** The choice that gives `arranged` back, or undefined when it is the default one (so nothing is stored). */
+/** The choice a table starts with when some columns are left out by default, as on a phone. */
+export const hiddenByDefault = <T>(columns: readonly Column<T>[]): ColumnChoice => ({
+  order: [],
+  hidden: columns.filter((column) => column.phone === false).map((column) => column.key),
+})
+
+/**
+ * The choice that gives `arranged` back, or undefined when it is the default one (so nothing is stored).
+ * `defaultHidden` names the columns the default leaves out.
+ */
 export function columnChoice<T>(
   arranged: readonly ArrangedColumn<T>[],
   defaults: readonly Column<T>[],
+  defaultHidden: readonly string[] = [],
 ): ColumnChoice | undefined {
   const order = arranged.map((item) => item.column.key)
   const hidden = arranged.filter((item) => !item.shown).map((item) => item.column.key)
   const sameOrder = order.every((key, index) => key === defaults[index]?.key)
-  return sameOrder && hidden.length === 0 ? undefined : { order, hidden }
+  const sameHidden = hidden.length === defaultHidden.length && hidden.every((key) => defaultHidden.includes(key))
+  return sameOrder && sameHidden ? undefined : { order, hidden }
 }

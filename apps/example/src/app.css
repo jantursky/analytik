@@ -1162,3 +1162,16 @@ textarea.input {
   color: inherit;
   text-decoration: underline;
 }
+
+.steps {
+  padding: 12px 16px;
+}
+
+.steps summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.steps li {
+  margin-top: 8px;
+}

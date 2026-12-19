@@ -149,3 +149,40 @@ test('the header, toolbar and page keep clear of a display cutout', async ({ pag
     ).toBe(true)
   }
 })
+
+test('a wide table scrolls sideways under its pinned first column', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 })
+  await page.goto('/?section=sessions#full')
+  const table = page.locator('.analytik-table')
+  await expect(table).toBeVisible()
+  await expect(table.getByRole('columnheader')).toHaveText(['Visitor', 'Started', 'Source', 'Pages', 'Open'])
+  const first = table.getByRole('columnheader').first()
+  const before = (await first.boundingBox())!.x
+  const scrolled = await page.locator('.analytik-table-wrap').evaluate((wrap) => {
+    wrap.scrollLeft = 200
+    return wrap.scrollLeft
+  })
+  expect(scrolled).toBeGreaterThan(0)
+  // The column sticks to the edge of the scroller, which is at most its margin left of where it started.
+  expect((await first.boundingBox())!.x).toBeGreaterThanOrEqual(before - 1)
+})
+
+test('a vertical swipe over the chart scrolls the page and picks no range', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Real touch gestures need the Chromium protocol')
+  await page.goto('/?range=30d#full')
+  const zoom = page.locator('.analytik-overview .analytik-zoom')
+  await expect(zoom.locator('.recharts-cartesian-grid')).toBeVisible()
+  await zoom.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+  const box = (await zoom.boundingBox())!
+  const start = await page.evaluate(() => window.scrollY)
+  const session = await page.context().newCDPSession(page)
+  await session.send('Input.synthesizeScrollGesture', {
+    x: Math.round(box.x + box.width / 2),
+    y: Math.round(box.y + box.height / 2),
+    yDistance: -200,
+    gestureSourceType: 'touch',
+  })
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(start)
+  await expect(zoom.locator('.analytik-zoom-selection')).toHaveCount(0)
+  expect(new URL(page.url()).searchParams.get('from')).toBeNull()
+})

@@ -44,7 +44,7 @@ const listOf = (keys: MetricKey[]): string => {
  * swapped, removed or added, and the metrics the chart combines by default can be picked.
  */
 export function SummaryBlock({ editing }: { editing: boolean }) {
-  const { site, range, openView } = useDashboard()
+  const { site, range, openView, zoom } = useDashboard()
   const { overview, series } = useOverview()
   const { values, update } = usePreferences()
   const config = parseSummary(values.summary)
@@ -91,6 +91,7 @@ export function SummaryBlock({ editing }: { editing: boolean }) {
       formatTime={(ts) => formatBucket(ts, range.interval, site.timezone)}
       height={260}
       {...noted}
+      onZoom={zoom}
     />
   )
 
@@ -101,7 +102,7 @@ export function SummaryBlock({ editing }: { editing: boolean }) {
       variants={rise}
       data-editing={editing ? '' : undefined}
     >
-      <Status loading={overview.loading && !data} error={overview.error} onRetry={overview.reload}>
+      <Status skeleton="stats" loading={overview.loading && !data} error={overview.error} onRetry={overview.reload}>
         {data && (
           <div className="analytik-stats">
             {config.stats.map((key, index) =>
@@ -223,7 +224,7 @@ export function SummaryBlock({ editing }: { editing: boolean }) {
           </button>
         </div>
       )}
-      <Status loading={series.loading && !series.data} error={series.error} onRetry={series.reload}>
+      <Status skeleton="chart" loading={series.loading && !series.data} error={series.error} onRetry={series.reload}>
         {chart}
         <ComparisonNote points={points} />
       </Status>

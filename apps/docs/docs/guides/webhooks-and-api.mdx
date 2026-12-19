@@ -28,9 +28,9 @@ A share link is meant for showing numbers to someone else. For your own scripts,
 
 ## Outgoing webhooks
 
-**Settings → Payments and API → Outgoing webhooks** sends a message to another service when a goal is reached or a payment (or refund) is recorded. Add an address, choose the events and the format:
+**Settings → Payments and API → Outgoing webhooks** sends a message to another service when a goal is reached, a payment (or refund) is recorded or an [alert rule](/guides/email-notifications#spike-and-drop-alerts) fires. Add an address, choose the events and the format:
 
-- **Signed JSON** posts `{ delivery, site: { id, name, domain }, type, ... }`. A goal carries `name`, `path`, `props`, `ts` and `source`; a payment carries `id`, `kind`, `amount` (minor units), `currency`, `provider`, `ts` and `source`. Visitor and session ids, emails and names are never sent.
+- **Signed JSON** posts `{ delivery, site: { id, name, domain }, type, ... }`. A goal carries `name`, `path`, `props`, `ts` and `source`; a payment carries `id`, `kind`, `amount` (minor units), `currency`, `provider`, `ts` and `source`; an alert carries `metric`, `goal`, `window`, `current`, `previous`, `change` (percent, negative for a drop), `from`, `to` and `ts`. Visitor and session ids, emails and names are never sent.
 - **Chat message** posts `{ "text": "...", "content": "..." }`, one line that Slack and Discord incoming webhooks show as is.
 
 Addresses must be `https` on port 443 and point at a public host: no credentials, IP addresses or internal names. A chat address is a secret, so the list shows only its host. At most 5 webhooks per site.

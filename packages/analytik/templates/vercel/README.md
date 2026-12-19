@@ -21,3 +21,7 @@ To get payment alerts, a daily or weekly summary and a warning when tracking sto
 `vercel.json` calls `/api/v1/cron` once a day at 07:00 UTC, which is what the Hobby plan allows: choose a summary hour of 07:00 or earlier. On Pro, change the schedule to `0 * * * *` so the summary goes out at the hour you pick. Any other sender works too: edit `api/index.ts` to use `httpSender` from `analytik/email`.
 
 The `vercel.json` rewrite sends every path to the one function, which answers `/` with the dashboard, `/js/analytik.js` with the tracker and `/api/*` with the API.
+
+## Search Console
+
+To show the Google searches that led to your pages, create a Google OAuth client, add `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` as environment variables, redeploy and connect the site in Settings → Search Console. [The guide](https://analytik-docs.vercel.app/guides/search-console) has the steps and the redirect URI to register.

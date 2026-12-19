@@ -59,6 +59,8 @@ import { createWebhook, deleteWebhook, listWebhooks, testWebhook, updateWebhook 
 import { EXPORT_TABLES, exportCsvStream, exportJson, exportNdjson } from '../stats/export'
 import { createFunnel, deleteFunnel, funnelResult, getFunnel, listFunnels } from '../stats/funnels'
 import { overview, siteSummaries, timeseries } from '../stats/overview'
+import { rollup } from '../stats/rollup'
+import { searchConsoleRoutes } from './search-console'
 import { eraseVisitor, exportVisitor } from '../stats/erase'
 import { purgeBefore } from '../stats/purge'
 import { targetProgress } from '../stats/targets'
@@ -335,14 +337,34 @@ export function adminRoutes(
   app.use('/version', requireAdmin(ctx))
   app.get('/version', async (c) => c.json(await versionInfo(ctx)))
 
-  // Every site's headline numbers in one request, for the sites overview. Default the last 24 hours.
-  app.use('/summary', requireAdmin(ctx))
-  app.get('/summary', async (c) => {
+  /** The `from` and `to` of a request about several sites, which has no site time zone. Default the last 24 hours. */
+  const utcRange = (c: HonoContext<AdminEnv>): { from: number; to: number } => {
     const now = ctx.now()
     const from = c.req.query('from') ? parseDate(c.req.query('from') ?? '', 'UTC') : now - DAY
     const to = c.req.query('to') ? parseDate(c.req.query('to') ?? '', 'UTC', true) : now
     if (from === null || to === null) throw new AnalytikError('from and to must be ISO 8601 dates')
     if (from >= to) throw new AnalytikError('from must be before to')
+    return { from, to }
+  }
+
+  // All sites added up. A key limited to some sites gets the sum of those; its cache entries are its own.
+  app.use('/rollup', requireAdmin(ctx))
+  app.get('/rollup', async (c) => {
+    const { from, to } = utcRange(c)
+    const sites = visibleSites(c, await listSites(ctx))
+    const query: StatsQuery = { from, to, interval: 'day', tz: 'UTC', filters: {}, dialect: ctx.storage.dialect }
+    const siteId = sites.map((site) => site.id).join(',')
+    return c.json(
+      await cachedRead(ctx, { kind: 'rollup', siteId, scope: c.get('apiKey')?.id, query }, () =>
+        rollup(ctx, sites, from, to),
+      ),
+    )
+  })
+
+  // Every site's headline numbers in one request, for the sites overview. Default the last 24 hours.
+  app.use('/summary', requireAdmin(ctx))
+  app.get('/summary', async (c) => {
+    const { from, to } = utcRange(c)
     // `series=hour|day` adds a visitors and a revenue series per site; `compare=1` the totals of the window before.
     const series = c.req.query('series')
     if (series !== undefined && series !== 'hour' && series !== 'day') {
@@ -404,6 +426,8 @@ export function adminRoutes(
     const { site, applied } = await applySync(ctx, c.get('site'), (await body(c)).fields, c.req.raw)
     return c.json({ site: publicSite(site), applied })
   })
+  if (ctx.searchConsole) searchConsoleRoutes(app, ctx, body, query)
+
   // Who asks, for the stats cache: a share link or an API key never shares an entry with the admin.
   const scopeOf = (c: HonoContext<AdminEnv>) => c.get('share')?.id ?? c.get('apiKey')?.id
   const cached = <T>(

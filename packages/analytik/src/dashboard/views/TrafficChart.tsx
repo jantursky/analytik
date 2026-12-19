@@ -26,7 +26,7 @@ export function TrafficChart({
   /** Loads the points again after a note changed. */
   reload?: () => void
 }) {
-  const { site, range } = useDashboard()
+  const { site, range, zoom } = useDashboard()
   const noted = useChartNotes(points, reload ?? (() => undefined))
   return (
     <>
@@ -41,6 +41,7 @@ export function TrafficChart({
         formatAxis={metric === 'revenue' ? (v) => formatMoneyShort(v, site.currency) : formatNumber}
         formatTime={(ts) => formatBucket(ts, range.interval, site.timezone)}
         {...noted}
+        onZoom={zoom}
       />
       <ComparisonNote points={points} />
     </>

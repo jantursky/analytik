@@ -194,6 +194,21 @@ export function renderKeyEvent(data: KeyEventData): { subject: string; text: str
   }
 }
 
+export function renderAlert(
+  site: { name: string; domain: string },
+  line: string,
+  url: string | undefined,
+): { subject: string; text: string; html: string } {
+  const text = `${site.name} (${site.domain}): ${line}.`
+  return {
+    subject: oneLine(`${site.name}: ${line}`),
+    text: url ? `${text}\n\n${url}` : text,
+    html: wrap(
+      `<p>${escapeHtml(text)}</p>` + (url ? `<p><a href="${escapeHtml(url)}">${escapeHtml(url)}</a></p>` : ''),
+    ),
+  }
+}
+
 export function renderTest(): { subject: string; text: string; html: string } {
   const text = 'This is a test email from analytik. If you can read it, owner emails will reach you.'
   return { subject: 'analytik test email', text, html: wrap(`<p>${text}</p>`) }

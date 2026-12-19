@@ -17,7 +17,7 @@ function FunnelSteps({ funnel }: { funnel: Funnel }) {
   )
   const first = result.data?.steps[0]?.visitors ?? 0
   return (
-    <Status loading={result.loading} error={result.error} onRetry={result.reload}>
+    <Status skeleton="list" loading={result.loading} error={result.error} onRetry={result.reload}>
       <ol className="analytik-funnel" aria-label={t('{name} steps', { name: funnel.name })}>
         {result.data?.steps.map((step, i) => {
           const share = first ? step.visitors / first : 0

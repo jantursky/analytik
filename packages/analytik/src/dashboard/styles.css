@@ -57,7 +57,7 @@
   color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   /* A light theme set on the dashboard or on any element around it wins over the system's dark one. */
   .analytik:not([data-theme='light']):not(:where([data-theme='light'] *)),
   .analytik-layer:not(:where([data-theme='light'] *)) {
@@ -102,46 +102,49 @@
   }
 }
 
-.analytik[data-theme='dark'],
-[data-theme='dark'] .analytik:not([data-theme='light']) {
-  --analytik-bg: #0b1020;
-  --analytik-surface: #121a2c;
-  --analytik-bg-subtle: #161f33;
-  --analytik-bg-muted: #1d2740;
-  --analytik-border: #232e47;
-  --analytik-border-strong: #34415f;
-  --analytik-text: #e9edf6;
-  --analytik-text-muted: #a8b2c7;
-  --analytik-text-faint: #8f9ab0;
-  --analytik-primary: #8a97ff;
-  --analytik-on-primary: #0b1020;
-  --analytik-disabled: #263150;
-  --analytik-accent-text: #a3adff;
-  --analytik-accent-soft: #1f2752;
-  --analytik-series-1: #7c89ff;
-  --analytik-series-2: #2fc796;
-  --analytik-success: #3ddc84;
-  --analytik-success-soft: #0f3024;
+/* Dark colours are for screens: on paper the dashboard is always light. */
+@media screen {
+  .analytik[data-theme='dark'],
+  [data-theme='dark'] .analytik:not([data-theme='light']) {
+    --analytik-bg: #0b1020;
+    --analytik-surface: #121a2c;
+    --analytik-bg-subtle: #161f33;
+    --analytik-bg-muted: #1d2740;
+    --analytik-border: #232e47;
+    --analytik-border-strong: #34415f;
+    --analytik-text: #e9edf6;
+    --analytik-text-muted: #a8b2c7;
+    --analytik-text-faint: #8f9ab0;
+    --analytik-primary: #8a97ff;
+    --analytik-on-primary: #0b1020;
+    --analytik-disabled: #263150;
+    --analytik-accent-text: #a3adff;
+    --analytik-accent-soft: #1f2752;
+    --analytik-series-1: #7c89ff;
+    --analytik-series-2: #2fc796;
+    --analytik-success: #3ddc84;
+    --analytik-success-soft: #0f3024;
 
-  --analytik-success-text: #7ee8ae;
+    --analytik-success-text: #7ee8ae;
 
-  --analytik-revenue-soft: #0f3028;
+    --analytik-revenue-soft: #0f3028;
 
-  --analytik-violet-soft: #2a2350;
-  --analytik-warning: #f2925f;
-  --analytik-danger: #ff8a80;
-  --analytik-on-danger: #0b1020;
-  --analytik-warning-soft: #3a2116;
-  --analytik-danger-soft: #3a1a1c;
-  --analytik-caution: #f5c04e;
-  --analytik-caution-soft: #33270f;
-  --analytik-focus: #a3adff;
-  --analytik-shadow: none;
-  --analytik-shadow-card: none;
-  --analytik-shadow-popup: 0 16px 40px -8px rgb(0 0 0 / 0.6);
-  --analytik-backdrop: rgb(0 0 0 / 0.5);
+    --analytik-violet-soft: #2a2350;
+    --analytik-warning: #f2925f;
+    --analytik-danger: #ff8a80;
+    --analytik-on-danger: #0b1020;
+    --analytik-warning-soft: #3a2116;
+    --analytik-danger-soft: #3a1a1c;
+    --analytik-caution: #f5c04e;
+    --analytik-caution-soft: #33270f;
+    --analytik-focus: #a3adff;
+    --analytik-shadow: none;
+    --analytik-shadow-card: none;
+    --analytik-shadow-popup: 0 16px 40px -8px rgb(0 0 0 / 0.6);
+    --analytik-backdrop: rgb(0 0 0 / 0.5);
 
-  color-scheme: dark;
+    color-scheme: dark;
+  }
 }
 
 /* ---- base and layout */
@@ -1085,7 +1088,7 @@ textarea.analytik-input {
   width: 38px;
   padding: 4px 0;
   color: var(--analytik-text-faint);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -1447,6 +1450,14 @@ textarea.analytik-input {
   gap: 12px 0;
 }
 
+.analytik-rollup {
+  margin: 0;
+}
+
+.analytik-rollup dd {
+  margin: 0;
+}
+
 .analytik-overview {
   gap: 24px;
 }
@@ -1689,7 +1700,7 @@ button.analytik-stat[aria-pressed='true'] {
 .analytik-details,
 .analytik-eyebrow {
   color: var(--analytik-text-muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1760,7 +1771,7 @@ button.analytik-stat[aria-pressed='true'] {
 
 .analytik-note-count {
   fill: var(--analytik-surface);
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
   pointer-events: none;
 }
@@ -2086,7 +2097,7 @@ button.analytik-bar:hover,
   place-items: center;
   background: var(--analytik-border);
   color: var(--analytik-text-muted);
-  font-size: 7px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1;
 }
@@ -2760,7 +2771,7 @@ button.analytik-stat[aria-pressed='true'] .analytik-sparkline {
 .analytik-params dt code {
   color: var(--analytik-accent-text);
   font-family: var(--analytik-font-mono);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .analytik-params dd {
@@ -3207,7 +3218,7 @@ button.analytik-stat[aria-pressed='true'] .analytik-sparkline {
 
 .analytik-map-tip-hint {
   color: var(--analytik-map-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .analytik-map[data-globe] {
@@ -3946,7 +3957,7 @@ table.analytik-sr-only {
 
 .analytik-zone-tile span {
   color: var(--analytik-text-muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 /* ---- site cards */
@@ -4361,7 +4372,7 @@ table.analytik-sr-only {
   background: var(--analytik-surface);
   box-shadow: var(--analytik-shadow-card);
   color: var(--analytik-text);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.35;
   pointer-events: none;
 }
@@ -4647,7 +4658,7 @@ table.analytik-sr-only {
   border-radius: 9999px;
   background: var(--analytik-accent-soft);
   color: var(--analytik-accent-text);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -5534,6 +5545,12 @@ table.analytik-sr-only {
     text-overflow: ellipsis;
     background-color: var(--analytik-surface);
   }
+
+  /* A search query is the row's whole point, so it wraps instead of being cut. */
+  .analytik-table.analytik-keywords td:first-child {
+    min-width: 45vw;
+    white-space: normal;
+  }
 }
 
 @media (max-width: 640px) {
@@ -5709,7 +5726,7 @@ table.analytik-sr-only {
   gap: 5px;
   padding: 2px 8px;
   border-radius: 9999px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.01em;
   line-height: 1.5;
@@ -5765,7 +5782,7 @@ table.analytik-sr-only {
 
 .analytik-mode-facts dt {
   color: var(--analytik-text-muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -5933,7 +5950,7 @@ table.analytik-sr-only {
   display: block;
   padding: 8px 10px 4px;
   color: var(--analytik-text-faint);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -6728,5 +6745,158 @@ table.analytik-sr-only {
   /* The chart's own series colors stay, since a line and a bar told apart by color alone need them. */
   .analytik-chart-plot :is(.recharts-line-curve, .recharts-area-area, .recharts-bar-rectangle path) {
     forced-color-adjust: none;
+  }
+}
+
+/* ---- skeletons: placeholders about the size of what is loading */
+
+.analytik .analytik-skeleton {
+  display: grid;
+  gap: 10px;
+  padding: 0;
+}
+
+.analytik-skeleton-block {
+  display: block;
+  height: 14px;
+  border-radius: var(--analytik-radius-row);
+  background: var(--analytik-bg-muted);
+  animation: analytik-skeleton 1.4s ease-in-out infinite alternate;
+}
+
+.analytik-skeleton[data-shape='list'] .analytik-skeleton-block {
+  height: 30px;
+}
+
+.analytik-skeleton[data-shape='table'] .analytik-skeleton-block {
+  height: 32px;
+}
+
+.analytik-skeleton[data-shape='stats'] {
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+}
+
+.analytik-skeleton[data-shape='stats'] .analytik-skeleton-block {
+  height: 84px;
+}
+
+.analytik-skeleton[data-shape='chart'] .analytik-skeleton-block {
+  height: 240px;
+}
+
+.analytik-skeleton[data-shape='map'] .analytik-skeleton-block {
+  height: min(70vh, 640px);
+}
+
+@keyframes analytik-skeleton {
+  to {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .analytik-skeleton-block {
+    animation: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .analytik-skeleton-block {
+    border: 1px solid GrayText;
+  }
+}
+
+.analytik-updated {
+  margin: 0;
+  color: var(--analytik-text-muted);
+  font-size: 12px;
+}
+
+.analytik-updated[data-stale] {
+  color: var(--analytik-warning);
+}
+
+/* ---- wide tables on a phone: the identifying column stays while the rest scrolls sideways */
+
+@media (max-width: 640px) {
+  .analytik-table :is(th, td):first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    max-width: 45vw;
+    overflow: hidden;
+    background: var(--analytik-surface);
+    text-overflow: ellipsis;
+  }
+}
+
+/* ---- print */
+
+@media print {
+  .analytik .analytik-header,
+  .analytik .analytik-main > .analytik-toolbar,
+  .analytik .analytik-filters,
+  .analytik .analytik-table-tools,
+  .analytik .analytik-pager,
+  .analytik .analytik-chart-tools,
+  .analytik .analytik-card-actions,
+  .analytik .analytik-block-bar,
+  .analytik .analytik-insert,
+  .analytik .analytik-add-block,
+  .analytik .analytik-credits,
+  .analytik-toast {
+    display: none !important;
+  }
+
+  .analytik :is(.analytik-card, .analytik-stats, .analytik-block, .analytik-chart, tr) {
+    break-inside: avoid;
+    box-shadow: none;
+  }
+
+  .analytik-board {
+    display: block;
+  }
+
+  .analytik-block {
+    margin-bottom: 12px;
+  }
+
+  .analytik-table-wrap {
+    overflow: visible;
+  }
+
+  .analytik-table :is(th, td) {
+    position: static;
+    padding-inline: 6px;
+    white-space: normal;
+  }
+
+  /* Bars, meters and series keep their fills, which browsers would otherwise leave off the paper. */
+  .analytik {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
+
+/* ---- zooming a chart: the picked buckets; a vertical swipe still scrolls the page */
+
+.analytik-zoom {
+  position: relative;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.analytik-zoom-selection {
+  position: absolute;
+  background: color-mix(in srgb, var(--analytik-primary) 18%, transparent);
+  border-inline: 1px solid var(--analytik-primary);
+  pointer-events: none;
+}
+
+@media (forced-colors: active) {
+  .analytik-zoom-selection {
+    border: 2px solid Highlight;
   }
 }

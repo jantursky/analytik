@@ -71,6 +71,21 @@ export interface TargetsResult {
   targets: TargetProgress[]
 }
 
+/**
+ * Tells the owner when visitors, or a goal, in the last full hour or day differ by at least `percent` from the same
+ * window a week earlier. A window whose baseline is under `minimum` is too small to judge and never alerts.
+ */
+export interface AlertRule {
+  metric: 'visitors' | 'goal'
+  /** The goal's name, when `metric` is `goal`. */
+  goal?: string
+  window: 'hour' | 'day'
+  direction: 'up' | 'down'
+  /** 1 to 10,000 for `up`, 1 to 100 for `down`. */
+  percent: number
+  minimum: number
+}
+
 export interface Site {
   id: string
   name: string
@@ -92,6 +107,7 @@ export interface Site {
   channelRules: ChannelRule[]
   /** Targets for goals, at most 20. */
   targets: GoalTarget[]
+  alertRules: AlertRule[]
   /** Share of page views, in percent, that measure Core Web Vitals; 0 turns it off. */
   vitalsSample: number
   createdAt: number
@@ -192,7 +208,7 @@ export interface PropertiesResult {
   other: { visitors: number; events: number } | null
 }
 
-export const WEBHOOK_EVENTS = ['goal', 'payment'] as const
+export const WEBHOOK_EVENTS = ['goal', 'payment', 'alert'] as const
 export type WebhookEvent = (typeof WEBHOOK_EVENTS)[number]
 /** `json` is the signed payload; `chat` is one line of text for Slack and Discord incoming webhooks. */
 export type WebhookFormat = 'json' | 'chat'
@@ -385,6 +401,40 @@ export interface Overview {
   online: number
   /** Payments in other currencies than the site's, left out of the revenue numbers above. */
   otherCurrencies: { currency: string; amount: number; orders: number }[]
+}
+
+/** Where a site's Search Console link stands. */
+export interface SearchConsoleStatus {
+  linked: boolean
+  /** The property reports are read from; empty until one is chosen. */
+  property: string
+  /** The properties the linked Google account can read; empty when not linked. */
+  properties: string[]
+}
+
+export interface SearchKeyword {
+  query: string
+  page: string
+  clicks: number
+  impressions: number
+  /** Average position in the results, from 1. */
+  position: number
+}
+
+/** Queries of the linked property in a range, most clicks first. */
+export interface SearchReport {
+  property: string
+  rows: SearchKeyword[]
+}
+
+/** All sites added up, with what each contributes, from `GET /rollup`. */
+export interface Rollup {
+  from: number
+  to: number
+  /** The sites' visitors added up: ids are per site, so someone who visits two sites counts on each. */
+  visitors: number
+  pageviews: number
+  sites: { siteId: string; visitors: number; pageviews: number }[]
 }
 
 /** A site's headline numbers on the sites overview, from `GET /summary`. */

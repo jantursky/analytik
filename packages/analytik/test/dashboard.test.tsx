@@ -1080,8 +1080,8 @@ describe('Dashboard shell', () => {
     expect(container.querySelector('h1')?.textContent).toBe('All sites')
     const cards = [...container.querySelectorAll('.analytik-site-card')]
     expect(cards.map((c) => c.textContent)).toEqual([
-      'EExampleexample.com1,200visitors in the last 24h4 online€1,299.00 · 13 orders',
-      'OOtherother.org1,200visitors in the last 24h4 online',
+      'EExampleexample.com1,200visitors in the last 24h · 3,400 pageviews4 online€1,299.00 · 13 orders',
+      'OOtherother.org1,200visitors in the last 24h · 3,400 pageviews4 online',
     ])
     // One request for every site's numbers, none per card.
     const calls = api.find('GET', '/summary')
@@ -2660,7 +2660,7 @@ describe('formatting and credits', () => {
     const api = fakeApi()
     api.state.debug = true
     const { container } = await open(api, 'settings')
-    expect(container.querySelectorAll('.analytik-settings-nav ul .analytik-icon')).toHaveLength(15)
+    expect(container.querySelectorAll('.analytik-settings-nav ul .analytik-icon')).toHaveLength(16)
     expect(container.querySelector('.analytik-settings-nav li[data-tone="debug"]')?.textContent).toBe('Debug')
   })
 

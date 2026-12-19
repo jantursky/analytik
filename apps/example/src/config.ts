@@ -7,3 +7,9 @@ export const API_BASE = '/api'
  * `?site=demo&share=<this token>`. The demo is public and read-only anyway, so the token is no secret.
  */
 export const DEMO_SHARE_TOKEN = 'demo-share-link-0123456789abcdefghijklmnopqrstu'
+
+/** The saved segments the demo starts with. */
+export const DEMO_SEGMENTS = [
+  { id: 'seg-us', name: 'Visitors from the US', filters: { country: 'US' } },
+  { id: 'seg-search', name: 'Found us by search', filters: { channel: 'Organic Search' } },
+]

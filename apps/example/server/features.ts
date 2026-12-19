@@ -1,26 +1,26 @@
 import type { Storage } from 'analytik/server'
 
-import { SITE_ID } from '../src/config.js'
+import { DEMO_SEGMENTS, SITE_ID } from '../src/config.js'
 
 /**
  * Data for the features the demo's "Try this" prompts name that the traffic seed does not make: the site recognises
- * visitors across days (Retention needs the `persistent` mode), a saved segment, an API key and an outgoing webhook.
+ * visitors across days (Retention needs the `persistent` mode), a saved segment, an API key, an outgoing webhook and
+ * an import from another tool (the oldest seeded visits are marked as imported) and an alert rule.
  * The write controls for these answer with a message that says what they would do (see `readOnlyMessage`).
  */
 export async function seedFeatures(storage: Storage, now: number): Promise<void> {
   await storage.run("UPDATE sites SET privacy_mode = 'persistent' WHERE id = ?", [SITE_ID])
+  const oldest = now - 25 * 86_400_000
+  await storage.run("UPDATE sessions SET imported = 'umami' WHERE site_id = ? AND started_at < ?", [SITE_ID, oldest])
+  await storage.run("UPDATE events SET imported = 'umami' WHERE site_id = ? AND ts < ?", [SITE_ID, oldest])
+  await storage.run('UPDATE sites SET alert_rules = ? WHERE id = ?', [
+    JSON.stringify([{ metric: 'visitors', window: 'day', direction: 'down', percent: 50, minimum: 20 }]),
+    SITE_ID,
+  ])
   await storage.run(
     `INSERT INTO preferences (key, value, updated_at) VALUES ('dashboard', ?, ?)
      ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
-    [
-      JSON.stringify({
-        segments: [
-          { id: 'seg-us', name: 'Visitors from the US', filters: { country: 'US' } },
-          { id: 'seg-search', name: 'Found us by search', filters: { channel: 'Organic Search' } },
-        ],
-      }),
-      now,
-    ],
+    [JSON.stringify({ segments: DEMO_SEGMENTS }), now],
   )
   await storage.run(
     `INSERT INTO api_keys (id, label, token_hash, prefix, scope, site_ids, created_at, last_used_at)
@@ -29,12 +29,17 @@ export async function seedFeatures(storage: Storage, now: number): Promise<void>
   )
   await storage.run(
     `INSERT INTO outbound_webhooks (id, site_id, url, secret, events, format, created_at)
-     VALUES (?, ?, ?, ?, '["goal","payment"]', 'chat', ?) ON CONFLICT DO NOTHING`,
+     VALUES (?, ?, ?, ?, '["goal","payment","alert"]', 'chat', ?) ON CONFLICT DO NOTHING`,
     ['wh_demo', SITE_ID, 'https://hooks.slack.com/services/T000/B000/demo', 'whsec_demo', now - 9 * 86_400_000],
   )
 }
 
 const RULES: readonly { method: string; path: RegExp; message: string }[] = [
+  {
+    method: 'DELETE',
+    path: /\/search-console$/,
+    message: 'Disconnecting deletes the stored Google token.',
+  },
   {
     method: 'POST',
     path: /\/annotations$/,
@@ -80,6 +85,11 @@ const RULES: readonly { method: string; path: RegExp; message: string }[] = [
     method: 'POST',
     path: /\/share-links$/,
     message: 'A share link gives someone a read-only view of the views you choose.',
+  },
+  {
+    method: 'DELETE',
+    path: /\/imports\/[^/]+$/,
+    message: 'Removing an import deletes the visits and events it added and keeps what the tracker recorded.',
   },
   {
     method: 'PATCH',

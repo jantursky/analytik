@@ -33,6 +33,7 @@ export const site: Site = {
   pathRules: [],
   channelRules: [],
   targets: [],
+  alertRules: [],
   vitalsSample: 0,
   color: null,
   nameSynced: false,
@@ -273,6 +274,13 @@ export function fakeApi(overrides: Record<string, Handler> = {}) {
         currency: s.currency,
         online: 4,
       })),
+    'GET /rollup': () => ({
+      from: 0,
+      to: 1,
+      visitors: 1200 * state.sites.length,
+      pageviews: 3400 * state.sites.length,
+      sites: state.sites.map((s) => ({ siteId: s.id, visitors: 1200, pageviews: 3400 })),
+    }),
     'POST /sites': ({ body }) => {
       const created = { ...site, ...(body as Partial<Site>), id: 'site_new' }
       state.sites = [...state.sites, created]
