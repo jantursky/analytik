@@ -1213,4 +1213,7 @@ export default {
   'Set an Ahrefs API key on the server to show the domain rating.':
     'Atur kunci API Ahrefs di server untuk menampilkan domain rating.',
   'Changed from {from} on {when}': 'Berubah dari {from} pada {when}',
+  'Show totals of all sites': 'Tampilkan total semua situs',
+  'What the Sites page shows. Saved for every admin.':
+    'Yang ditampilkan di halaman Situs. Disimpan untuk setiap admin.',
 } satisfies Messages

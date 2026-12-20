@@ -1336,7 +1336,7 @@ textarea.analytik-input {
   position: relative;
   display: inline-grid;
   flex: none;
-  overflow: hidden;
+  overflow: visible;
   place-items: center;
   width: 26px;
   height: 26px;
@@ -1353,6 +1353,7 @@ textarea.analytik-input {
   width: 100%;
   height: 100%;
   padding: 4px;
+  border-radius: inherit;
   background: var(--analytik-surface);
   object-fit: contain;
   opacity: 0;
@@ -6283,21 +6284,25 @@ table.analytik-sr-only {
   gap: 6px;
 }
 
-.analytik-rating-badge {
+.analytik-tile-rating {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  z-index: 1;
+  display: inline-grid;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  place-items: center;
+  box-sizing: border-box;
+  border: 1px solid var(--analytik-border);
+  border-radius: 999px;
+  background: var(--analytik-surface);
+  color: var(--analytik-text);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
-}
-
-.analytik-rating-change {
-  margin-left: 4px;
-  font-variant-numeric: tabular-nums;
-}
-
-.analytik-rating-change[data-trend='up'] {
-  color: var(--analytik-success-text);
-}
-
-.analytik-rating-change[data-trend='down'] {
-  color: var(--analytik-warning);
 }
 
 .analytik-rating-value {

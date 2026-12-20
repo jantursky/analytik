@@ -18,6 +18,7 @@ import { compareLabels, LANGUAGES, msg, t } from '../i18n'
 import { CHART_STYLES, parseChartStyle, parseTheme, usePreferences } from '../preferences'
 import { Card } from '../ui'
 import { Select } from '../ui/select'
+import { Switch } from '../ui/switch'
 import { ViewsCard } from './ViewsSettings'
 
 // Shown in each option and under each select, written the way the option would write them.
@@ -213,6 +214,14 @@ export function ThemeSettings() {
           options={CHART_STYLES.map((value) => ({ value, label: t(STYLES[value]) }))}
           onChange={(value) => update({ chartStyle: value === 'default' ? undefined : value })}
         />
+      </Card>
+      <Card title={t('Sites')} description={t('What the Sites page shows. Saved for every admin.')}>
+        <Switch
+          checked={values.sitesTotals === true}
+          onChange={(checked) => update({ sitesTotals: checked || undefined })}
+        >
+          {t('Show totals of all sites')}
+        </Switch>
       </Card>
       <Card title={t('Language')} description={t('The language of the dashboard. Saved for every admin.')}>
         <div className="analytik-format-field">

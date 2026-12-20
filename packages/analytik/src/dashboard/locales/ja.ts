@@ -1209,4 +1209,6 @@ export default {
   'Set an Ahrefs API key on the server to show the domain rating.':
     'ドメインレーティングを表示するには、サーバーにAhrefsのAPIキーを設定してください。',
   'Changed from {from} on {when}': '{from}から変更 {when}',
+  'Show totals of all sites': 'すべてのサイトの合計を表示',
+  'What the Sites page shows. Saved for every admin.': 'サイトページに表示する内容。すべての管理者に保存されます。',
 } satisfies Messages

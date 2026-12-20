@@ -1215,4 +1215,6 @@ export default {
   'Set an Ahrefs API key on the server to show the domain rating.':
     'Đặt khóa API Ahrefs trên máy chủ để hiển thị Domain Rating.',
   'Changed from {from} on {when}': 'Đã đổi từ {from} lúc {when}',
+  'Show totals of all sites': 'Hiển thị tổng của tất cả trang web',
+  'What the Sites page shows. Saved for every admin.': 'Nội dung trang Trang web hiển thị. Lưu cho mọi quản trị viên.',
 } satisfies Messages

@@ -1226,4 +1226,7 @@ export default {
   'Set an Ahrefs API key on the server to show the domain rating.':
     'Чтобы показывать Domain Rating, задайте на сервере ключ API Ahrefs.',
   'Changed from {from} on {when}': 'Изменено с {from}, {when}',
+  'Show totals of all sites': 'Показывать итоги по всем сайтам',
+  'What the Sites page shows. Saved for every admin.':
+    'Что показывает страница сайтов. Сохраняется для всех администраторов.',
 } satisfies Messages

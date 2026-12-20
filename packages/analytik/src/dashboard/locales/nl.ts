@@ -1222,4 +1222,6 @@ export default {
   'Set an Ahrefs API key on the server to show the domain rating.':
     'Stel op de server een Ahrefs-API-sleutel in om de Domain Rating te tonen.',
   'Changed from {from} on {when}': 'Gewijzigd van {from} op {when}',
+  'Show totals of all sites': 'Totalen van alle sites tonen',
+  'What the Sites page shows. Saved for every admin.': 'Wat de sitespagina toont. Opgeslagen voor elke beheerder.',
 } satisfies Messages

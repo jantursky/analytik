@@ -1178,4 +1178,6 @@ export default {
   'Not checked yet': '尚未检查',
   'Set an Ahrefs API key on the server to show the domain rating.': '在服务器上设置 Ahrefs API 密钥以显示域名评级。',
   'Changed from {from} on {when}': '已从 {from} 更改于 {when}',
+  'Show totals of all sites': '显示所有网站的合计',
+  'What the Sites page shows. Saved for every admin.': '“网站”页面显示的内容。为每位管理员保存。',
 } satisfies Messages

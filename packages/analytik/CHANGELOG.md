@@ -6,6 +6,17 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.50.0]
+
+### Added
+
+- Totals of all sites on the sites page, switched on in Settings → Appearance.
+
+### Changed
+
+- Totals of all sites are hidden by default.
+- The Domain Rating is a small circle on the corner of the site's icon instead of a badge.
+
 ## [1.49.1]
 
 ### Fixed

@@ -1212,4 +1212,6 @@ export default {
   'Set an Ahrefs API key on the server to show the domain rating.':
     'Domain Rating दिखाने के लिए सर्वर पर Ahrefs API कुंजी सेट करें।',
   'Changed from {from} on {when}': '{from} से बदला गया {when}',
+  'Show totals of all sites': 'सभी साइटों का कुल योग दिखाएँ',
+  'What the Sites page shows. Saved for every admin.': 'साइट्स पेज पर क्या दिखे। हर एडमिन के लिए सहेजा गया।',
 } satisfies Messages

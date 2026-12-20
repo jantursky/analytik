@@ -25,12 +25,22 @@ afterEach(() => {
 })
 
 describe('All sites', () => {
-  it('adds the sites up once there is more than one', async () => {
+  it('adds the sites up once there is more than one, when the Appearance setting shows totals', async () => {
     const api = fakeApi()
     api.state.sites = [site, { ...site, id: 'site_2', name: 'Second' }]
+    api.state.preferences = { sitesTotals: true }
     const { container } = await render(<Dashboard api="/api" fetcher={api.fetcher} view="sites" />)
     const total = await waitFor(() => container.querySelector('.analytik-rollup'))
     expect(total.textContent).toBe('Visitors2,400Pageviews6,800')
+    expect(container.querySelector('.analytik-site-card')?.textContent).toContain('3,400 pageviews')
+  })
+
+  it('hides the totals of all sites by default', async () => {
+    const api = fakeApi()
+    api.state.sites = [site, { ...site, id: 'site_2', name: 'Second' }]
+    const { container } = await render(<Dashboard api="/api" fetcher={api.fetcher} view="sites" />)
+    await waitFor(() => container.querySelector('.analytik-site-card'))
+    expect(container.querySelector('.analytik-rollup')).toBeNull()
     expect(container.querySelector('.analytik-site-card')?.textContent).toContain('3,400 pageviews')
   })
 })

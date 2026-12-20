@@ -1223,4 +1223,6 @@ export default {
   'Set an Ahrefs API key on the server to show the domain rating.':
     'Na zobrazenie doménového ratingu nastavte na serveri kľúč API Ahrefs.',
   'Changed from {from} on {when}': 'Zmenené z {from} dňa {when}',
+  'Show totals of all sites': 'Zobraziť súčty všetkých webov',
+  'What the Sites page shows. Saved for every admin.': 'Čo sa zobrazuje na stránke Weby. Uložené pre každého správcu.',
 } satisfies Messages

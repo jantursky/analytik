@@ -53,7 +53,15 @@ export function Card({
 const TILE_HUES = 5
 
 /** What a tile needs of a site; `color` and `iconHash` are what a sync took over from the site's own page. */
-export type TileSite = Pick<Site, 'name' | 'domain'> & { id?: string; color?: string | null; iconHash?: string | null }
+export type TileSite = Pick<Site, 'name' | 'domain'> & {
+  id?: string
+  color?: string | null
+  iconHash?: string | null
+  domainRating?: number | null
+  domainRatingPrevious?: number | null
+  domainRatingChangedAt?: number | null
+  timezone?: string
+}
 
 /** The colour scheme an icon is for. */
 export type IconTheme = 'light' | 'dark'
@@ -145,6 +153,14 @@ const TEST_MARKS: readonly (readonly [string, string])[] = [
 export function SiteTile({ site }: { site: TileSite }) {
   const favicons = use(FaviconsContext)
   const text = site.name || site.domain
+  const rating = (
+    <RatingCircle
+      rating={site.domainRating}
+      previous={site.domainRatingPrevious}
+      changedAt={site.domainRatingChangedAt}
+      timeZone={site.timezone}
+    />
+  )
   let hash = 0
   for (const char of site.domain) hash = (hash * 31 + char.charCodeAt(0)) >>> 0
   if (isTestDomain(site.domain)) {
@@ -152,6 +168,7 @@ export function SiteTile({ site }: { site: TileSite }) {
     return (
       <span className="analytik-tile analytik-tile-mark" aria-hidden="true">
         <BrandMark body={body} face={face} />
+        {rating}
       </span>
     )
   }
@@ -184,6 +201,7 @@ export function SiteTile({ site }: { site: TileSite }) {
       ) : (
         single && <Favicon key={single} src={single} />
       )}
+      {rating}
     </span>
   )
 }
@@ -192,10 +210,10 @@ export function SiteTile({ site }: { site: TileSite }) {
 const RATING_CHANGE_SHOWN_MS = 14 * 86_400_000
 
 /**
- * The site's Ahrefs Domain Rating as a badge; nothing when none was read (no API key, or not checked yet). A change
- * in the last two weeks shows as an arrow and its size, and hovering it says from what value and when it changed.
+ * The site's Ahrefs Domain Rating as a small circle on the corner of its tile; nothing when none was read (no API key,
+ * or not checked yet). A change in the last two weeks is explained on hover: from what value and when it changed.
  */
-export function RatingBadge({
+function RatingCircle({
   rating,
   previous,
   changedAt,
@@ -216,23 +234,17 @@ export function RatingBadge({
     Date.now() - changedAt < RATING_CHANGE_SHOWN_MS
       ? { from: Math.round(previous), at: changedAt }
       : undefined
-  const badge = (
-    <span className="analytik-badge analytik-rating-badge" title={t('Domain Rating by Ahrefs')}>
-      DR {now}
-      {recent && recent.from !== now && (
-        <span className="analytik-rating-change" data-trend={now > recent.from ? 'up' : 'down'}>
-          {now > recent.from ? '▲' : '▼'}
-          {Math.abs(now - recent.from)}
-        </span>
-      )}
+  const circle = (
+    <span className="analytik-tile-rating" title={t('Domain Rating by Ahrefs')}>
+      {now}
     </span>
   )
-  if (!recent || recent.from === now) return badge
+  if (!recent || recent.from === now) return circle
   return (
     <Tooltip
       label={t('Changed from {from} on {when}', { from: recent.from, when: formatDateTime(recent.at, timeZone) })}
     >
-      {badge}
+      {circle}
     </Tooltip>
   )
 }

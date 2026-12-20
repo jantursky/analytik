@@ -1202,4 +1202,6 @@ export default {
   'Set an Ahrefs API key on the server to show the domain rating.':
     '도메인 레이팅을 표시하려면 서버에 Ahrefs API 키를 설정하세요.',
   'Changed from {from} on {when}': '{from}에서 변경됨 {when}',
+  'Show totals of all sites': '모든 사이트의 합계 표시',
+  'What the Sites page shows. Saved for every admin.': '사이트 페이지에 표시할 내용. 모든 관리자에게 저장됩니다.',
 } satisfies Messages

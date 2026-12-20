@@ -10,7 +10,7 @@ import { msg, t } from '../i18n'
 import { Icon } from '../icons'
 import { usePreferences } from '../preferences'
 import { Sparkline, type SparkDetail } from '../charts'
-import { DeltaBadge, RatingBadge, Shortened, SiteTile } from '../ui'
+import { DeltaBadge, Shortened, SiteTile } from '../ui'
 import { ActionMenu, MenuButton } from '../ui/menu'
 import { hold, riseAt, View } from '../ui/motion'
 import { Select } from '../ui/select'
@@ -167,12 +167,6 @@ function SiteCard({
             >
               {site.domain}
             </span>
-            <RatingBadge
-              rating={site.domainRating}
-              previous={site.domainRatingPrevious}
-              changedAt={site.domainRatingChangedAt}
-              timeZone={site.timezone}
-            />
           </span>
           {site.paused && (
             <span className="analytik-badge" data-tone="paused">
@@ -285,6 +279,8 @@ export function SitesOverview({
   const summary = useResource<SiteSummary[]>(requestKey('summary', period.value, to, sites.length), () =>
     client.summary({ from, to }, { series: period.series, compare: true, fresh: refreshed }),
   )
+  // The rollup also gives each card its pageviews, so it is always fetched; the totals block alone is optional.
+  const showTotals = values.sitesTotals === true
   const totals = useResource<Rollup>(requestKey('rollup', period.value, to, sites.length), () =>
     client.rollup({ from, to }, refreshed),
   )
@@ -367,7 +363,7 @@ export function SitesOverview({
         </div>
       </div>
       {/* With one site its card says the same. */}
-      {sites.length > 1 && totals.data && (
+      {showTotals && sites.length > 1 && totals.data && (
         <dl className="analytik-stats analytik-rollup" aria-label={t('All sites together')}>
           <div className="analytik-stat">
             <dt className="analytik-stat-label">{t('Visitors')}</dt>

@@ -1217,4 +1217,7 @@ export default {
   'Set an Ahrefs API key on the server to show the domain rating.':
     'Domain Rating’i göstermek için sunucuda bir Ahrefs API anahtarı ayarlayın.',
   'Changed from {from} on {when}': '{from} değerinden değiştirildi: {when}',
+  'Show totals of all sites': 'Tüm sitelerin toplamlarını göster',
+  'What the Sites page shows. Saved for every admin.':
+    'Siteler sayfasında ne gösterileceği. Tüm yöneticiler için kaydedilir.',
 } satisfies Messages
