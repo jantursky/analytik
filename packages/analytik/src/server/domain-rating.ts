@@ -14,11 +14,11 @@ const CHECK_GAP = MINUTE
 
 const inFlight = new Set<string>()
 
-/** The site's Domain Rating from Ahrefs' free API (version 4), or null when no usable number comes back. */
+/** The site's Domain Rating from Ahrefs' free API (version 3, the scale the public checker shows), or null when no usable number comes back. */
 async function ratingFor(config: AhrefsConfig, domain: string): Promise<number | null> {
   const url = new URL(ENDPOINT)
   url.searchParams.set('target', domain)
-  url.searchParams.set('version', 'dr4')
+  url.searchParams.set('version', 'dr3')
   let response: Response
   try {
     response = await config.fetch(url.href, {

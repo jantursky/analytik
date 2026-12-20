@@ -6,6 +6,10 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Fixed
+
+- Domain Rating reads the scale the public Ahrefs checker shows, so sites no longer show 0 where the checker has a number.
+
 ## [1.50.0]
 
 ### Added

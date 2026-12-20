@@ -57,7 +57,7 @@ describe('Domain Rating', () => {
     const url = new URL(calls[0]?.url ?? '')
     expect(url.origin + url.pathname).toBe('https://api.ahrefs.com/v3/public/domain-rating-free')
     expect(url.searchParams.get('target')).toBe('shop.example.com')
-    expect(url.searchParams.get('version')).toBe('dr4')
+    expect(url.searchParams.get('version')).toBe('dr3')
     expect(calls[0]?.authorization).toBe('Bearer key-123')
   })
 
