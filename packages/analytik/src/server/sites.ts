@@ -65,6 +65,10 @@ interface SiteRow {
   color: string | null
   name_synced: number
   icon_hash: string | null
+  domain_rating: number | null
+  domain_rating_at: number | null
+  domain_rating_previous: number | null
+  domain_rating_changed_at: number | null
   created_at: number
 }
 
@@ -101,6 +105,10 @@ function toRecord(row: SiteRow): SiteRecord {
     color: row.color,
     nameSynced: Boolean(row.name_synced),
     iconHash: row.icon_hash,
+    domainRating: row.domain_rating,
+    domainRatingAt: row.domain_rating_at,
+    domainRatingPrevious: row.domain_rating_previous,
+    domainRatingChangedAt: row.domain_rating_changed_at,
   }
 }
 

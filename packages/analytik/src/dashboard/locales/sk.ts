@@ -1213,4 +1213,14 @@ export default {
   Clicks: 'Kliknutia',
   Impressions: 'Zobrazenia',
   Position: 'Pozícia',
+  'Ahrefs’ Domain Rating, from 0 to 100, read once a day. Domain Rating by Ahrefs (ahrefs.com).':
+    'Doménový rating Ahrefs, od 0 do 100, číta sa raz denne. Domain Rating by Ahrefs (ahrefs.com).',
+  'Checked {when}': 'Overené {when}',
+  'Domain rating': 'Doménový rating',
+  'Domain Rating by Ahrefs': 'Domain Rating by Ahrefs',
+  'Domain rating updated': 'Doménový rating aktualizovaný',
+  'Not checked yet': 'Zatiaľ neoverené',
+  'Set an Ahrefs API key on the server to show the domain rating.':
+    'Na zobrazenie doménového ratingu nastavte na serveri kľúč API Ahrefs.',
+  'Changed from {from} on {when}': 'Zmenené z {from} dňa {when}',
 } satisfies Messages

@@ -6,7 +6,7 @@ import type { Delta, Site } from '../shared/types'
 import { BrandMark } from './brand'
 import { Sparkline } from './charts'
 import { useOnline } from './data'
-import { formatChange, formatTime } from './format'
+import { formatChange, formatDateTime, formatTime } from './format'
 import { t } from './i18n'
 import { Icon, type IconName } from './icons'
 import { Dialog } from './ui/dialog'
@@ -55,8 +55,15 @@ const TILE_HUES = 5
 /** What a tile needs of a site; `color` and `iconHash` are what a sync took over from the site's own page. */
 export type TileSite = Pick<Site, 'name' | 'domain'> & { id?: string; color?: string | null; iconHash?: string | null }
 
-/** Where a site's icon comes from: `true` for its `/favicon.ico`, `false` for none, or a function returning a URL. */
-export type FaviconSource = boolean | ((site: TileSite) => string | undefined)
+/** The colour scheme an icon is for. */
+export type IconTheme = 'light' | 'dark'
+
+/**
+ * Where a site's icon comes from: `true` for its `/favicon.ico`, `false` for none, or a function returning the URL of
+ * the icon for a theme. A function that gives the same URL for both themes shows one icon; one that gives two URLs
+ * shows the one for the theme on the page.
+ */
+export type FaviconSource = boolean | ((site: TileSite, theme: IconTheme) => string | undefined)
 
 export const FaviconsContext = createContext<FaviconSource>(true)
 
@@ -92,7 +99,7 @@ function inkFor(color: string): string | undefined {
 const iconHost = (domain: string): string | undefined =>
   /^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/i.test(domain) ? domain.toLowerCase() : undefined
 
-function Favicon({ src }: { src: string }) {
+function Favicon({ src, variant }: { src: string; variant?: IconTheme }) {
   const [state, setState] = useState<'loading' | 'loaded' | 'failed'>(() => {
     const failedAt = failures()[src]
     return failedAt && Date.now() - failedAt < RETRY_AFTER_MS ? 'failed' : 'loading'
@@ -108,6 +115,7 @@ function Favicon({ src }: { src: string }) {
       className="analytik-favicon"
       src={src}
       alt=""
+      data-variant={variant}
       referrerPolicy="no-referrer"
       decoding="async"
       data-loaded={state === 'loaded' ? '' : undefined}
@@ -147,13 +155,17 @@ export function SiteTile({ site }: { site: TileSite }) {
       </span>
     )
   }
-  let src
-  if (typeof favicons === 'function') src = favicons(site)
-  else if (favicons) {
+  let light: string | undefined
+  let dark: string | undefined
+  if (typeof favicons === 'function') {
+    light = favicons(site, 'light')
+    dark = favicons(site, 'dark')
+  } else if (favicons) {
     // By default the request goes to the site itself, never to a third-party icon service.
     const host = iconHost(site.domain)
-    src = host && `https://${host}/favicon.ico`
+    light = dark = host ? `https://${host}/favicon.ico` : undefined
   }
+  const single = light ?? dark
   const ink = site.color ? inkFor(site.color) : undefined
   return (
     <span
@@ -164,8 +176,64 @@ export function SiteTile({ site }: { site: TileSite }) {
       aria-hidden="true"
     >
       {text.charAt(0).toUpperCase()}
-      {src && <Favicon key={src} src={src} />}
+      {light && dark && light !== dark ? (
+        <>
+          <Favicon key={light} src={light} variant="light" />
+          <Favicon key={dark} src={dark} variant="dark" />
+        </>
+      ) : (
+        single && <Favicon key={single} src={single} />
+      )}
     </span>
+  )
+}
+
+/** How long after a change the badge still shows it, as a difference from the value before. */
+const RATING_CHANGE_SHOWN_MS = 14 * 86_400_000
+
+/**
+ * The site's Ahrefs Domain Rating as a badge; nothing when none was read (no API key, or not checked yet). A change
+ * in the last two weeks shows as an arrow and its size, and hovering it says from what value and when it changed.
+ */
+export function RatingBadge({
+  rating,
+  previous,
+  changedAt,
+  timeZone,
+}: {
+  rating: number | null | undefined
+  previous?: number | null
+  changedAt?: number | null
+  timeZone?: string
+}) {
+  if (rating == null) return null
+  const now = Math.round(rating)
+  // The window is the wall clock: a change stops being shown two weeks after it happened.
+  const recent =
+    previous != null &&
+    changedAt != null &&
+    // eslint-disable-next-line react-hooks/purity
+    Date.now() - changedAt < RATING_CHANGE_SHOWN_MS
+      ? { from: Math.round(previous), at: changedAt }
+      : undefined
+  const badge = (
+    <span className="analytik-badge analytik-rating-badge" title={t('Domain Rating by Ahrefs')}>
+      DR {now}
+      {recent && recent.from !== now && (
+        <span className="analytik-rating-change" data-trend={now > recent.from ? 'up' : 'down'}>
+          {now > recent.from ? '▲' : '▼'}
+          {Math.abs(now - recent.from)}
+        </span>
+      )}
+    </span>
+  )
+  if (!recent || recent.from === now) return badge
+  return (
+    <Tooltip
+      label={t('Changed from {from} on {when}', { from: recent.from, when: formatDateTime(recent.at, timeZone) })}
+    >
+      {badge}
+    </Tooltip>
   )
 }
 

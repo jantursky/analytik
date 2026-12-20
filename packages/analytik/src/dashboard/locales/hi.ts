@@ -1202,4 +1202,14 @@ export default {
   Clicks: 'क्लिक',
   Impressions: 'इंप्रेशन',
   Position: 'स्थान',
+  'Ahrefs’ Domain Rating, from 0 to 100, read once a day. Domain Rating by Ahrefs (ahrefs.com).':
+    'Ahrefs का Domain Rating, 0 से 100 तक, दिन में एक बार पढ़ा जाता है। Domain Rating by Ahrefs (ahrefs.com).',
+  'Checked {when}': '{when} को जाँचा गया',
+  'Domain rating': 'Domain Rating',
+  'Domain Rating by Ahrefs': 'Domain Rating by Ahrefs',
+  'Domain rating updated': 'Domain Rating अपडेट हुआ',
+  'Not checked yet': 'अभी तक जाँचा नहीं गया',
+  'Set an Ahrefs API key on the server to show the domain rating.':
+    'Domain Rating दिखाने के लिए सर्वर पर Ahrefs API कुंजी सेट करें।',
+  'Changed from {from} on {when}': '{from} से बदला गया {when}',
 } satisfies Messages

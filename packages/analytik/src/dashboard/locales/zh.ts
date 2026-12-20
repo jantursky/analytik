@@ -1169,4 +1169,13 @@ export default {
   Clicks: '点击次数',
   Impressions: '展示次数',
   Position: '排名',
+  'Ahrefs’ Domain Rating, from 0 to 100, read once a day. Domain Rating by Ahrefs (ahrefs.com).':
+    'Ahrefs 域名评级，0 到 100，每天读取一次。Domain Rating by Ahrefs (ahrefs.com)。',
+  'Checked {when}': '已于 {when} 检查',
+  'Domain rating': '域名评级',
+  'Domain Rating by Ahrefs': 'Domain Rating by Ahrefs',
+  'Domain rating updated': '域名评级已更新',
+  'Not checked yet': '尚未检查',
+  'Set an Ahrefs API key on the server to show the domain rating.': '在服务器上设置 Ahrefs API 密钥以显示域名评级。',
+  'Changed from {from} on {when}': '已从 {from} 更改于 {when}',
 } satisfies Messages

@@ -30,9 +30,18 @@ export interface SiteReading {
   reachable: boolean
   name: string | null
   color: string | null
+  /** The icon for a light theme, or the dark one when the page has no other. */
   icon: FoundIcon | null
+  /** The icon for a dark theme, when the page has one that differs from `icon`. */
+  iconDark: FoundIcon | null
   tracker: TrackerStatus
 }
+
+export type IconVariant = 'light' | 'dark'
+
+/** What the stored icons amount to: the light hash, and the dark one after a dash when there is one. */
+export const iconKey = (icon: FoundIcon, dark: FoundIcon | null): string =>
+  dark ? `${icon.hash}-${dark.hash}` : icon.hash
 
 interface Fetched {
   response: Response
@@ -151,13 +160,19 @@ function pageColor(html: string): string | null {
   return null
 }
 
-/** The `href` of each icon link (`icon`, `shortcut icon`, `apple-touch-icon`) in a page; plain icons come before touch icons. */
-function iconLinks(html: string): string[] {
+/**
+ * The `href` of each icon link (`icon`, `shortcut icon`, `apple-touch-icon`) in a page for one theme: a link whose
+ * `media` asks for a dark colour scheme is the dark icon, every other one the light. Plain icons come before touch
+ * icons.
+ */
+function iconLinks(html: string, variant: IconVariant): string[] {
   const links: { href: string; rank: number }[] = []
   for (const [tag] of html.matchAll(/<link\b[^>]*>/gi)) {
     const rel = attribute(tag, 'rel')?.toLowerCase() ?? ''
     const href = attribute(tag, 'href')
     if (!href || !/\bicon\b/.test(rel.replace('apple-touch-icon', 'touch icon'))) continue
+    const dark = /prefers-color-scheme\s*:\s*dark/i.test(attribute(tag, 'media') ?? '')
+    if (dark !== (variant === 'dark')) continue
     // A plain icon is the right size for a tile; the big touch icons come last.
     links.push({ href: decodeEntities(href), rank: rel.includes('apple') ? 1 : 0 })
   }
@@ -231,8 +246,11 @@ async function manifestIcons(href: string, base: string): Promise<string[]> {
   }
 }
 
-/** The first icon found among the page's links, then its manifest's, then `/favicon.ico`. */
-async function findIcon(html: string, page: string): Promise<FoundIcon | null> {
+/**
+ * The first icon found among the page's links for the theme. The light icon falls back to the manifest's, then to
+ * `/favicon.ico`; the dark one only ever comes from a link that asks for a dark scheme.
+ */
+async function findIcon(html: string, page: string, variant: IconVariant): Promise<FoundIcon | null> {
   const tried = new Set<string>()
   const attempt = async (urls: string[]): Promise<FoundIcon | null> => {
     for (const url of urls) {
@@ -243,8 +261,8 @@ async function findIcon(html: string, page: string): Promise<FoundIcon | null> {
     }
     return null
   }
-  const linked = await attempt(iconLinks(html).flatMap((href) => resolveAgainst(href, page)))
-  if (linked) return linked
+  const linked = await attempt(iconLinks(html, variant).flatMap((href) => resolveAgainst(href, page)))
+  if (linked || variant === 'dark') return linked
   const manifest = manifestLink(html)
   const fromManifest = manifest ? await attempt(await manifestIcons(manifest, page)) : null
   return fromManifest ?? (await attempt([new URL('/favicon.ico', page).href]))
@@ -256,7 +274,14 @@ async function findIcon(html: string, page: string): Promise<FoundIcon | null> {
  * public host names are asked, over https.
  */
 export async function readSite(domain: string, tracker: { host: string | null; siteId: string }): Promise<SiteReading> {
-  const empty: SiteReading = { reachable: false, name: null, color: null, icon: null, tracker: 'unknown' }
+  const empty: SiteReading = {
+    reachable: false,
+    name: null,
+    color: null,
+    icon: null,
+    iconDark: null,
+    tracker: 'unknown',
+  }
   if (!publicHost(domain) || isTestDomain(domain)) return empty
   const home = `https://${domain}/`
   const page = await fetchPublic(home, 'text/html')
@@ -265,11 +290,16 @@ export async function readSite(domain: string, tracker: { host: string | null; s
     html = decoder.decode((await readUpTo(page.response, MAX_HTML)).bytes)
   }
   const base = page?.url ?? home
+  const light = await findIcon(html, base, 'light')
+  const dark = await findIcon(html, base, 'dark')
+  // A page with one icon only, dark or light, uses it for both themes.
+  const icon = light ?? dark
   return {
     reachable: !!page,
     name: pageName(html),
     color: pageColor(html),
-    icon: await findIcon(html, base),
+    icon,
+    iconDark: light && dark && dark.hash !== light.hash ? dark : null,
     tracker: !page ? 'unknown' : loadsTracker(html, base, tracker.host, tracker.siteId) ? 'found' : 'not-found',
   }
 }
@@ -285,25 +315,36 @@ export interface StoredIcon extends FoundIcon {
   fetchedAt: number
 }
 
-export async function getIcon(ctx: Context, siteId: string): Promise<StoredIcon | null> {
+/** The light icon, or the dark one when `variant` is dark and the site has one. */
+export async function getIcon(
+  ctx: Context,
+  siteId: string,
+  variant: IconVariant = 'light',
+): Promise<StoredIcon | null> {
+  const table = variant === 'dark' ? 'site_icons_dark' : 'site_icons'
   const [row] = await ctx.storage.query<IconRow>(
-    'SELECT type, data, hash, fetched_at FROM site_icons WHERE site_id = ?',
+    `SELECT type, data, hash, fetched_at FROM ${table} WHERE site_id = ?`,
     [siteId],
   )
   return row ? { type: row.type, bytes: fromBase64(row.data), hash: row.hash, fetchedAt: row.fetched_at } : null
 }
 
-/** Stores the icon (base64 text, so every database holds it the same way) and notes its hash on the site. */
-async function saveIcon(ctx: Context, siteId: string, icon: FoundIcon): Promise<void> {
+/**
+ * Stores the icons (base64 text, so every database holds it the same way) and notes their key on the site. The dark
+ * icon is kept only while it differs from the light one; without it the light icon serves both themes.
+ */
+async function saveIcons(ctx: Context, siteId: string, icon: FoundIcon, dark: FoundIcon | null): Promise<void> {
   const now = ctx.now()
-  await ctx.storage.batch([
-    {
-      sql: `INSERT INTO site_icons (site_id, type, data, hash, fetched_at) VALUES (?, ?, ?, ?, ?)
+  const upsert = (table: string, found: FoundIcon) => ({
+    sql: `INSERT INTO ${table} (site_id, type, data, hash, fetched_at) VALUES (?, ?, ?, ?, ?)
             ON CONFLICT (site_id) DO UPDATE SET type = excluded.type, data = excluded.data, hash = excluded.hash,
               fetched_at = excluded.fetched_at`,
-      params: [siteId, icon.type, toBase64(icon.bytes), icon.hash, now],
-    },
-    { sql: 'UPDATE sites SET icon_hash = ? WHERE id = ?', params: [icon.hash, siteId] },
+    params: [siteId, found.type, toBase64(found.bytes), found.hash, now],
+  })
+  await ctx.storage.batch([
+    upsert('site_icons', icon),
+    dark ? upsert('site_icons_dark', dark) : { sql: 'DELETE FROM site_icons_dark WHERE site_id = ?', params: [siteId] },
+    { sql: 'UPDATE sites SET icon_hash = ? WHERE id = ?', params: [iconKey(icon, dark), siteId] },
   ])
 }
 
@@ -336,7 +377,8 @@ export async function previewSync(site: SiteRecord, request: Request): Promise<S
       field: 'icon',
       current: site.iconHash,
       found: dataUrl(reading.icon),
-      changed: reading.icon.hash !== site.iconHash,
+      foundDark: reading.iconDark ? dataUrl(reading.iconDark) : null,
+      changed: iconKey(reading.icon, reading.iconDark) !== site.iconHash,
     })
   }
   return { reachable: reading.reachable, tracker: reading.tracker, changes }
@@ -368,7 +410,7 @@ export async function applySync(
     applied.push('color')
   }
   if (fields.includes('icon') && reading.icon) {
-    await saveIcon(ctx, site.id, reading.icon)
+    await saveIcons(ctx, site.id, reading.icon, reading.iconDark)
     applied.push('icon')
   }
   return { site: await requireSite(ctx, site.id), applied }
@@ -393,18 +435,28 @@ async function refreshIcon(ctx: Context, site: SiteRecord, request: Request): Pr
   refreshing.add(site.id)
   try {
     const reading = await readSite(site.domain, trackerOf(request, site.id))
-    if (reading.icon) await saveIcon(ctx, site.id, reading.icon)
+    if (reading.icon) await saveIcons(ctx, site.id, reading.icon, reading.iconDark)
     return !!reading.icon
   } finally {
     refreshing.delete(site.id)
   }
 }
 
+/** The icon the theme asks for: its dark one when the site has one, else the light one. */
+async function themed(ctx: Context, siteId: string, variant: IconVariant): Promise<StoredIcon | null> {
+  return (variant === 'dark' ? await getIcon(ctx, siteId, 'dark') : null) ?? (await getIcon(ctx, siteId))
+}
+
 /**
- * The site's icon from the copy the server stored. A site that has none is read once, and not again for an hour
- * if that finds nothing. An icon older than 30 days is returned at once while a fresh one is fetched behind it.
+ * The site's icon for a theme, from the copy the server stored. A site that has none is read once, and not again for
+ * an hour if that finds nothing. An icon older than 30 days is returned at once while a fresh one is fetched behind it.
  */
-export async function siteIcon(ctx: Context, site: SiteRecord, request: Request): Promise<Response | null> {
+export async function siteIcon(
+  ctx: Context,
+  site: SiteRecord,
+  request: Request,
+  variant: IconVariant = 'light',
+): Promise<Response | null> {
   if (isTestDomain(site.domain)) return null
   const stored = await getIcon(ctx, site.id)
   // At most one try an hour per site, so a site that cannot be read is not asked on every request.
@@ -417,9 +469,10 @@ export async function siteIcon(ctx: Context, site: SiteRecord, request: Request)
   if (stored) {
     if (ctx.now() - stored.fetchedAt > ICON_MAX_AGE && due())
       void refreshIcon(ctx, site, request).catch(() => undefined)
-    return iconResponse(stored)
+    const chosen = await themed(ctx, site.id, variant)
+    return iconResponse(chosen ?? stored)
   }
   if (!due() || !(await refreshIcon(ctx, site, request))) return null
-  const saved = await getIcon(ctx, site.id)
+  const saved = await themed(ctx, site.id, variant)
   return saved ? iconResponse(saved) : null
 }

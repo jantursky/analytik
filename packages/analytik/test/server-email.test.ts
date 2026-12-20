@@ -488,6 +488,7 @@ describe('POST /v1/cron', () => {
       summary: 'daily',
       down: [site.id],
       retention: { done: true, sites: {} },
+      ratings: 0,
     })
     expect(mail.inbox).toHaveLength(2)
     expect(mail.inbox.find((m) => m.subject.startsWith('Your daily'))!.text).toContain(
@@ -498,6 +499,7 @@ describe('POST /v1/cron', () => {
       summary: null,
       down: [],
       retention: { done: true, sites: {} },
+      ratings: 0,
     })
   })
 

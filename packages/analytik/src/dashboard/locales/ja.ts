@@ -1199,4 +1199,14 @@ export default {
   Clicks: 'クリック',
   Impressions: '表示回数',
   Position: '掲載順位',
+  'Ahrefs’ Domain Rating, from 0 to 100, read once a day. Domain Rating by Ahrefs (ahrefs.com).':
+    'Ahrefsのドメインレーティング（0〜100）。1日1回読み取ります。Domain Rating by Ahrefs (ahrefs.com).',
+  'Checked {when}': '{when}に確認',
+  'Domain rating': 'ドメインレーティング',
+  'Domain Rating by Ahrefs': 'Domain Rating by Ahrefs',
+  'Domain rating updated': 'ドメインレーティングを更新しました',
+  'Not checked yet': 'まだ確認していません',
+  'Set an Ahrefs API key on the server to show the domain rating.':
+    'ドメインレーティングを表示するには、サーバーにAhrefsのAPIキーを設定してください。',
+  'Changed from {from} on {when}': '{from}から変更 {when}',
 } satisfies Messages

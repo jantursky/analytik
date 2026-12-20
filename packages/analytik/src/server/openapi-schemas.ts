@@ -48,6 +48,10 @@ const site = shape(
     color: nullable(string),
     nameSynced: boolean,
     iconHash: nullable(string),
+    domainRating: nullable(number),
+    domainRatingAt: nullable(number),
+    domainRatingPrevious: nullable(number),
+    domainRatingChangedAt: nullable(number),
   },
   ['webhooks', 'shareToken', 'iconHash'],
 )

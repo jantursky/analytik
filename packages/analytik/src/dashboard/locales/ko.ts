@@ -1192,4 +1192,14 @@ export default {
   Clicks: '클릭수',
   Impressions: '노출수',
   Position: '게재 순위',
+  'Ahrefs’ Domain Rating, from 0 to 100, read once a day. Domain Rating by Ahrefs (ahrefs.com).':
+    'Ahrefs 도메인 레이팅(0~100)이며 하루에 한 번 읽습니다. Domain Rating by Ahrefs (ahrefs.com).',
+  'Checked {when}': '{when} 확인',
+  'Domain rating': '도메인 레이팅',
+  'Domain Rating by Ahrefs': 'Domain Rating by Ahrefs',
+  'Domain rating updated': '도메인 레이팅을 업데이트했습니다',
+  'Not checked yet': '아직 확인하지 않음',
+  'Set an Ahrefs API key on the server to show the domain rating.':
+    '도메인 레이팅을 표시하려면 서버에 Ahrefs API 키를 설정하세요.',
+  'Changed from {from} on {when}': '{from}에서 변경됨 {when}',
 } satisfies Messages

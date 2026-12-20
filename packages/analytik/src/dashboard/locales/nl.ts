@@ -1212,4 +1212,14 @@ export default {
   Clicks: 'Klikken',
   Impressions: 'Vertoningen',
   Position: 'Positie',
+  'Ahrefs’ Domain Rating, from 0 to 100, read once a day. Domain Rating by Ahrefs (ahrefs.com).':
+    'Domain Rating van Ahrefs, van 0 tot 100, eenmaal per dag gelezen. Domain Rating by Ahrefs (ahrefs.com).',
+  'Checked {when}': 'Gecontroleerd {when}',
+  'Domain rating': 'Domain Rating',
+  'Domain Rating by Ahrefs': 'Domain Rating by Ahrefs',
+  'Domain rating updated': 'Domain Rating bijgewerkt',
+  'Not checked yet': 'Nog niet gecontroleerd',
+  'Set an Ahrefs API key on the server to show the domain rating.':
+    'Stel op de server een Ahrefs-API-sleutel in om de Domain Rating te tonen.',
+  'Changed from {from} on {when}': 'Gewijzigd van {from} op {when}',
 } satisfies Messages

@@ -1207,4 +1207,14 @@ export default {
   Clicks: 'Tıklamalar',
   Impressions: 'Gösterimler',
   Position: 'Konum',
+  'Ahrefs’ Domain Rating, from 0 to 100, read once a day. Domain Rating by Ahrefs (ahrefs.com).':
+    'Ahrefs Domain Rating, 0 ile 100 arası, günde bir kez okunur. Domain Rating by Ahrefs (ahrefs.com).',
+  'Checked {when}': '{when} kontrol edildi',
+  'Domain rating': 'Domain Rating',
+  'Domain Rating by Ahrefs': 'Domain Rating by Ahrefs',
+  'Domain rating updated': 'Domain Rating güncellendi',
+  'Not checked yet': 'Henüz kontrol edilmedi',
+  'Set an Ahrefs API key on the server to show the domain rating.':
+    'Domain Rating’i göstermek için sunucuda bir Ahrefs API anahtarı ayarlayın.',
+  'Changed from {from} on {when}': '{from} değerinden değiştirildi: {when}',
 } satisfies Messages

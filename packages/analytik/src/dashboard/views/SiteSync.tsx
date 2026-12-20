@@ -19,7 +19,15 @@ function Value({ change, side, src }: { change: SyncChange; side: 'current' | 'f
   const value = change[side]
   if (change.field === 'icon') {
     const shown = side === 'found' ? value : src
-    return shown ? <img className="analytik-sync-icon" src={shown} alt="" /> : <span className="analytik-muted">–</span>
+    if (!shown) return <span className="analytik-muted">–</span>
+    // The page's dark-theme icon, when it has one, is shown next to the light one on a dark tile.
+    const dark = side === 'found' ? change.foundDark : undefined
+    return (
+      <span className="analytik-sync-icons">
+        <img className="analytik-sync-icon" src={shown} alt="" />
+        {dark && <img className="analytik-sync-icon" data-variant="dark" src={dark} alt="" />}
+      </span>
+    )
   }
   if (value === null) return <span className="analytik-muted">–</span>
   return change.field === 'color' ? (

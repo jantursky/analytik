@@ -1216,4 +1216,14 @@ export default {
   Clicks: 'Клики',
   Impressions: 'Показы',
   Position: 'Позиция',
+  'Ahrefs’ Domain Rating, from 0 to 100, read once a day. Domain Rating by Ahrefs (ahrefs.com).':
+    'Domain Rating от Ahrefs, от 0 до 100, обновляется раз в день. Domain Rating by Ahrefs (ahrefs.com).',
+  'Checked {when}': 'Проверено {when}',
+  'Domain rating': 'Domain Rating',
+  'Domain Rating by Ahrefs': 'Domain Rating by Ahrefs',
+  'Domain rating updated': 'Domain Rating обновлён',
+  'Not checked yet': 'Ещё не проверялось',
+  'Set an Ahrefs API key on the server to show the domain rating.':
+    'Чтобы показывать Domain Rating, задайте на сервере ключ API Ahrefs.',
+  'Changed from {from} on {when}': 'Изменено с {from}, {when}',
 } satisfies Messages

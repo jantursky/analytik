@@ -1215,4 +1215,14 @@ export default {
   Clicks: 'Klicks',
   Impressions: 'Impressionen',
   Position: 'Position',
+  'Ahrefs’ Domain Rating, from 0 to 100, read once a day. Domain Rating by Ahrefs (ahrefs.com).':
+    'Ahrefs Domain Rating, von 0 bis 100, einmal täglich gelesen. Domain Rating by Ahrefs (ahrefs.com).',
+  'Checked {when}': 'Geprüft {when}',
+  'Domain rating': 'Domain Rating',
+  'Domain Rating by Ahrefs': 'Domain Rating by Ahrefs',
+  'Domain rating updated': 'Domain Rating aktualisiert',
+  'Not checked yet': 'Noch nicht geprüft',
+  'Set an Ahrefs API key on the server to show the domain rating.':
+    'Setze auf dem Server einen Ahrefs-API-Schlüssel, um das Domain Rating anzuzeigen.',
+  'Changed from {from} on {when}': 'Geändert von {from} am {when}',
 } satisfies Messages

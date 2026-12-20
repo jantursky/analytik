@@ -123,9 +123,9 @@ describe('analytik CLI', { timeout: 30_000 }, () => {
     expect(migrate).toMatchObject({
       code: 0,
       stdout:
-        'Applied 0001_init, 0002_imported, 0003_ignore_admins, 0004_bot_requests, 0005_notifications, 0006_share_links, 0007_annotations, 0008_goal_targets, 0009_vitals, 0010_site_sync, 0011_hot_indexes, 0012_event_name_index, 0013_outbound_webhooks, 0014_api_keys, 0015_api_key_allowlist, 0016_bot_counts, 0017_path_rules_dimensions, 0018_event_keys, 0019_version_dimensions, 0020_channel_rules, 0021_alert_rules, 0022_search_console\n',
+        'Applied 0001_init, 0002_imported, 0003_ignore_admins, 0004_bot_requests, 0005_notifications, 0006_share_links, 0007_annotations, 0008_goal_targets, 0009_vitals, 0010_site_sync, 0011_hot_indexes, 0012_event_name_index, 0013_outbound_webhooks, 0014_api_keys, 0015_api_key_allowlist, 0016_bot_counts, 0017_path_rules_dimensions, 0018_event_keys, 0019_version_dimensions, 0020_channel_rules, 0021_alert_rules, 0022_search_console, 0023_domain_rating\n',
     })
-    expect((await cli('migrate', '--db', `sqlite:${db}`)).stdout).toBe('Already up to date (0022_search_console)\n')
+    expect((await cli('migrate', '--db', `sqlite:${db}`)).stdout).toBe('Already up to date (0023_domain_rating)\n')
     const seed = await cli('seed', '--db', db, '--days', '2', '--seed', '5')
     expect(seed.code).toBe(0)
     expect(seed.stdout).toMatch(/Seeded site demo \(API key ak_demo0005\w+\)/)
@@ -133,7 +133,7 @@ describe('analytik CLI', { timeout: 30_000 }, () => {
     expect(doctor.code).toBe(0)
     expect(doctor.stdout).toContain('✓ Bun')
     expect(doctor.stdout).toContain('✓ database reachable (sqlite)')
-    expect(doctor.stdout).toContain('✓ schema up to date (0022_search_console)')
+    expect(doctor.stdout).toContain('✓ schema up to date (0023_domain_rating)')
     expect(doctor.stdout).toContain(`✓ ${healthUrl}/api/health answered 200`)
 
     const storage = sqliteStorage(db)
@@ -362,6 +362,7 @@ describe('analytik CLI', { timeout: 30_000 }, () => {
       { version: '0020_channel_rules' },
       { version: '0021_alert_rules' },
       { version: '0022_search_console' },
+      { version: '0023_domain_rating' },
     ])
     expect(db.all("SELECT name FROM sqlite_master WHERE name = 'payments'", [])).toHaveLength(1)
     db.close()

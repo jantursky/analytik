@@ -98,6 +98,8 @@ export const KEY_ROUTES: readonly KeyRoute[] = [
   closed('POST', '/sites/:id/rotate-key'),
   closed('POST', '/sites/:id/sync'),
   closed('POST', '/sites/:id/sync/apply'),
+  closed('GET', '/sites/:id/domain-rating'),
+  closed('POST', '/sites/:id/domain-rating'),
   closed('GET', '/sites/:id/share-links'),
   closed('POST', '/sites/:id/share-links'),
   closed('DELETE', '/sites/:id/share-links/:lid'),

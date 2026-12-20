@@ -42,6 +42,7 @@ import { MODE_INFO } from './privacy-modes'
 import { SharingSettings } from './SharingSettings'
 import { WebhookSettings } from './WebhookSettings'
 import { SiteLifecycle } from './SiteActions'
+import { DomainRating } from './DomainRating'
 import { SiteSync } from './SiteSync'
 
 type SiteDraft = Omit<Site, 'id' | 'createdAt'>
@@ -943,6 +944,7 @@ const SECTIONS: readonly [Section, ...Section[]] = [
       <>
         <SiteSettings />
         <SiteSync />
+        <DomainRating />
         <SiteLifecycle />
       </>
     ),

@@ -36,6 +36,7 @@ import type {
   Site,
   SiteDefaults,
   SyncField,
+  DomainRatingStatus,
   SyncPreview,
   Rollup,
   SearchConsoleStatus,
@@ -232,6 +233,10 @@ export interface ApiClient {
   previewSync(siteId: string): Promise<SyncPreview>
   /** Takes over the chosen details from the site's page; resolves to the site and the details that were taken. */
   applySync(siteId: string, fields: SyncField[]): Promise<{ site: Site; applied: SyncField[] }>
+  /** Whether the server has an Ahrefs key, and the site as it stands. */
+  domainRating(siteId: string): Promise<DomainRatingStatus>
+  /** Asks Ahrefs for the site's Domain Rating again now. */
+  checkDomainRating(siteId: string): Promise<DomainRatingStatus>
   /** The dashboard settings shared by every admin; `{}` before anything was saved. */
   preferences(): Promise<Record<string, unknown>>
   savePreferences(preferences: Record<string, unknown>): Promise<Record<string, unknown>>
@@ -466,6 +471,8 @@ export function createApiClient(api: string, fetcher: Fetcher = (input, init) =>
     rotateKey: (id) => write('POST', `${site(id)}/rotate-key`, {}),
     previewSync: (id) => write('POST', `${site(id)}/sync`, {}),
     applySync: (id, fields) => write('POST', `${site(id)}/sync/apply`, { fields }),
+    domainRating: (id) => get(`${site(id)}/domain-rating`),
+    checkDomainRating: (id) => write('POST', `${site(id)}/domain-rating`, {}),
     preferences: () => get('/preferences'),
     savePreferences: (preferences) => write('PUT', '/preferences', preferences),
     email: () => get('/email'),

@@ -1203,4 +1203,14 @@ export default {
   Clicks: 'Klik',
   Impressions: 'Tayangan',
   Position: 'Posisi',
+  'Ahrefs’ Domain Rating, from 0 to 100, read once a day. Domain Rating by Ahrefs (ahrefs.com).':
+    'Domain Rating Ahrefs, 0 sampai 100, dibaca sekali sehari. Domain Rating by Ahrefs (ahrefs.com).',
+  'Checked {when}': 'Diperiksa {when}',
+  'Domain rating': 'Domain Rating',
+  'Domain Rating by Ahrefs': 'Domain Rating by Ahrefs',
+  'Domain rating updated': 'Domain Rating diperbarui',
+  'Not checked yet': 'Belum diperiksa',
+  'Set an Ahrefs API key on the server to show the domain rating.':
+    'Atur kunci API Ahrefs di server untuk menampilkan domain rating.',
+  'Changed from {from} on {when}': 'Berubah dari {from} pada {when}',
 } satisfies Messages

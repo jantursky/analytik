@@ -1363,6 +1363,28 @@ textarea.analytik-input {
   opacity: 1;
 }
 
+/* A site with an icon per theme shows the one for the theme on the page; with no theme set, the system's. */
+.analytik-favicon[data-variant] {
+  display: none;
+}
+
+.analytik[data-theme='light'] .analytik-favicon[data-variant='light'],
+.analytik[data-theme='dark'] .analytik-favicon[data-variant='dark'] {
+  display: block;
+}
+
+@media (prefers-color-scheme: dark) {
+  .analytik:not([data-theme]) .analytik-favicon[data-variant='dark'] {
+    display: block;
+  }
+}
+
+@media (prefers-color-scheme: light) {
+  .analytik:not([data-theme]) .analytik-favicon[data-variant='light'] {
+    display: block;
+  }
+}
+
 /* The colour a sync took over from the site's own page replaces the generated one. */
 .analytik-tile[data-color][data-hue] {
   background: var(--analytik-tile-color);
@@ -6248,6 +6270,40 @@ table.analytik-sr-only {
   border-radius: 6px;
   object-fit: contain;
   background: var(--analytik-surface);
+}
+
+/* The dark-theme icon the page offers sits on a dark tile, so it reads as the one for a dark theme. */
+.analytik-sync-icon[data-variant='dark'] {
+  background: #101828;
+}
+
+.analytik-sync-icons {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.analytik-rating-badge {
+  font-variant-numeric: tabular-nums;
+}
+
+.analytik-rating-change {
+  margin-left: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.analytik-rating-change[data-trend='up'] {
+  color: var(--analytik-success-text);
+}
+
+.analytik-rating-change[data-trend='down'] {
+  color: var(--analytik-warning);
+}
+
+.analytik-rating-value {
+  font-size: 28px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .analytik-sync-color {

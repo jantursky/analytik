@@ -11,6 +11,7 @@ import { sendTest } from '../email/notify'
 import { getEmailSettings, saveEmailSettings } from '../email/settings'
 import { createAnnotation, deleteAnnotation, updateAnnotation } from '../annotations'
 import { applySync, previewSync, siteIcon } from '../site-sync'
+import { checkDomainRating, domainRatingStatus, refreshDueRatings } from '../domain-rating'
 import type { ApiKey, ShareLink } from '../../shared/types'
 import { alertKeyEvent } from '../email/notify'
 import {
@@ -393,7 +394,12 @@ export function adminRoutes(
   app.use('/sites/:id', siteAccess(ctx))
   app.use('/sites/:id/*', siteAccess(ctx))
 
-  app.get('/sites', async (c) => c.json(visibleSites(c, await listSites(ctx)).map(publicSite)))
+  app.get('/sites', async (c) => {
+    const sites = visibleSites(c, await listSites(ctx))
+    // Ratings older than a day are read behind the answer, so the list is not held up by Ahrefs.
+    void refreshDueRatings(ctx, sites).catch(() => undefined)
+    return c.json(sites.map(publicSite))
+  })
   app.post('/sites', async (c) => {
     const { site, apiKey } = await createSite(ctx, await body(c))
     return c.json({ site: publicSite(site), apiKey }, 201)
@@ -419,7 +425,18 @@ export function adminRoutes(
       views: c.get('share')?.views ?? [],
     })
   })
-  app.get('/sites/:id/favicon', async (c) => (await siteIcon(ctx, c.get('site'), c.req.raw)) ?? c.body(null, 404))
+  // `theme=dark` asks for the icon of a dark theme; a site without one gets its light icon.
+  app.get(
+    '/sites/:id/favicon',
+    async (c) =>
+      (await siteIcon(ctx, c.get('site'), c.req.raw, c.req.query('theme') === 'dark' ? 'dark' : 'light')) ??
+      c.body(null, 404),
+  )
+  // The site's Ahrefs Domain Rating; POST asks Ahrefs again now.
+  app.get('/sites/:id/domain-rating', (c) => c.json(domainRatingStatus(ctx, c.get('site'))))
+  app.post('/sites/:id/domain-rating', async (c) =>
+    c.json(domainRatingStatus(ctx, await checkDomainRating(ctx, c.get('site')))),
+  )
   // Reads the site's own page: the preview changes nothing, apply takes over the fields the caller lists.
   app.post('/sites/:id/sync', async (c) => c.json(await previewSync(c.get('site'), c.req.raw)))
   app.post('/sites/:id/sync/apply', async (c) => {

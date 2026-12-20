@@ -10,7 +10,7 @@ import { msg, t } from '../i18n'
 import { Icon } from '../icons'
 import { usePreferences } from '../preferences'
 import { Sparkline, type SparkDetail } from '../charts'
-import { DeltaBadge, Shortened, SiteTile } from '../ui'
+import { DeltaBadge, RatingBadge, Shortened, SiteTile } from '../ui'
 import { ActionMenu, MenuButton } from '../ui/menu'
 import { hold, riseAt, View } from '../ui/motion'
 import { Select } from '../ui/select'
@@ -167,6 +167,12 @@ function SiteCard({
             >
               {site.domain}
             </span>
+            <RatingBadge
+              rating={site.domainRating}
+              previous={site.domainRatingPrevious}
+              changedAt={site.domainRatingChangedAt}
+              timeZone={site.timezone}
+            />
           </span>
           {site.paused && (
             <span className="analytik-badge" data-tone="paused">

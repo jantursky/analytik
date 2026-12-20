@@ -401,3 +401,78 @@ describe.each(storageKinds())('a synced site on %s', (kind) => {
     expect(new Uint8Array(await response.arrayBuffer())).toEqual(PNG)
   })
 })
+
+describe('icons for a light and a dark theme', () => {
+  const LIGHT = new Uint8Array([1, 1, 1, 1])
+  const DARK = new Uint8Array([2, 2, 2, 2])
+  // A function, so every request gets a response of its own.
+  const PAGE_WITH_BOTH = () =>
+    page(
+      '<head><link rel="icon" href="/light.png"><link rel="icon" media="(prefers-color-scheme: dark)" href="/dark.png"></head>',
+    )
+
+  it('reads the light icon and the dark one a dark-scheme link names, and keeps them apart', async () => {
+    site({
+      'https://both.example.com/': PAGE_WITH_BOTH,
+      'https://both.example.com/light.png': () => image('image/png', LIGHT),
+      'https://both.example.com/dark.png': () => image('image/png', DARK),
+    })
+    const reading = await read('both.example.com')
+    expect(reading.icon?.bytes).toEqual(LIGHT)
+    expect(reading.iconDark?.bytes).toEqual(DARK)
+  })
+
+  it('has no separate dark icon when the page names only a light one, or the same one for both', async () => {
+    site({
+      'https://light.example.com/': () => page('<link rel="icon" href="/i.png">'),
+      'https://light.example.com/i.png': () => image('image/png', LIGHT),
+      'https://same.example.com/': () =>
+        page('<link rel="icon" href="/i.png"><link rel="icon" href="/i.png" media="(prefers-color-scheme: dark)">'),
+      'https://same.example.com/i.png': () => image('image/png', LIGHT),
+    })
+    expect((await read('light.example.com')).iconDark).toBeNull()
+    expect((await read('same.example.com')).iconDark).toBeNull()
+  })
+
+  it('takes a dark-only icon for both themes when the page names no light one', async () => {
+    site({
+      'https://dark.example.com/': () => page('<link rel="icon" media="(prefers-color-scheme: dark)" href="/d.png">'),
+      'https://dark.example.com/d.png': () => image('image/png', DARK),
+    })
+    const reading = await read('dark.example.com')
+    expect(reading.icon?.bytes).toEqual(DARK)
+    expect(reading.iconDark).toBeNull()
+  })
+
+  it('saves both on a sync, serves the one the theme asks for, and falls back to the light one', async () => {
+    server = await testServer()
+    const { site: created } = await server.createSite({ domain: 'both.example.com' })
+    site({
+      'https://both.example.com/': PAGE_WITH_BOTH,
+      'https://both.example.com/light.png': () => image('image/png', LIGHT),
+      'https://both.example.com/dark.png': () => image('image/png', DARK),
+    })
+    const preview = await server.adminJson<{
+      changes: { field: string; changed: boolean; foundDark?: string | null }[]
+    }>(`/sites/${created.id}/sync`, { method: 'POST' })
+    const icon = preview.changes.find((c) => c.field === 'icon')
+    expect(icon?.changed).toBe(true)
+    expect(icon?.foundDark).toMatch(/^data:image\/png;base64,/)
+
+    await server.admin(`/sites/${created.id}/sync/apply`, { method: 'POST', json: { fields: ['icon'] } })
+    const dark = await server.admin(`/sites/${created.id}/favicon?theme=dark`)
+    expect(new Uint8Array(await dark.arrayBuffer())).toEqual(DARK)
+    const light = await server.admin(`/sites/${created.id}/favicon`)
+    expect(new Uint8Array(await light.arrayBuffer())).toEqual(LIGHT)
+
+    // A site with one icon serves it for the dark theme too.
+    const { site: plain } = await server.createSite({ domain: 'plain.example.com' })
+    site({
+      'https://plain.example.com/': () => page('<link rel="icon" href="/p.png">'),
+      'https://plain.example.com/p.png': () => image('image/png', LIGHT),
+    })
+    await server.admin(`/sites/${plain.id}/sync/apply`, { method: 'POST', json: { fields: ['icon'] } })
+    const fallback = await server.admin(`/sites/${plain.id}/favicon?theme=dark`)
+    expect(new Uint8Array(await fallback.arrayBuffer())).toEqual(LIGHT)
+  })
+})

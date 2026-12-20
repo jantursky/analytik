@@ -121,6 +121,20 @@ export interface Site {
   nameSynced: boolean
   /** Hash of the icon the server stored for the site; null when it holds none. Changes when the icon does. */
   iconHash: string | null
+  /** The site's Ahrefs Domain Rating, 0 to 100; null when none was read (no API key, or not checked yet). */
+  domainRating?: number | null
+  /** When the rating was read, in milliseconds since the epoch. */
+  domainRatingAt?: number | null
+  /** The rating before the last change, or null when it has not changed since it was first read. */
+  domainRatingPrevious?: number | null
+  /** When the rating last changed value, in milliseconds since the epoch. */
+  domainRatingChangedAt?: number | null
+}
+
+/** What the Domain Rating card shows: whether the server has an Ahrefs key, and the rating it holds. */
+export interface DomainRatingStatus {
+  enabled: boolean
+  site: Site
 }
 
 /**
@@ -156,6 +170,8 @@ export interface SyncChange {
   changed: boolean
   /** Only for the name: it was typed by hand, so replacing it is the admin's call. */
   manual?: boolean
+  /** Only for the icon: the page's icon for a dark theme, as a `data:` URL, when it has one that differs. */
+  foundDark?: string | null
 }
 
 /** What reading a site's own page found, against what is stored. */

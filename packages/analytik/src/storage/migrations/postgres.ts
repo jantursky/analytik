@@ -21,6 +21,7 @@ import { versionDimensions } from './0019_version_dimensions'
 import { channelRules } from './0020_channel_rules'
 import { alertRules } from './0021_alert_rules'
 import { searchConsole } from './0022_search_console'
+import { domainRating } from './0023_domain_rating'
 
 /** Postgres (Supabase, Neon or self-hosted), applied in order and recorded in `schema_migrations`. */
 export const migrations: readonly Migration[] = [
@@ -46,4 +47,5 @@ export const migrations: readonly Migration[] = [
   { version: '0020_channel_rules', sql: channelRules() },
   { version: '0021_alert_rules', sql: alertRules() },
   { version: '0022_search_console', sql: searchConsole('BIGINT') },
+  { version: '0023_domain_rating', sql: domainRating() },
 ]

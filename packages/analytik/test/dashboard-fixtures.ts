@@ -248,6 +248,7 @@ export function fakeApi(overrides: Record<string, Handler> = {}) {
       ],
     } as Record<string, unknown>,
     syncFails: false,
+    ratingEnabled: true,
     login: 'password' as 'password' | 'custom',
   }
 
@@ -287,6 +288,12 @@ export function fakeApi(overrides: Record<string, Handler> = {}) {
       return { site: created, apiKey: 'ak_live_new' }
     },
     'POST /sites/:id/sync': () => state.sync,
+    'GET /sites/:id/domain-rating': () => ({ enabled: state.ratingEnabled, site }),
+    'POST /sites/:id/domain-rating': () => {
+      const next = { ...site, domainRating: 21.4, domainRatingAt: 1_700_000_000_000 }
+      state.sites = state.sites.map((s) => (s.id === site.id ? next : s))
+      return { enabled: state.ratingEnabled, site: next }
+    },
     'POST /sites/:id/sync/apply': ({ path, body }) => {
       const fields = (body as { fields: string[] }).fields
       if (state.syncFails) return Response.json({ error: 'the website could not be read' }, { status: 502 })

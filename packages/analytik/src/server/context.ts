@@ -3,6 +3,7 @@ import type { PrivacyMode } from '../shared/types'
 import type { Storage } from '../storage/types'
 import { clientIpFrom } from './request'
 import type { EmailOptions } from './email/types'
+import { type AhrefsConfig, ahrefsConfig } from './ahrefs-config'
 import { type SearchConsoleConfig, searchConsoleConfig } from './search-console-config'
 import { createIngestLimiter, type IngestLimiter } from './ingest-limit'
 import { createStatsCache, type StatsCache } from './stats/cache'
@@ -37,6 +38,8 @@ export interface Context {
   retentionRuns: Map<string, number>
   /** When each site's icon was last fetched without anyone asking, so an unreachable site is not asked on every request. */
   syncAttempts: Map<string, number>
+  /** When each site's Domain Rating was last asked for, by the daily refresh or by a check. */
+  ratingAttempts: Map<string, number>
   /** In-memory counters for `/event`; per instance by design. */
   ingestLimit: IngestLimiter
   /** Functions of the embedding code; empty when none is given. */
@@ -49,6 +52,8 @@ export interface Context {
   limits: { eventsPerSession: number }
   /** The Google OAuth client of the keyword report; undefined keeps the report off. */
   searchConsole: SearchConsoleConfig | undefined
+  /** The Domain Rating settings, or undefined when no Ahrefs key is given. */
+  ahrefs: AhrefsConfig | undefined
   /** Results of the aggregate stats reads, kept for `ttlMs`. */
   statsCache: StatsCache
   /** Requests per minute for one API key, and for its costly routes; `false` turns a limit off. */
@@ -94,6 +99,7 @@ export function createContext(options: CreateAnalytikOptions): Context {
     visitorWindow: options.privacy?.visitorWindow ?? 'month',
     retentionRuns: new Map(),
     syncAttempts: new Map(),
+    ratingAttempts: new Map(),
     ingestLimit: createIngestLimiter(),
     hooks: options.hooks ?? {},
     webhookFetch: options.webhooks?.fetch ?? ((input, init) => fetch(input, init)),
@@ -104,6 +110,7 @@ export function createContext(options: CreateAnalytikOptions): Context {
     },
     limits: { eventsPerSession: options.limits?.eventsPerSession ?? 500 },
     searchConsole: searchConsoleConfig(options),
+    ahrefs: ahrefsConfig(options),
     statsCache: createStatsCache(options.statsCache?.ttlMs ?? 10_000),
     keyRateLimit: {
       perMinute: options.keyRateLimit?.perMinute ?? 120,

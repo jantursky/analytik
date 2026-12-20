@@ -1205,4 +1205,14 @@ export default {
   Clicks: 'Lượt nhấp',
   Impressions: 'Lượt hiển thị',
   Position: 'Vị trí',
+  'Ahrefs’ Domain Rating, from 0 to 100, read once a day. Domain Rating by Ahrefs (ahrefs.com).':
+    'Domain Rating của Ahrefs, từ 0 đến 100, được đọc mỗi ngày một lần. Domain Rating by Ahrefs (ahrefs.com).',
+  'Checked {when}': 'Đã kiểm tra {when}',
+  'Domain rating': 'Domain Rating',
+  'Domain Rating by Ahrefs': 'Domain Rating by Ahrefs',
+  'Domain rating updated': 'Đã cập nhật Domain Rating',
+  'Not checked yet': 'Chưa kiểm tra',
+  'Set an Ahrefs API key on the server to show the domain rating.':
+    'Đặt khóa API Ahrefs trên máy chủ để hiển thị Domain Rating.',
+  'Changed from {from} on {when}': 'Đã đổi từ {from} lúc {when}',
 } satisfies Messages

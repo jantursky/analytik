@@ -176,6 +176,15 @@ export interface CreateAnalytikOptions {
     redirectUri?: string
     fetch?: typeof fetch
   }
+  /**
+   * Shows each site's Domain Rating from Ahrefs' free API, with an API key of your own (Account settings → API keys).
+   * Without it there is no request to Ahrefs and no rating. Each site is read at most once a day, and the admin can
+   * check it again at any time. `fetch` replaces the global one.
+   */
+  ahrefs?: {
+    apiKey: string
+    fetch?: typeof fetch
+  }
   /** How long one scheduled retention run may keep deleting before it stops and reports `done: false`. Default 20000. */
   retentionBudgetMs?: number
 }

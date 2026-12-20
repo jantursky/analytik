@@ -159,8 +159,8 @@ export interface DashboardProps {
   /** View shown first. Default `overview`. */
   view?: DashboardView
   /**
-   * Site icons. Default `true`: each site's icon, fetched by the analytik server from the site (its `<link rel="icon">`, else `/favicon.ico`), so the browser never contacts the site. `false`
-   * shows the site's initial; a function returns the icon URL for a site, or `undefined` for the initial.
+   * Site icons. Default `true`: each site's icon, fetched by the analytik server from the site (its `<link rel="icon">`, else `/favicon.ico`), so the browser never contacts the site. A dark-theme icon the site offers
+   * is shown on a dark theme. `false` shows the site's initial; a function returns the icon URL for a site and theme, or `undefined` for the initial.
    */
   favicons?: FaviconSource
   /**
@@ -718,7 +718,7 @@ export function Dashboard({
                     .map((s) => ({
                       value: s.id,
                       label: s.name,
-                      description: s.domain,
+                      description: s.domainRating != null ? `${s.domain} · DR ${Math.round(s.domainRating)}` : s.domain,
                       icon: <SiteTile site={s} />,
                     })),
                   {
@@ -841,7 +841,9 @@ export function Dashboard({
                   readOnly
                     ? () => undefined
                     : favicons === true
-                      ? (s) => s.id && `${apiUrl}/sites/${s.id}/favicon${s.iconHash ? `?v=${s.iconHash}` : ''}`
+                      ? (s, theme) =>
+                          s.id &&
+                          `${apiUrl}/sites/${s.id}/favicon?${[theme === 'dark' ? 'theme=dark' : '', s.iconHash ? `v=${s.iconHash}` : ''].filter(Boolean).join('&')}`
                       : favicons
                 }
               >
