@@ -6,6 +6,13 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.49.0]
+
+### Added
+
+- Ahrefs Domain Rating per site, shown on the sites and in the site switcher, with an optional API key, a daily check and its recent changes.
+- Sync from website takes a dark-theme icon too, shown on a dark dashboard.
+
 ## [1.48.0]
 
 ### Added
