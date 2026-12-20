@@ -175,13 +175,16 @@ test('a vertical swipe over the chart scrolls the page and picks no range', asyn
   await zoom.evaluate((el) => el.scrollIntoView({ block: 'center' }))
   const box = (await zoom.boundingBox())!
   const start = await page.evaluate(() => window.scrollY)
+  // Real touch events, moved in small steps. A synthesized scroll gesture does not scroll the page on every
+  // Chromium build (headless Linux leaves it still), so the swipe is sent as touch events instead.
   const session = await page.context().newCDPSession(page)
-  await session.send('Input.synthesizeScrollGesture', {
-    x: Math.round(box.x + box.width / 2),
-    y: Math.round(box.y + box.height / 2),
-    yDistance: -200,
-    gestureSourceType: 'touch',
-  })
+  const x = Math.round(box.x + box.width / 2)
+  const y = Math.round(box.y + box.height / 2)
+  await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
+  for (let step = 1; step <= 10; step++) {
+    await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - step * 20 }] })
+  }
+  await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(start)
   await expect(zoom.locator('.analytik-zoom-selection')).toHaveCount(0)
   expect(new URL(page.url()).searchParams.get('from')).toBeNull()

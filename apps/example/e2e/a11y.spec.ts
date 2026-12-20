@@ -76,6 +76,15 @@ const settled = async (page: Page): Promise<void> => {
       (el) => getComputedStyle(el).opacity === '1',
     ),
   )
+  // A theme change or a fade is a CSS transition: axe would measure the colours between the two. Infinite
+  // animations (pulsing skeletons) never end and are not waited for.
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every(
+        (animation) => animation.playState !== 'running' || animation.effect?.getComputedTiming().endTime === Infinity,
+      ),
+  )
 }
 
 for (const scheme of SCHEMES) {

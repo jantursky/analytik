@@ -31,9 +31,9 @@ test('exports a chart as PNG without writing anything', async ({ page }) => {
   // The chart is drawn by a lazy chunk; exporting before it exists has nothing to save.
   await expect(page.locator('figure svg.recharts-surface').first()).toBeVisible()
   const button = page.getByRole('button', { name: 'Export PNG' }).first()
-  await expect(button).toBeAttached()
+  await expect(button).toBeVisible()
   const download = page.waitForEvent('download')
-  await button.click({ force: true })
+  await button.click()
   const file = await download
   expect(file.suggestedFilename()).toMatch(/\.png$/)
   expect(seen).toEqual([])
