@@ -40,7 +40,10 @@ for (const style of ['dither', 'ascii']) {
         }, style)
         await page.goto(`/?section=${view}#full`)
         await expect(page.getByRole('heading', { level: 1 }).first()).toBeAttached()
-        await expect(page.locator('.analytik-skeleton, .analytik-chart-skeleton, [aria-busy="true"]')).toHaveCount(0)
+        // Under load Firefox can take longer than the default 5 s to draw every chart; wait for the result, not a tick count.
+        await expect(page.locator('.analytik-skeleton, .analytik-chart-skeleton, [aria-busy="true"]')).toHaveCount(0, {
+          timeout: 20_000,
+        })
         await expect(page.locator('.analytik').first()).toHaveAttribute('data-chart-style', style)
         await page.waitForFunction(() =>
           [...document.querySelectorAll('.analytik-card[style*="opacity"]')].every(
