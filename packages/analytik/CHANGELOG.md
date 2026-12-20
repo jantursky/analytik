@@ -6,6 +6,12 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.49.1]
+
+### Fixed
+
+- The demo's end-to-end checks no longer depend on timing; no change for users.
+
 ## [1.49.0]
 
 ### Added
