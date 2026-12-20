@@ -132,12 +132,26 @@ for (const scheme of SCHEMES) {
     await check(page)
   })
 
-  test(`the shortcuts help in the ${scheme} scheme has no detectable accessibility violations`, async ({ page }) => {
+  test(`the shortcuts help in the ${scheme} scheme has no detectable accessibility violations`, async ({
+    page,
+    browserName,
+  }) => {
+    // Firefox 159 sometimes crashes the page during the axe scan of a dialog; see the import dialog test below.
+    test.skip(browserName === 'firefox', 'Firefox 159 crashes the page during the axe scan of a dialog')
     await page.emulateMedia({ colorScheme: scheme })
     await page.goto('/?section=overview#full')
     await settled(page)
     await page.locator('body').press('Shift+?')
     await expect(page.getByRole('dialog').first()).toBeVisible()
+    // The dialog fades in; scan its colours only once the animation has finished.
+    await page.waitForFunction(() =>
+      document
+        .getAnimations()
+        .every(
+          (animation) =>
+            animation.playState !== 'running' || animation.effect?.getComputedTiming().endTime === Infinity,
+        ),
+    )
     await check(page)
   })
 
