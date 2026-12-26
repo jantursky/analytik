@@ -6,7 +6,8 @@
 //   node scripts/release.js deploy [demo|docs|all]   check, deploy to Vercel production (`vercel login` first), fetch it
 // Flags: --skip-checks (verify the state only), --dry-run (print what would be pushed, published or deployed).
 import { execFileSync, spawnSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { changelogSection, hasEntries } from './changelog-section.js'
@@ -66,6 +67,16 @@ function verify({ npm }) {
     if (published) fail(`analytik@${version} is already on npm`)
   }
   console.log(`Ready to release ${version}.`)
+}
+
+/** The committed files alone, in a temporary folder: local-only files (indexes, sockets, notes) are never uploaded. */
+function exportHead() {
+  const folder = mkdtempSync(join(tmpdir(), 'analytik-deploy-'))
+  const archive = join(folder, 'head.tar')
+  out('git', ['archive', '--output', archive, 'HEAD'])
+  out('tar', ['-xf', archive], folder)
+  rmSync(archive)
+  return folder
 }
 
 function checks() {
@@ -154,11 +165,13 @@ switch (mode) {
       run('bun', ['run', 'build:lib'])
       run('bun', ['run', 'check'])
     }
+    const source = exportHead()
+    process.on('exit', () => rmSync(source, { recursive: true, force: true }))
     for (const name of names) {
       process.env.VERCEL_ORG_ID = VERCEL_TEAM
       process.env.VERCEL_PROJECT_ID = SITES[name]
       console.log(`\nDeploying ${name}`)
-      outward('vercel', ['deploy', '--prod', '--yes'])
+      outward('vercel', ['deploy', '--prod', '--yes'], source)
       if (!dryRun) await verifyLive(name)
     }
     break
