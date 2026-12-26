@@ -48,6 +48,11 @@ export default defineConfig({
   // Every page gets a 1200x630 social card (title and description over the brand), and the cards declare Open Graph and X
   // card tags. A page's own `seo.image` replaces its card.
   seo: {
+    // Search console ownership; removing them lapses the verification.
+    metatags: {
+      'google-site-verification': 'P34Boxaj5G7j78bWflx1tyoRBMkodNqIJ6tMtGDKHLE',
+      'msvalidate.01': 'AF160BCB80265378A629E6DDC77BF40C',
+    },
     // The product as structured data on the home page.
     software: {
       license: 'https://spdx.org/licenses/MIT',
