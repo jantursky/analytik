@@ -8,8 +8,20 @@ const SAMPLE = { ip: '203.0.113.7', userAgent: 'Mozilla/5.0 (Macintosh) Firefox/
 
 const list = (names: string[]) => (names.length > 0 ? names.join(', ') : 'none')
 
-export function PrivacyExample() {
-  const [mode, setMode] = useState<PrivacyMode>('strict')
+const modeFromAddress = (): PrivacyMode => {
+  const wanted = new URLSearchParams(window.location.search).get('mode')
+  return MODES.find((entry) => entry.mode === wanted)?.mode ?? 'strict'
+}
+
+const writeMode = (mode: PrivacyMode) => {
+  const url = new URL(window.location.href)
+  url.searchParams.set('mode', mode)
+  window.history.replaceState(window.history.state, '', url)
+}
+
+/** `urlState` keeps the picked mode in the address (`?mode=enriched`), so it can be linked. */
+export function PrivacyExample({ urlState = false }: { urlState?: boolean }) {
+  const [mode, setMode] = useState<PrivacyMode>(() => (urlState ? modeFromAddress() : 'strict'))
   const [ip, setIp] = useState(SAMPLE.ip)
   const [salt, setSalt] = useState(randomSalt)
   const [visitorId, setVisitorId] = useState('')
@@ -44,6 +56,7 @@ export function PrivacyExample() {
               aria-pressed={mode === entry.mode}
               onClick={() => {
                 setMode(entry.mode)
+                if (urlState) writeMode(entry.mode)
               }}
             >
               {entry.title}

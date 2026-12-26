@@ -3,7 +3,18 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <script>
+      // The chosen theme, before the first paint. ThemeSwitch.tsx writes it.
+      try {
+        const theme = localStorage.getItem('analytik-demo-theme')
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme
+      } catch {
+        // Storage blocked: the system theme applies.
+      }
+    </script>
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -12,14 +23,53 @@
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b1020" />
     <meta name="apple-mobile-web-app-title" content="Analytik" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <title>Analytik demo - privacy-first analytics</title>
+    <title>Analytik demo - self-hosted, cookieless web analytics</title>
     <meta
       name="description"
-      content="A live demo of analytik: an instrumented shop, the dashboard reading its data, an install generator and a privacy explainer."
+      content="Live demo of Analytik, cookieless web analytics you host yourself on Cloudflare Workers, Vercel, Bun or Node, with a React dashboard and revenue tracking."
     />
+    <link rel="canonical" href="https://analytik.vercel.app/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Analytik" />
+    <meta property="og:title" content="Analytik demo - self-hosted, cookieless web analytics" />
+    <meta
+      property="og:description"
+      content="Live demo of Analytik, cookieless web analytics you host yourself on Cloudflare Workers, Vercel, Bun or Node, with a React dashboard and revenue tracking."
+    />
+    <meta property="og:url" content="https://analytik.vercel.app/" />
+    <meta property="og:image" content="https://analytik.vercel.app/og.png" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta property="og:image:alt" content="Analytik: simple, private, fast web analytics" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Analytik demo - self-hosted, cookieless web analytics" />
+    <meta
+      name="twitter:description"
+      content="Live demo of Analytik, cookieless web analytics you host yourself on Cloudflare Workers, Vercel, Bun or Node, with a React dashboard and revenue tracking."
+    />
+    <meta name="twitter:image" content="https://analytik.vercel.app/og.png" />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- What crawlers without JavaScript read. React replaces it on load. -->
+      <main class="main">
+        <div class="stack">
+          <h1 class="title">Analytik: self-hosted, cookieless web analytics</h1>
+          <p class="lede">
+            Analytik is web analytics you host yourself: a Hono server for Cloudflare Workers, Vercel, Bun or Node,
+            storage on D1, Postgres or SQLite, a small tracker, React bindings, revenue tracking and an embeddable
+            dashboard. This page is its live demo, filled with sample data.
+          </p>
+          <p><code>npm install analytik hono</code></p>
+          <p>
+            <a href="https://analytik-docs.vercel.app">Documentation</a> ·
+            <a href="https://github.com/jantursky/analytik">GitHub</a> ·
+            <a href="https://www.npmjs.com/package/analytik">npm</a> ·
+            <a href="/llms.txt">llms.txt</a>
+          </p>
+        </div>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

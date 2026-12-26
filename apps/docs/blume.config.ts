@@ -48,6 +48,11 @@ export default defineConfig({
   // Every page gets a 1200x630 social card (title and description over the brand), and the cards declare Open Graph and X
   // card tags. A page's own `seo.image` replaces its card.
   seo: {
+    // The product as structured data on the home page.
+    software: {
+      license: 'https://spdx.org/licenses/MIT',
+      sameAs: ['https://github.com/jantursky/analytik', 'https://www.npmjs.com/package/analytik'],
+    },
     og: {
       enabled: true,
       logo: '/logo.svg',

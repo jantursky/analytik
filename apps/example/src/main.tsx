@@ -5,17 +5,22 @@ import './app.css'
 
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { flushSync } from 'react-dom'
 
 import { App } from './App'
 
 const root = document.getElementById('root')
 if (!root) throw new Error('Missing #root element')
 
-createRoot(root).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
+// Rendered synchronously, so the static text in index.html is gone before anything can read the page as loaded.
+const app = createRoot(root)
+flushSync(() => {
+  app.render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  )
+})
 
 // Installable as an app; only the production build registers the worker, so dev reloads stay uncached.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {

@@ -66,7 +66,7 @@ export function ExampleFrame({ title, description, file, source, children }: Fra
   )
 }
 
-const CopyIcon = () => (
+export const CopyIcon = () => (
   <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" className="copy__icon">
     <rect x="5" y="5" width="8.5" height="8.5" rx="2" fill="none" stroke="currentColor" strokeWidth="1.5" />
     <path
@@ -78,7 +78,7 @@ const CopyIcon = () => (
   </svg>
 )
 
-const CheckIcon = () => (
+export const CheckIcon = () => (
   <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" className="copy__icon copy__icon--done">
     <path
       d="m3 8.5 3 3 7-7"

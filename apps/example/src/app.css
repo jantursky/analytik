@@ -133,6 +133,15 @@ pre,
   .narrow-only {
     display: inline;
   }
+
+  .brand span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 .nav a {
@@ -159,7 +168,54 @@ pre,
 
 .header__actions {
   display: flex;
+  align-items: center;
   gap: var(--space-2);
+}
+
+.header__links {
+  display: flex;
+}
+
+.icon-link {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-pill);
+  color: var(--text-muted);
+}
+
+.icon-link:hover {
+  background: var(--bg-muted);
+  color: var(--text);
+}
+
+.theme-switch button {
+  display: inline-grid;
+  place-items: center;
+}
+
+.segmented.theme-switch button {
+  min-width: 30px;
+  min-height: 30px;
+  padding: 0;
+}
+
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.btn.pill {
+  gap: var(--space-3);
+  max-width: 100%;
+  font-family: var(--font-mono);
+  font-size: var(--text-12);
+  font-weight: 500;
+  text-align: left;
+  white-space: normal;
 }
 
 .main {

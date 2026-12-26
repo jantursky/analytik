@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { ExampleFrame } from './components'
+import { HeaderLinks } from './HeaderLinks'
+import { HeroPills } from './HeroPills'
 import dashboardSource from './examples/DashboardExample.tsx?raw'
 import installSource from './examples/InstallExample.tsx?raw'
 import privacySource from './examples/PrivacyExample.tsx?raw'
@@ -10,46 +12,11 @@ import { InstallExample } from './examples/InstallExample'
 import { PrivacyExample } from './examples/PrivacyExample'
 import { ShopExample } from './examples/ShopExample'
 import { DEMO_SHARE_TOKEN, SITE_ID } from './config'
+import { ThemeSwitch } from './ThemeSwitch'
 import { TOUR } from './lib/tour'
 import { TABS, useHashTab, type TabId } from './lib/useHashTab'
 
 const DOCS_URL = 'https://analytik-docs.vercel.app'
-
-type Theme = 'system' | 'light' | 'dark'
-
-const NEXT_THEME: Record<Theme, Theme> = { system: 'light', light: 'dark', dark: 'system' }
-
-const THEME_KEY = 'analytik-demo-theme'
-
-function readTheme(): Theme {
-  try {
-    const saved = localStorage.getItem(THEME_KEY)
-    return saved === 'light' || saved === 'dark' ? saved : 'system'
-  } catch {
-    return 'system'
-  }
-}
-
-/** The page theme, kept in this browser. The dashboard picks it up from the data-theme on the page. */
-function useTheme() {
-  const [theme, setTheme] = useState<Theme>(readTheme)
-  useEffect(() => {
-    if (theme === 'system') document.documentElement.removeAttribute('data-theme')
-    else document.documentElement.dataset.theme = theme
-    try {
-      if (theme === 'system') localStorage.removeItem(THEME_KEY)
-      else localStorage.setItem(THEME_KEY, theme)
-    } catch {
-      // Private mode: the theme just isn't remembered.
-    }
-  }, [theme])
-  return [
-    theme,
-    () => {
-      setTheme(NEXT_THEME[theme])
-    },
-  ] as const
-}
 
 /** Publishes the sticky header's height as --header-height, so the dashboard's own sticky bars sit below it. */
 function useHeaderHeight() {
@@ -71,7 +38,6 @@ export function App() {
   const header = useHeaderHeight()
   // The tab on screen lags the URL while the previous tab plays its exit animation.
   const [shown, setShown] = useState<TabId>(tab)
-  const [theme, cycleTheme] = useTheme()
   return (
     <>
       <header className="header" ref={header}>
@@ -90,9 +56,8 @@ export function App() {
             ))}
           </nav>
           <div className="header__actions">
-            <button type="button" className="btn" onClick={cycleTheme}>
-              Theme: {theme}
-            </button>
+            <ThemeSwitch />
+            <HeaderLinks />
             <a className="btn btn--primary" href={DOCS_URL}>
               <span className="wide-only">Read the docs</span>
               <span className="narrow-only">Docs</span>
@@ -115,9 +80,11 @@ export function App() {
             <div className="stack">
               <h1 className="title">The dashboard, reading live data</h1>
               <p className="lede">
-                Seeded traffic for a fictional shop, plus anything you do in the Instrumented site tab. This demo is
-                read-only and resets when the server restarts.
+                Analytik is web analytics you host yourself, cookieless by default. Here it shows seeded traffic for a
+                fictional shop, plus anything you do in the Instrumented site tab. The demo is read-only and resets when
+                the server restarts.
               </p>
+              <HeroPills />
               <section className="hints" aria-labelledby="hints-title">
                 <h2 id="hints-title">Try this</h2>
                 <ul>
@@ -215,7 +182,7 @@ export function App() {
               file="PrivacyExample.tsx"
               source={privacySource}
             >
-              <PrivacyExample />
+              <PrivacyExample urlState />
             </ExampleFrame>
           </>
         )}

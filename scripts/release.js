@@ -3,7 +3,7 @@
 //   node scripts/release.js tag               check, then tag the version and push: CI publishes to npm and creates the GitHub release
 //   node scripts/release.js publish           check, then publish to npm from this machine (no provenance; needs `npm login`)
 //   node scripts/release.js menubar <x.y.z>   tag the Mac app: CI builds it and creates its GitHub release
-//   node scripts/release.js deploy [demo|docs|all]   deploy to Vercel production (`vercel login` first)
+//   node scripts/release.js deploy [demo|docs|all]   check, deploy to Vercel production (`vercel login` first), fetch it
 // Flags: --skip-checks (verify the state only), --dry-run (print what would be pushed, published or deployed).
 import { execFileSync, spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
@@ -79,6 +79,39 @@ function checks() {
   run('bun', ['run', 'test:e2e'])
 }
 
+// What each public site must serve after a deploy, as [path, content type]. A missing file answers with a 404 or,
+// on the docs, with an HTML page, so the type is checked as well.
+const LIVE = {
+  demo: [
+    'https://analytik.vercel.app',
+    [
+      ['/', 'html'],
+      ['/llms.txt', 'text/plain'],
+      ['/robots.txt', 'text/plain'],
+      ['/sitemap.xml', 'xml'],
+    ],
+  ],
+  docs: [
+    'https://analytik-docs.vercel.app',
+    [
+      ['/', 'html'],
+      ['/llms.txt', 'text/plain'],
+      ['/robots.txt', 'text/plain'],
+      ['/sitemap.xml', 'xml'],
+    ],
+  ],
+}
+
+async function verifyLive(name) {
+  const [origin, files] = LIVE[name]
+  for (const [path, type] of files) {
+    const response = await fetch(origin + path, { signal: AbortSignal.timeout(30_000) })
+    const served = response.headers.get('content-type') ?? ''
+    if (!response.ok || !served.includes(type)) fail(`${origin}${path} answered ${response.status} ${served}`)
+    console.log(`ok ${origin}${path}`)
+  }
+}
+
 function prepare() {
   verify({ npm: true })
   if (flags.has('--skip-checks')) console.log('Skipping the checks.')
@@ -114,11 +147,19 @@ switch (mode) {
   case 'deploy': {
     const names = target === undefined || target === 'all' ? Object.keys(SITES) : [target]
     for (const name of names) if (!SITES[name]) fail(`deploy demo, docs or all, not "${name}"`)
+    if (out('git', ['status', '--porcelain'])) fail('the working tree has uncommitted changes')
+    if (flags.has('--skip-checks')) console.log('Skipping the checks.')
+    else {
+      // The end-to-end tests need every browser and run in release.yml and CI.
+      run('bun', ['run', 'build:lib'])
+      run('bun', ['run', 'check'])
+    }
     for (const name of names) {
       process.env.VERCEL_ORG_ID = VERCEL_TEAM
       process.env.VERCEL_PROJECT_ID = SITES[name]
       console.log(`\nDeploying ${name}`)
       outward('vercel', ['deploy', '--prod', '--yes'])
+      if (!dryRun) await verifyLive(name)
     }
     break
   }

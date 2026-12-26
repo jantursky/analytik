@@ -172,9 +172,11 @@ export default {
 
 The [Cloudflare guide](https://analytik-docs.vercel.app/deploy/cloudflare-workers-d1) has the manual steps, a custom domain, the free-plan limits and a first-party route for ad blockers. To put the dashboard inside your own React app instead, see [embedding the dashboard](https://analytik-docs.vercel.app/guides/dashboard-embedding).
 
-## Alternatives
+## Why another analytics tool
 
-[Plausible](https://plausible.io) and [Umami](https://umami.is) are good, mature alternatives if you prefer a bigger project.
+Self-hosted analytics already has good, mature projects. [Plausible](https://plausible.io) keeps its data in ClickHouse, [Umami](https://umami.is) in PostgreSQL and [Matomo](https://matomo.org) in MySQL or MariaDB. If you prefer a bigger project, use one of them.
+
+Analytik is for the case where analytics should be a part of what you already deploy: one npm package that runs on Cloudflare Workers, Vercel, Bun or Node, keeps its data in D1, Postgres or SQLite, and has a dashboard you can embed in your own React app. The [comparison page](https://analytik-docs.vercel.app/guides/compared-with-other-tools) puts the tools side by side, with a source and date for each fact.
 
 ## Support
 
