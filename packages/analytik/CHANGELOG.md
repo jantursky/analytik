@@ -6,6 +6,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.55.0]
+
 ### Added
 
 - Share links can be locked to a filter.
