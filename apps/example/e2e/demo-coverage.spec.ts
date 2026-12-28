@@ -76,7 +76,7 @@ test.describe('guided steps', () => {
   test('applying a saved segment adds its filter', async ({ page }) => {
     await page.getByRole('button', { name: 'Segments' }).click()
     await page.getByRole('menuitem', { name: /Visitors from the US/ }).click()
-    await expect(page.getByRole('group', { name: 'Active filters' })).toContainText('US')
+    await expect(page.getByRole('group', { name: 'Active filters' })).toContainText('Country is United States')
   })
 
   test('a flag on the chart opens its note', async ({ page }) => {

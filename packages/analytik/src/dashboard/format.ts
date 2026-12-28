@@ -281,15 +281,16 @@ export function formatDateTime(ts: number, timeZone?: string): string {
 }
 
 /** Two days, both included, as a compact range ("Oct 1 – 3, 2026"); one day when they are the same. */
-export function formatDayRange(first: number, last: number): string {
+export function formatDayRange(first: number, last: number, timeZone?: string): string {
   const [from, to] = [Math.min(first, last), Math.max(first, last)]
   const style = current.settings.date
   if (style === 'us' || style === 'gb') {
     const locale = currentLanguage() !== 'en' ? languageTag() : style === 'us' ? 'en-US' : 'en-GB'
-    return new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', year: 'numeric' }).formatRange(from, to)
+    const format = new Intl.DateTimeFormat(locale, { timeZone, month: 'short', day: 'numeric', year: 'numeric' })
+    return format.formatRange(from, to)
   }
-  const a = formatDate(from)
-  const b = formatDate(to)
+  const a = formatDate(from, timeZone)
+  const b = formatDate(to, timeZone)
   return a === b ? a : `${a} – ${b}`
 }
 

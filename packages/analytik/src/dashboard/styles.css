@@ -12,7 +12,7 @@
   --analytik-bg-subtle: #f7f8fb;
   --analytik-bg-muted: #e9edf3;
   --analytik-border: #e0e5ee;
-  --analytik-border-strong: #c9d0dc;
+  --analytik-border-strong: #858da0;
   --analytik-text: #101828;
   --analytik-text-muted: #4a5568;
   --analytik-text-faint: #5f6b7d;
@@ -66,7 +66,7 @@
     --analytik-bg-subtle: #161f33;
     --analytik-bg-muted: #1d2740;
     --analytik-border: #232e47;
-    --analytik-border-strong: #34415f;
+    --analytik-border-strong: #66749a;
     --analytik-text: #e9edf6;
     --analytik-text-muted: #a8b2c7;
     --analytik-text-faint: #8f9ab0;
@@ -111,7 +111,7 @@
     --analytik-bg-subtle: #161f33;
     --analytik-bg-muted: #1d2740;
     --analytik-border: #232e47;
-    --analytik-border-strong: #34415f;
+    --analytik-border-strong: #66749a;
     --analytik-text: #e9edf6;
     --analytik-text-muted: #a8b2c7;
     --analytik-text-faint: #8f9ab0;
@@ -426,6 +426,7 @@
 .analytik-action-left,
 .analytik-action-right {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -627,7 +628,6 @@
 .analytik-select.analytik-pill {
   justify-content: flex-start;
   padding: 0 10px 0 14px;
-  border-color: var(--analytik-border);
 }
 
 .analytik-select:hover {
@@ -1004,6 +1004,47 @@ textarea.analytik-input {
   font-weight: 400;
 }
 
+.analytik-filter-popup {
+  width: min(300px, calc(100vw - 24px));
+  padding: 12px;
+}
+
+.analytik-filter-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.analytik-filter-form .analytik-select,
+.analytik-filter-form .analytik-input {
+  width: 100%;
+}
+
+.analytik-filter-values {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 200px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  border: 0;
+}
+
+.analytik-filter-values .analytik-check span {
+  overflow-wrap: anywhere;
+}
+
+.analytik-chip-edit {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
 .analytik-range-popup {
   display: flex;
   gap: 4px;
@@ -1202,6 +1243,8 @@ textarea.analytik-input {
 }
 
 .analytik-switch-thumb[data-checked] {
+  /* The surface colour: white on the light theme's green, dark on the lighter green of the dark theme. */
+  background: var(--analytik-surface);
   transform: translateX(14px);
 }
 

@@ -45,12 +45,13 @@ const popupOpen = (root: HTMLElement): boolean =>
  * `g` then a letter goes to a view, `[` and `]` step the range, `r` refreshes and `?` lists them. They are ignored while
  * typing in a field, with ctrl, alt or the command key held for anything but ⌘K, and while a dialog or menu is open.
  * When the dashboard owns the page (`global`), keys pressed with nothing focused count too. Returns the first key of
- * a started chord, to show as a hint.
+ * a started chord, to show as a hint. With `singleKeys` off only ⌘K remains, for people whose speech input or screen
+ * reader would press those keys by itself.
  */
 export function useShortcuts(
   root: HTMLElement | null,
   actions: ShortcutActions,
-  { enabled, global }: { enabled: boolean; global: boolean },
+  { enabled, global, singleKeys = true }: { enabled: boolean; global: boolean; singleKeys?: boolean },
 ): string | null {
   const [pending, setPending] = useState<string | null>(null)
   const latest = useRef(actions)
@@ -80,7 +81,7 @@ export function useShortcuts(
         run.palette()
         return
       }
-      if (event.metaKey || event.ctrlKey || event.altKey || isTyping(target) || popupOpen(root)) return
+      if (!singleKeys || event.metaKey || event.ctrlKey || event.altKey || isTyping(target) || popupOpen(root)) return
 
       if (chord.active) {
         chord.active = false
@@ -121,7 +122,7 @@ export function useShortcuts(
       document.removeEventListener('keydown', listen)
       clearTimeout(timer)
     }
-  }, [root, enabled, global])
+  }, [root, enabled, global, singleKeys])
 
   return pending
 }

@@ -6,6 +6,20 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- A filter editor in the dashboard, and a switch for single-key shortcuts.
+
+### Changed
+
+- Dashboard dates are days in the site's time zone, so numbers can differ for viewers in another zone.
+- Filter chips read as sentences; channels, devices and event types are translated.
+- Dashboard, server, storage and demo data size limits are slightly higher.
+
+### Fixed
+
+- Fields and switches have at least 3:1 contrast, tables announce changes and focus stays near a removed filter.
+
 ## [1.52.0]
 
 ### Added

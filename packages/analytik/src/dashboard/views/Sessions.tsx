@@ -11,6 +11,7 @@ import { msg, t } from '../i18n'
 import { Actions, Card, ConfirmButton, Status, useOutcome } from '../ui'
 import { Dialog } from '../ui/dialog'
 import { View } from '../ui/motion'
+import { valueLabel } from '../values'
 import { Browser, Device, DeviceType, PathFlow, Place, Visitor, VisitorCell } from './cells'
 import { type Column, DataTable } from './DataTable'
 
@@ -38,7 +39,7 @@ function TimelineBody({ sessionId }: { sessionId: string }) {
               <li key={e.id} data-type={e.type}>
                 <span className="analytik-mono">+{formatDuration(e.ts - session.startedAt)}</span>
                 <span className="analytik-badge" data-type={e.type}>
-                  {e.type}
+                  {valueLabel('type', e.type)}
                 </span>
                 <span>
                   {e.name ?? e.path ?? '—'}
@@ -137,7 +138,7 @@ export function Sessions() {
       render: (s) => (
         <span>
           {s.source}
-          <span className="analytik-sub">{s.channel}</span>
+          <span className="analytik-sub">{valueLabel('channel', s.channel)}</span>
         </span>
       ),
     },

@@ -98,6 +98,17 @@ test('the toolbar shows that it scrolls on a phone and says nothing when it fits
   await expect(toolbar).not.toHaveAttribute('data-edge-end', 'true')
 })
 
+test('the filter editor stays inside a narrow phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await open(page, 'overview')
+  await page.getByRole('button', { name: 'Add filter' }).click()
+  const editor = page.getByRole('dialog', { name: 'Add filter' })
+  await expect(editor.getByRole('button', { name: 'Apply' })).toBeVisible()
+  const box = (await editor.boundingBox())!
+  expect(box.x).toBeGreaterThanOrEqual(0)
+  expect(box.x + box.width).toBeLessThanOrEqual(320)
+})
+
 test('an odd last summary cell takes the whole row', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 })
   await open(page, 'overview')

@@ -176,7 +176,7 @@ The dashboard module exports these building blocks:
 - Pieces of a view: `BreakdownCard`, `SessionTimeline`, `SiteSettings`, `PrivacySettings`, `SnippetGenerator`, `CampaignLinkBuilder`.
 - Charts and widgets: `AreaChart`, `BarList`, `Sparkline`, `StatTile`, `DeltaBadge`, and `WorldMap` (takes `locations` from a `Realtime` result, an optional `globe`, and `selected` with `onSelect` to make the markers buttons).
 - Toolbar controls: `RangePicker`, `IntervalPicker`, `FilterBar`.
-- Helpers: `createApiClient`, `RequestError`, `queryParams`, `useDashboard`, and the range helpers `presetRange`, `customRange`, `shiftRange` and `RANGE_PRESETS`.
+- Helpers: `createApiClient`, `RequestError`, `queryParams`, `useDashboard`, and the range helpers `presetRange`, `customRange`, `shiftRange` and `RANGE_PRESETS`. The helpers cut days in the browser's time zone unless you pass one as their last argument, such as `presetRange('30d', Date.now(), site.timezone)`, which is what the dashboard does.
 
 If you want your own components, `createApiClient(api, fetcher?)` returns a typed client for the admin routes, with the response types from [Types](/reference/types). `api` is the API base path as a string, and the optional second argument is a `fetch`-compatible function:
 

@@ -150,7 +150,7 @@ describe('chart zoom', () => {
     await settled()
     // The three picked buckets end where the fourth begins.
     const last = api.find('GET', '/sites/site_1/timeseries').at(-1)?.params
-    const dates = [Date.parse(last?.from ?? ''), Date.parse(last?.to ?? '') - 1].map((ts) => dateKey(ts))
+    const dates = [Date.parse(last?.from ?? ''), Date.parse(last?.to ?? '') - 1].map((ts) => dateKey(ts, site.timezone))
     expect(dates).toEqual([dateKey(points[0]!.ts, site.timezone), dateKey(points[2]!.ts, site.timezone)])
     const reset = byText(container, 'Reset zoom', 'button')
     expect(reset).toBeDefined()

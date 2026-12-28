@@ -7,6 +7,7 @@ import { t } from '../i18n'
 import { hasLogo, Logo } from '../logo'
 import { CopyId } from '../copy-id'
 import { useTableFilter } from './DataTable'
+import { valueLabel } from '../values'
 
 export { CopyId }
 
@@ -93,7 +94,7 @@ export function Device({ device, browser }: { device: string | null; browser: st
     <span className="analytik-tech">
       {browser && hasLogo(browser) ? <Logo name={browser} /> : <span className="analytik-logo" aria-hidden="true" />}
       <span>
-        {device ?? t('Unknown')}
+        {device ? valueLabel('device', device) : t('Unknown')}
         {browser && <span className="analytik-muted"> · {browser}</span>}
       </span>
     </span>
@@ -106,7 +107,7 @@ export function DeviceType({ device }: { device: string | null }) {
   return (
     <span className="analytik-tech">
       {icon ? <Icon name={icon} /> : <span className="analytik-logo" aria-hidden="true" />}
-      <span>{device ?? t('Unknown')}</span>
+      <span>{device ? valueLabel('device', device) : t('Unknown')}</span>
     </span>
   )
 }

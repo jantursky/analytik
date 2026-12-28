@@ -1,6 +1,14 @@
 import { isFilterKey } from '../shared/dimensions'
 import type { Comparison, Filters, Interval } from '../shared/types'
-import { customRange, type DateRange, intervalFor, presetRange, RANGE_PRESETS, toDateInput } from './range'
+import {
+  coversWholeDays,
+  customRange,
+  type DateRange,
+  intervalFor,
+  presetRange,
+  RANGE_PRESETS,
+  toDateInput,
+} from './range'
 
 const INTERVALS: readonly Interval[] = ['hour', 'day', 'week', 'month']
 const PRESETS = RANGE_PRESETS.map((p) => p.value).filter((value) => value !== 'custom')
@@ -26,21 +34,19 @@ export interface AddressVocabulary {
   tabs: readonly string[]
 }
 
-const startsAtMidnight = (ms: number): boolean => new Date(ms).setHours(0, 0, 0, 0) === ms
-
-function readRange(params: URLSearchParams, now: number): DateRange | undefined {
+function readRange(params: URLSearchParams, now: number, timeZone?: string): DateRange | undefined {
   const from = params.get('from')
   const to = params.get('to')
   let range: DateRange | undefined
   if (from && to) {
-    if (DATE.test(from) && DATE.test(to)) range = customRange(from, to) ?? undefined
+    if (DATE.test(from) && DATE.test(to)) range = customRange(from, to, timeZone) ?? undefined
     else if (/^\d+$/.test(from) && /^\d+$/.test(to) && Number(to) > Number(from)) {
       range = { preset: 'custom', from: Number(from), to: Number(to), interval: intervalFor(Number(from), Number(to)) }
     }
   } else {
     const preset = params.get('range')
     if (preset && (PRESETS as string[]).includes(preset)) {
-      range = presetRange(preset as Exclude<DateRange['preset'], 'custom'>, now)
+      range = presetRange(preset as Exclude<DateRange['preset'], 'custom'>, now, timeZone)
     }
   }
   const interval = params.get('interval')
@@ -51,7 +57,12 @@ function readRange(params: URLSearchParams, now: number): DateRange | undefined 
 }
 
 /** The state an address names; values the dashboard does not know are left out. */
-export function readAddress(search: string, vocabulary: AddressVocabulary, now = Date.now()): AddressState {
+export function readAddress(
+  search: string,
+  vocabulary: AddressVocabulary,
+  now = Date.now(),
+  timeZone?: string,
+): AddressState {
   const params = new URLSearchParams(search)
   const view = params.get('section')
   const tab = params.get('tab')
@@ -64,7 +75,7 @@ export function readAddress(search: string, vocabulary: AddressVocabulary, now =
     site: params.get('site') ?? undefined,
     view: view && vocabulary.views.includes(view) ? view : undefined,
     tab: tab && vocabulary.tabs.includes(tab) ? tab : undefined,
-    range: readRange(params, now),
+    range: readRange(params, now, timeZone),
     compare:
       params.get('compare') === 'previous' || params.get('compare') === 'year'
         ? (params.get('compare') as Comparison)
@@ -75,7 +86,7 @@ export function readAddress(search: string, vocabulary: AddressVocabulary, now =
 }
 
 /** The address with the state written into it; other parameters, such as the host page's own, stay as they are. */
-export function writeAddress(url: URL, state: AddressState): URL {
+export function writeAddress(url: URL, state: AddressState, timeZone?: string): URL {
   const next = new URL(url)
   const params = next.searchParams
   for (const key of [...params.keys()]) if (key.startsWith(FILTER)) params.delete(key)
@@ -91,12 +102,14 @@ export function writeAddress(url: URL, state: AddressState): URL {
   const { range } = state
   if (range) {
     if (range.preset === 'custom') {
-      const aligned = startsAtMidnight(range.from) && startsAtMidnight(range.to)
-      params.set('from', aligned ? toDateInput(range.from) : String(range.from))
-      params.set('to', aligned ? toDateInput(range.to - 1) : String(range.to))
+      const aligned = coversWholeDays(range, timeZone)
+      params.set('from', aligned ? toDateInput(range.from, timeZone) : String(range.from))
+      params.set('to', aligned ? toDateInput(range.to - 1, timeZone) : String(range.to))
     } else if (range.preset !== DEFAULT_PRESET) params.set('range', range.preset)
     const usual =
-      range.preset === 'custom' ? intervalFor(range.from, range.to) : presetRange(range.preset, range.to).interval
+      range.preset === 'custom'
+        ? intervalFor(range.from, range.to)
+        : presetRange(range.preset, range.to, timeZone).interval
     if (range.interval !== usual) params.set('interval', range.interval)
   }
   if (state.compare) params.set('compare', state.compare)

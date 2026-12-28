@@ -13,9 +13,9 @@ const PRESETS = RANGE_PRESETS.filter((p): p is { value: Preset; label: string } 
 const dayStart = (day: IsoDay): number => new Date(`${day}T00:00:00`).getTime()
 
 /** What the range trigger says: the preset's name, or the days a custom range covers. */
-export function rangeLabel(range: DateRange): string {
+export function rangeLabel(range: DateRange, timeZone?: string): string {
   if (range.preset !== 'custom') return t(RANGE_PRESETS.find((p) => p.value === range.preset)?.label ?? range.preset)
-  return formatDayRange(range.from, range.to - 1)
+  return formatDayRange(range.from, range.to - 1, timeZone)
 }
 
 interface Draft {
@@ -24,17 +24,27 @@ interface Draft {
 }
 
 /** A preset list and a calendar in one popover. Presets apply at once; a picked range applies with "Apply". */
-export function DateRangePicker({ range, onChange }: { range: DateRange; onChange: (range: DateRange) => void }) {
+export function DateRangePicker({
+  range,
+  onChange,
+  timeZone,
+}: {
+  range: DateRange
+  onChange: (range: DateRange) => void
+  /** The site's zone, whose days the range covers. Default: the browser's. */
+  timeZone?: string
+}) {
+  const otherZone = timeZone !== undefined && timeZone !== Intl.DateTimeFormat().resolvedOptions().timeZone
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState<Draft>({ start: null, end: null })
-  const [month, setMonth] = useState(() => toDateInput(range.to - 1))
+  const [month, setMonth] = useState(() => toDateInput(range.to - 1, timeZone))
   const [today, setToday] = useState('')
 
   const toggle = (next: boolean): void => {
     if (next) {
-      const end = toDateInput(range.to - 1)
-      setToday(toDateInput(Date.now()))
-      setDraft({ start: toDateInput(range.from), end })
+      const end = toDateInput(range.to - 1, timeZone)
+      setToday(toDateInput(Date.now(), timeZone))
+      setDraft({ start: toDateInput(range.from, timeZone), end })
       setMonth(end)
     }
     setOpen(next)
@@ -61,7 +71,7 @@ export function DateRangePicker({ range, onChange }: { range: DateRange; onChang
       trigger={
         <button type="button" className="analytik-range-trigger">
           <Icon name="calendar" />
-          <span>{rangeLabel(range)}</span>
+          <span>{rangeLabel(range, timeZone)}</span>
         </button>
       }
     >
@@ -72,7 +82,7 @@ export function DateRangePicker({ range, onChange }: { range: DateRange; onChang
               type="button"
               className="analytik-preset"
               aria-pressed={range.preset === preset.value}
-              onClick={() => apply(presetRange(preset.value, Date.now()))}
+              onClick={() => apply(presetRange(preset.value, Date.now(), timeZone))}
             >
               {t(preset.label)}
             </button>
@@ -81,6 +91,7 @@ export function DateRangePicker({ range, onChange }: { range: DateRange; onChang
       </ul>
       <div className="analytik-range-custom">
         <Calendar month={month} onMonthChange={setMonth} start={start} end={end} onSelect={select} today={today} />
+        {otherZone && <p className="analytik-muted">{t('Time zone: {zone}', { zone: timeZone })}</p>}
         <div className="analytik-range-foot">
           <span className="analytik-muted" aria-live="polite">
             {summary}
@@ -90,7 +101,7 @@ export function DateRangePicker({ range, onChange }: { range: DateRange; onChang
             className="analytik-button"
             data-variant="primary"
             disabled={!start}
-            onClick={() => apply(start ? customRange(start, end ?? start) : null)}
+            onClick={() => apply(start ? customRange(start, end ?? start, timeZone) : null)}
           >
             {t('Apply')}
           </button>

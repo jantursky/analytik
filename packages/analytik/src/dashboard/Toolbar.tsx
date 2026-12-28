@@ -2,6 +2,8 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 
 import type { Comparison, Filters, Interval } from '../shared/types'
+import { FilterEditor } from './filter-editor'
+import { describeFilter } from './filters'
 import { Icon } from './icons'
 import { msg, t } from './i18n'
 import { type DateRange, intervalsFor, shiftRange } from './range'
@@ -10,11 +12,19 @@ import { DateRangePicker } from './ui/date-picker'
 import { Select } from './ui/select'
 
 /** Previous and next period arrows around a date range popover with presets and a calendar. */
-export function RangePicker({ range, onChange }: { range: DateRange; onChange: (range: DateRange) => void }) {
+export function RangePicker({
+  range,
+  onChange,
+  timeZone,
+}: {
+  range: DateRange
+  onChange: (range: DateRange) => void
+  timeZone?: string
+}) {
   // Only decides whether "Next" starts enabled; stepping itself reads the clock.
   const [openedAt] = useState(() => Date.now())
   const step = (direction: -1 | 1): void => {
-    const next = shiftRange(range, direction, Date.now())
+    const next = shiftRange(range, direction, Date.now(), timeZone)
     if (next) onChange(next)
   }
   return (
@@ -22,12 +32,12 @@ export function RangePicker({ range, onChange }: { range: DateRange; onChange: (
       <button type="button" className="analytik-pill-icon" aria-label={t('Previous period')} onClick={() => step(-1)}>
         <Icon name="prev" />
       </button>
-      <DateRangePicker range={range} onChange={onChange} />
+      <DateRangePicker range={range} onChange={onChange} timeZone={timeZone} />
       <button
         type="button"
         className="analytik-pill-icon"
         aria-label={t('Next period')}
-        disabled={!shiftRange(range, 1, openedAt)}
+        disabled={!shiftRange(range, 1, openedAt, timeZone)}
         onClick={() => step(1)}
       >
         <Icon name="next" />
@@ -83,6 +93,63 @@ export function ComparePicker({
   )
 }
 
+/** One active filter: its sentence opens the editor, the cross removes it. */
+function FilterChip({
+  dimension,
+  value,
+  filters,
+  onChange,
+  onRemove,
+}: {
+  dimension: string
+  value: string
+  filters: Filters
+  onChange: (filters: Filters) => void
+  onRemove: (from: HTMLElement) => void
+}) {
+  const [editing, setEditing] = useState(false)
+  const sentence = describeFilter(dimension, value)
+  return (
+    <motion.span
+      layout
+      className="analytik-chip"
+      initial={{ opacity: 0, scale: 0.9 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.9 }}
+    >
+      <FilterEditor
+        open={editing}
+        onOpenChange={setEditing}
+        filters={filters}
+        edited={dimension}
+        onApply={onChange}
+        trigger={
+          <button type="button" className="analytik-chip-edit">
+            {sentence}
+          </button>
+        }
+      />
+      <button
+        type="button"
+        className="analytik-chip-remove"
+        aria-label={t('Remove filter {filter}', { filter: sentence })}
+        onClick={(event) => onRemove(event.currentTarget)}
+      >
+        <Icon name="close" />
+      </button>
+    </motion.span>
+  )
+}
+
+/** Moves focus off a filter that is about to go: to the next one, else the one before, else "Add filter". */
+function keepFocus(from: HTMLElement): void {
+  const root = from.closest('.analytik')
+  const chips = [...(root?.querySelectorAll<HTMLElement>('.analytik-chip-edit') ?? [])]
+  const at = chips.findIndex((chip) => chip.parentElement === from.closest('.analytik-chip'))
+  const next = chips[at + 1] ?? chips[at - 1] ?? root?.querySelector<HTMLElement>('.analytik-add-filter')
+  next?.focus()
+}
+
 export function FilterBar({ filters, onChange }: { filters: Filters; onChange: (filters: Filters) => void }) {
   const entries = Object.entries(filters).filter((entry): entry is [string, string] => entry[1] != null)
   const { segments } = useSegments()
@@ -99,24 +166,28 @@ export function FilterBar({ filters, onChange }: { filters: Filters; onChange: (
         >
           <AnimatePresence initial={false} mode="popLayout">
             {entries.map(([dimension, value]) => (
-              <motion.button
+              <FilterChip
                 key={dimension}
-                layout
-                type="button"
-                className="analytik-chip"
-                aria-label={t('Remove filter {dimension} is {value}', { dimension, value })}
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.9 }}
-                onClick={() => onChange(Object.fromEntries(entries.filter(([d]) => d !== dimension)))}
-              >
-                <span className="analytik-muted">{dimension}</span> {value || t('(none)')}{' '}
-                <span aria-hidden="true">×</span>
-              </motion.button>
+                dimension={dimension}
+                value={value}
+                filters={filters}
+                onChange={onChange}
+                onRemove={(from) => {
+                  keepFocus(from)
+                  onChange(Object.fromEntries(entries.filter(([d]) => d !== dimension)))
+                }}
+              />
             ))}
           </AnimatePresence>
           {entries.length > 1 && (
-            <button type="button" className="analytik-link" onClick={() => onChange({})}>
+            <button
+              type="button"
+              className="analytik-link"
+              onClick={(event) => {
+                event.currentTarget.closest('.analytik')?.querySelector<HTMLElement>('.analytik-add-filter')?.focus()
+                onChange({})
+              }}
+            >
               {t('Clear all')}
             </button>
           )}

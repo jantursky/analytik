@@ -3,12 +3,12 @@ import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from 
 
 import type { Segment } from '../shared/segments'
 import type { Comparison, Filters, Site } from '../shared/types'
-import { countryName } from './format'
 import { t } from './i18n'
 import { type DateRange, presetRange, RANGE_PRESETS } from './range'
 import { GO_KEYS } from './shortcuts'
 import { Dialog } from './ui/dialog'
-import { DIMENSION_LABELS } from './views/Breakdown'
+import { valueLabel } from './values'
+import { DIMENSION_LABELS } from './dimension-labels'
 
 /** What the palette can do to the dashboard. Everything it searches is already in memory: it makes no requests. */
 export interface PaletteControls {
@@ -18,6 +18,14 @@ export interface PaletteControls {
   siteId: string | undefined
   openSite: (id: string) => void
   setRange: (range: DateRange) => void
+  /** The site's zone, in which a preset is cut. */
+  timeZone?: string
+  /** Opens the toolbar's filter editor. */
+  openFilterEditor?: () => void
+  /** Whether single-key shortcuts are on, so their hints are shown. Default `true`. */
+  singleKeys?: boolean
+  /** Opens the list of shortcuts, which `?` does when single keys are on. */
+  showShortcuts?: () => void
   live: boolean
   setLive: (on: boolean) => void
   cycleTheme: () => void
@@ -83,7 +91,7 @@ export function buildActions(c: PaletteControls): PaletteAction[] {
       id: `go:${value}`,
       group: 'Go to',
       label: t('Go to {view}', { view: t(label) }),
-      hint: key && go(key),
+      hint: key && c.singleKeys !== false ? go(key) : undefined,
       run: () => c.go(value),
     })
   }
@@ -93,7 +101,7 @@ export function buildActions(c: PaletteControls): PaletteAction[] {
       id: `range:${value}`,
       group: 'Range',
       label: t('Range: {range}', { range: t(label) }),
-      run: () => c.setRange(presetRange(value, Date.now())),
+      run: () => c.setRange(presetRange(value, Date.now(), c.timeZone)),
     })
   }
   for (const site of c.sites) {
@@ -128,6 +136,8 @@ export function buildActions(c: PaletteControls): PaletteAction[] {
       run: () => c.applySegment(segment),
     })
   }
+  if (c.openFilterEditor)
+    actions.push({ id: 'add-filter', group: 'Filter', label: t('Add filter'), run: c.openFilterEditor })
   if (Object.values(c.filters).some((value) => value != null)) {
     actions.push({ id: 'clear-filters', group: 'Filter', label: t('Clear all filters'), run: c.clearFilters })
   }
@@ -135,7 +145,7 @@ export function buildActions(c: PaletteControls): PaletteAction[] {
     const name = DIMENSION_LABELS[dimension as keyof typeof DIMENSION_LABELS]
     if (!name || c.filters[dimension] != null) continue
     for (const value of values) {
-      const shown = dimension === 'country' ? countryName(value) : value
+      const shown = valueLabel(dimension, value)
       actions.push({
         id: `filter:${dimension}:${value}`,
         group: 'Filter',
@@ -153,8 +163,16 @@ export function buildActions(c: PaletteControls): PaletteAction[] {
       run: () => c.setLive(!c.live),
     },
     { id: 'theme', group: 'Other', label: t('Switch theme'), run: c.cycleTheme },
-    { id: 'refresh', group: 'Other', label: t('Refresh'), hint: 'r', run: c.refresh },
+    {
+      id: 'refresh',
+      group: 'Other',
+      label: t('Refresh'),
+      hint: c.singleKeys === false ? undefined : 'r',
+      run: c.refresh,
+    },
   )
+  if (c.showShortcuts)
+    actions.push({ id: 'shortcuts', group: 'Other', label: t('Keyboard shortcuts'), run: c.showShortcuts })
   return actions
 }
 
@@ -163,7 +181,9 @@ const MAX_RESULTS = 40
 /** What the search shows: nothing but the plain commands until something is typed, then the best matches. */
 export function search(actions: PaletteAction[], query: string): PaletteAction[] {
   const typed = query.trim()
-  const pool = typed ? actions : actions.filter((a) => a.group !== 'Filter' || a.id === 'clear-filters')
+  const pool = typed
+    ? actions
+    : actions.filter((a) => a.group !== 'Filter' || a.id === 'clear-filters' || a.id === 'add-filter')
   if (!typed) return pool.slice(0, MAX_RESULTS)
   return pool
     .flatMap((action) => {
@@ -277,7 +297,15 @@ export function Palette({ controls, onClose }: { controls: PaletteControls; onCl
 const isMac = (): boolean => typeof navigator !== 'undefined' && /mac|iphone|ipad/i.test(navigator.userAgent)
 
 /** `?`: every shortcut, written out. */
-export function ShortcutHelp({ views, onClose }: { views: { value: string; label: string }[]; onClose: () => void }) {
+export function ShortcutHelp({
+  views,
+  singleKeys = true,
+  onClose,
+}: {
+  views: { value: string; label: string }[]
+  singleKeys?: boolean
+  onClose: () => void
+}) {
   useRestoreFocus()
   const rows: [string, string][] = [
     [isMac() ? '⌘ K' : 'Ctrl K', t('Open the command palette')],
@@ -303,7 +331,9 @@ export function ShortcutHelp({ views, onClose }: { views: { value: string; label
         ))}
       </dl>
       <p className="analytik-field-hint analytik-shortcuts-note">
-        {t('Shortcuts are off while typing in a field or when a dialog is open.')}
+        {singleKeys
+          ? t('Shortcuts are off while typing in a field or when a dialog is open.')
+          : t('Single-key shortcuts are off. Turn them on in Settings, under Appearance.')}
       </p>
     </Dialog>
   )

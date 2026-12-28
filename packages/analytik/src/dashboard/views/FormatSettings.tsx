@@ -215,6 +215,19 @@ export function ThemeSettings() {
           onChange={(value) => update({ chartStyle: value === 'default' ? undefined : value })}
         />
       </Card>
+      <Card
+        title={t('Keyboard')}
+        description={t(
+          'Keys such as R or G then O can be pressed by accident, or by speech input. Saved for every admin.',
+        )}
+      >
+        <Switch
+          checked={values.singleKeys !== false}
+          onChange={(checked) => update({ singleKeys: checked ? undefined : false })}
+        >
+          {t('Single-key shortcuts')}
+        </Switch>
+      </Card>
       <Card title={t('Sites')} description={t('What the Sites page shows. Saved for every admin.')}>
         <Switch
           checked={values.sitesTotals === true}

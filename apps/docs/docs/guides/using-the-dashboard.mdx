@@ -7,7 +7,7 @@ This is for the person who opens the dashboard to read it. If you mount it insid
 
 ## The toolbar
 
-The toolbar sets the **site**, the **range** (past 7 days, a month, a custom span), the **interval** (by hour, day, week or month), a **comparison** with the previous period or year, a **Live** switch that refreshes on its own, and **Refresh**. The range and filters stay in the address, so you can paste a link to the exact view. See [keeping the place in the address](/guides/dashboard-embedding#keeping-the-place-in-the-address).
+The toolbar sets the **site**, the **range** (past 7 days, a month, a custom span), the **interval** (by hour, day, week or month), a **comparison** with the previous period or year, a **Live** switch that refreshes on its own, **Add filter** and **Refresh**. A date is a day in the site's time zone, so everyone sees the same numbers wherever they are; the range picker names the zone when it is not yours. The range and filters stay in the address, so you can paste a link to the exact view. See [keeping the place in the address](/guides/dashboard-embedding#keeping-the-place-in-the-address).
 
 ## Views
 
@@ -35,7 +35,7 @@ Drag across a chart to make those buckets the range (on a touch screen, rest a f
 
 ## Filters and segments
 
-Click a row in any list (a page, a country, a source) to filter every view by it. Filters combine, and the chips above the views show what is applied; remove one to widen the data again. When a combination is worth keeping, save it as a **segment** from the segment menu and apply it later in one click. Segments are kept with your other dashboard settings, so they follow you across browsers. Filter names are listed in the [HTTP API filters](/reference/http-api#filters).
+Click a row in any list (a page, a country, a source) to filter every view by it, or build a filter with **Add filter** in the toolbar: pick what to filter on, a condition (is, is not, contains, does not contain) and one or more values, with the recorded ones suggested. Filters combine. The chips above the views read them out, such as "Channel is not Direct"; click a chip to change it, or its cross to remove it. When a combination is worth keeping, save it as a **segment** from the segment menu and apply it later in one click. Segments are kept with your other dashboard settings, so they follow you across browsers. Filter names are listed in the [HTTP API filters](/reference/http-api#filters).
 
 ## Goals and funnels
 
@@ -73,4 +73,4 @@ Charts export as PNG. **Settings** exports a site's data as JSON or CSV for back
 
 ## Keyboard
 
-Press <kbd>⌘ K</kbd> (<kbd>Ctrl K</kbd> elsewhere) to open the command palette and jump to a view, a range, a site or a segment. See [shortcuts and the command palette](/guides/dashboard-embedding#shortcuts-and-the-command-palette).
+Press <kbd>⌘ K</kbd> (<kbd>Ctrl K</kbd> elsewhere) to open the command palette and jump to a view, a range, a site or a segment. The single-key shortcuts, such as <kbd>r</kbd> to refresh, can be switched off under **Settings, Appearance** if they get in the way of speech input or are pressed by accident. See [shortcuts and the command palette](/guides/dashboard-embedding#shortcuts-and-the-command-palette).

@@ -10,6 +10,7 @@ import type {
   Site,
   TargetPeriod,
 } from '../../shared/types'
+import { parseDate } from '../../shared/time'
 import { cleanDomain, domainProblem } from '../../shared/url'
 import type { ExportFormat } from '../api'
 import { useDashboard } from '../context'
@@ -919,7 +920,7 @@ function DataDeletion() {
             'Events and sessions from before that day are removed for good, and older payments lose their customer details. This cannot be undone.',
           )}
           confirmLabel={t('Delete data')}
-          onConfirm={() => run(client.purge(site.id, new Date(`${before}T00:00:00`).getTime()), t('Data deleted'))}
+          onConfirm={() => run(client.purge(site.id, parseDate(before, site.timezone) ?? 0), t('Data deleted'))}
         />
       </Actions>
     </Card>

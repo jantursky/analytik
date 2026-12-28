@@ -283,6 +283,34 @@ export function DataTable<T>({
     setOwnRange(undefined)
   }
 
+  // One polite message once the table itself has been searched, filtered, sorted or paged; loading it says nothing.
+  const own = JSON.stringify([search, set, sort, pageSize, ownRange, page])
+  const [opened] = useState(own)
+  const [touched, setTouched] = useState(false)
+  if (!touched && own !== opened) setTouched(true)
+  const shownRows = {
+    from: formatNumber(first),
+    to: formatNumber(Math.min(total, first + pageSize - 1)),
+    total: formatNumber(total),
+  }
+  const announced =
+    !touched || rows.loading || !data
+      ? ''
+      : data.items.length
+        ? t('{from}–{to} of {total}', shownRows)
+        : narrowed
+          ? t('Nothing matches these filters')
+          : empty
+  // Focus stays near a removed filter: the next chip, else the one before, else the search field.
+  const keepFocus = (from: HTMLElement): void => {
+    const chips = [
+      ...(from.closest('.analytik-table-tools')?.querySelectorAll<HTMLElement>('.analytik-chip-remove') ?? []),
+    ]
+    const at = chips.indexOf(from)
+    const next = chips[at + 1] ?? chips[at - 1] ?? document.getElementById(searchId)
+    next?.focus()
+  }
+
   return (
     <Card
       title={title}
@@ -327,7 +355,10 @@ export function DataTable<T>({
                   type="button"
                   className="analytik-chip-remove"
                   aria-label={t('Remove the {filter} filter', { filter: filter.label.toLowerCase() })}
-                  onClick={() => setFilter(filter.key, '')}
+                  onClick={(event) => {
+                    keepFocus(event.currentTarget)
+                    setFilter(filter.key, '')
+                  }}
                 >
                   <Icon name="close" />
                 </button>
@@ -344,7 +375,14 @@ export function DataTable<T>({
           />
         )}
         {narrowed && (
-          <button type="button" className="analytik-link" onClick={clear}>
+          <button
+            type="button"
+            className="analytik-link"
+            onClick={() => {
+              document.getElementById(searchId)?.focus()
+              clear()
+            }}
+          >
             {t('Clear')}
           </button>
         )}
@@ -361,6 +399,9 @@ export function DataTable<T>({
           </button>
         )}
       </div>
+      <p className="analytik-sr-only analytik-table-status" role="status">
+        {announced}
+      </p>
       <Status skeleton="table" blocks={pageSize} loading={!data} error={rows.error} onRetry={rows.reload}>
         <FilterContext value={setFilter}>
           {data?.items.length ? (
@@ -443,7 +484,14 @@ export function DataTable<T>({
             <div className="analytik-empty">
               <p>{narrowed ? t('Nothing matches these filters') : empty}</p>
               {narrowed && (
-                <button type="button" className="analytik-button" onClick={clear}>
+                <button
+                  type="button"
+                  className="analytik-button"
+                  onClick={() => {
+                    document.getElementById(searchId)?.focus()
+                    clear()
+                  }}
+                >
                   {t('Clear filters')}
                 </button>
               )}
@@ -451,13 +499,7 @@ export function DataTable<T>({
           )}
           {total > 0 && (
             <nav className="analytik-pager" aria-label={t('{title} pages', { title })}>
-              <span className="analytik-muted">
-                {t('{from}–{to} of {total}', {
-                  from: formatNumber(first),
-                  to: formatNumber(Math.min(total, first + pageSize - 1)),
-                  total: formatNumber(total),
-                })}
-              </span>
+              <span className="analytik-muted">{t('{from}–{to} of {total}', shownRows)}</span>
               <Select
                 label={t('Rows per page')}
                 hideLabel

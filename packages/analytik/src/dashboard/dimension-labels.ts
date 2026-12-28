@@ -1,0 +1,30 @@
+import type { Dimension } from '../shared/types'
+import { msg } from './i18n'
+
+export const DIMENSION_LABELS: Record<Dimension, string> = {
+  channel: msg('Channel'),
+  source: msg('Source'),
+  referrer: msg('Referrer'),
+  campaign: msg('Campaign'),
+  medium: msg('Medium'),
+  term: msg('Term'),
+  content: msg('Content'),
+  ref: msg('Ref code'),
+  page: msg('Page'),
+  entry: msg('Entry page'),
+  exit: msg('Exit page'),
+  country: msg('Country'),
+  region: msg('Region'),
+  city: msg('City'),
+  browser: msg('Browser'),
+  browser_version: msg('Browser version'),
+  os: msg('OS'),
+  os_version: msg('OS version'),
+  device: msg('Device'),
+  screen: msg('Screen'),
+  language: msg('Language'),
+  hostname: msg('Domain'),
+  event: msg('Event'),
+  outbound: msg('Outbound link'),
+  goal: msg('Goal'),
+}

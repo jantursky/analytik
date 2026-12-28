@@ -7,6 +7,7 @@ import { CopyPageUrl } from '../copy-id'
 import { formatDateTime } from '../format'
 import { msg, t } from '../i18n'
 import { View } from '../ui/motion'
+import { valueLabel } from '../values'
 import { BreakdownCard } from './Breakdown'
 import { Properties } from './Properties'
 import { VisitorCell } from './cells'
@@ -34,7 +35,7 @@ export function Events() {
       sort: 'type',
       render: (e) => (
         <span className="analytik-badge" data-type={e.type}>
-          {e.type}
+          {valueLabel('type', e.type)}
         </span>
       ),
     },
@@ -83,7 +84,10 @@ export function Events() {
         ]}
         onOpen={(e) => setSelected(e.sessionId)}
         openLabel={(e) =>
-          t('Open the visit with this {type} at {time}', { type: e.type, time: formatDateTime(e.ts, site.timezone) })
+          t('Open the visit with this {type} at {time}', {
+            type: valueLabel('type', e.type),
+            time: formatDateTime(e.ts, site.timezone),
+          })
         }
       />
       <SessionDialog sessionId={selected} onClose={() => setSelected(null)} />

@@ -26,7 +26,8 @@ import {
   PreferencesProvider,
   usePreferencesStore,
 } from './preferences'
-import { customRange, type DateRange, intervalFor, presetRange, shiftRange } from './range'
+import { AddFilter } from './filter-editor'
+import { customRange, type DateRange, intervalFor, presetRange, recutRange, shiftRange } from './range'
 import { sameFilters } from './segments'
 import { useShortcuts } from './shortcuts'
 import { NEXT_THEME, ThemeToggle } from './theme-toggle'
@@ -235,8 +236,8 @@ const YEAR_MS = 365 * 24 * 3_600_000
 const clock = (): number => Date.now()
 
 /** The same preset ending now, keeping the chosen interval; custom ranges stay as they are. */
-const renew = (range: DateRange): DateRange =>
-  range.preset === 'custom' ? range : { ...presetRange(range.preset, Date.now()), interval: range.interval }
+const renew = (range: DateRange, timeZone?: string): DateRange =>
+  range.preset === 'custom' ? range : { ...presetRange(range.preset, Date.now(), timeZone), interval: range.interval }
 
 const VOCABULARY = {
   views: ['sites', ...Object.keys(VIEWS)],
@@ -244,7 +245,8 @@ const VOCABULARY = {
 }
 
 /** The state the current address names; anything unknown is left out. */
-const readAddress = (): AddressState => parseAddress(location.search, VOCABULARY)
+const readAddress = (search = location.search, timeZone?: string): AddressState =>
+  parseAddress(search, VOCABULARY, Date.now(), timeZone)
 
 // A burst of changes is announced once, after it settles.
 const ANNOUNCE_MS = 600
@@ -317,11 +319,18 @@ export function Dashboard({
   // The extra view that is open, if any; the built-in `view` stays as it was behind it.
   const [extraId, setExtraId] = useState<string>()
   const [range, setRange] = useState(() => initial?.range ?? presetRange('7d', Date.now()))
+  // The zone whose days the range covers: the open site's once it is known, the browser's until then.
+  const [zone, setZone] = useState<string>()
+  // The range an address named, read again in the site's zone, as its dates are the site's days.
+  const [linkedRange, setLinkedRange] = useState(() =>
+    initial?.range ? { search: location.search, range: initial.range } : undefined,
+  )
   const [filters, setFilters] = useState<Filters>(() => initial?.filters ?? {})
   const [compare, setCompare] = useState<Comparison | undefined>(initial?.compare)
   // A segment named in the address, applied once the saved segments are known (they may still be loading).
   const [pendingSegment, setPendingSegment] = useState(initial?.segment)
   const [adding, setAdding] = useState(false)
+  const [addingFilter, setAddingFilter] = useState(false)
   const [importing, setImporting] = useState(false)
   // Bumped by "Refresh" on a custom range, which has no newer data window to move to; remounts the view.
   const [generation, setGeneration] = useState(0)
@@ -370,9 +379,10 @@ export function Dashboard({
   // Applied while rendering, like the linked segment below; the saved copy from the database may arrive later.
   const [choicesSettled, setChoicesSettled] = useState(() => !!(initial?.range ?? initial?.compare))
   const [mountedAt] = useState(() => Date.now())
-  const savedPeriod = savedRange(preferences.values, mountedAt)
+  const savedPeriod = savedRange(preferences.values, mountedAt, zone)
   const savedComparison = savedCompare(preferences.values)
-  if (!choicesSettled && (savedPeriod || savedComparison)) {
+  const applySaved = !choicesSettled && (savedPeriod !== undefined || savedComparison !== undefined)
+  if (applySaved) {
     setChoicesSettled(true)
     if (savedPeriod) setRange(savedPeriod)
     if (savedComparison) setCompare(savedComparison)
@@ -396,8 +406,7 @@ export function Dashboard({
     const from = Math.max(start, range.from)
     const to = Math.min(end ?? range.to, range.to)
     // Buckets of a day or more are cut in the site's timezone: the range takes their dates, not their instants.
-    const days =
-      range.interval === 'hour' ? null : customRange(dateKey(from, site?.timezone), dateKey(to - 1, site?.timezone))
+    const days = range.interval === 'hour' ? null : customRange(dateKey(from, zone), dateKey(to - 1, zone), zone)
     const next: DateRange = days ?? { preset: 'custom', from, to, interval: intervalFor(from, to) }
     setZoomed({ range: next, before: isZoomed ? zoomed.before : range, compare: isZoomed ? zoomed.compare : compare })
     setChoicesSettled(true)
@@ -407,7 +416,7 @@ export function Dashboard({
   }
   const resetZoom = (): void => {
     if (!zoomed) return
-    setRange(renew(zoomed.before))
+    setRange(renew(zoomed.before, zone))
     setCompare(zoomed.compare)
     setZoomed(undefined)
   }
@@ -502,7 +511,7 @@ export function Dashboard({
     if (!liveOn) return
     const tick = (): void => {
       if (!canRefresh()) return
-      setRange(renew)
+      setRange((shown) => renew(shown, zone))
       setRefreshedAt(clock())
     }
     const timer = setInterval(tick, LIVE_MS)
@@ -511,10 +520,20 @@ export function Dashboard({
       clearInterval(timer)
       removeEventListener('online', tick)
     }
-  }, [liveOn])
+  }, [liveOn, zone])
 
   const list = sites.data ?? []
   const site = list.find((s) => s.id === chosenId) ?? list[0]
+  // A preset is cut again in the site's zone and custom dates keep their days. Set while rendering, like the choices
+  // above, and not in the same pass, which would start from the range they replace.
+  if (!applySaved && site && site.timezone !== zone) {
+    setZone(site.timezone)
+    const linked =
+      range.preset === 'custom' && range === linkedRange?.range
+        ? readAddress(linkedRange.search, site.timezone).range
+        : undefined
+    setRange(linked ?? recutRange(range, zone, site.timezone))
+  }
   const builtIn = allowed ? NAV.filter((item) => allowed.includes(item.value)) : navFor(chosenViews, view)
   const extras = allowed ? [] : (extraViews ?? [])
   const extra = extras.find((entry) => entry.id === extraId)
@@ -539,18 +558,22 @@ export function Dashboard({
   const siteKey = site?.id
   const nextUrl =
     urlState && siteKey
-      ? writeAddress(new URL(location.href), {
-          site: siteKey,
-          view,
-          tab,
-          range,
-          compare,
-          filters,
-          // A segment stands for its filters; until the saved segments have loaded the one in the address is kept.
-          segment:
-            segments.find((s) => Object.keys(filters).length > 0 && sameFilters(s.filters, filters))?.id ??
-            (Object.keys(filters).length === 0 ? pendingSegment : undefined),
-        })
+      ? writeAddress(
+          new URL(location.href),
+          {
+            site: siteKey,
+            view,
+            tab,
+            range,
+            compare,
+            filters,
+            // A segment stands for its filters; until the saved segments have loaded the one in the address is kept.
+            segment:
+              segments.find((s) => Object.keys(filters).length > 0 && sameFilters(s.filters, filters))?.id ??
+              (Object.keys(filters).length === 0 ? pendingSegment : undefined),
+          },
+          zone,
+        )
       : null
   const nextHref = nextUrl?.href
   useEffect(() => {
@@ -570,6 +593,8 @@ export function Dashboard({
       setViewState((next.view as DashboardView | undefined) ?? 'overview')
       setTab(next.tab as SettingsSection | undefined)
       setRange(next.range ?? presetRange('7d', Date.now()))
+      setLinkedRange(next.range && { search: location.search, range: next.range })
+      setZone(undefined)
       setCompare(next.compare)
       setPendingSegment(next.segment)
       setFilters(next.filters)
@@ -586,7 +611,7 @@ export function Dashboard({
     () =>
       t('Updated {view}: {range}{count, plural, =0 {} one {, # filter} other {, # filters}}', {
         view: t(extra?.label ?? current?.label ?? 'All sites'),
-        range: rangeLabel(range),
+        range: rangeLabel(range, zone),
         count: Object.keys(filters).length,
       }),
   )
@@ -604,8 +629,9 @@ export function Dashboard({
     client.clearCache()
     setRefreshedAt(clock())
     if (range.preset === 'custom') setGeneration((g) => g + 1)
-    else setRange(renew(range))
+    else setRange(renew(range, zone))
   }
+  const singleKeys = preferences.values.singleKeys !== false
   const [overlay, setOverlay] = useState<'palette' | 'help' | null>(null)
   // The values each breakdown block has loaded, so the palette can offer them as filters without asking again.
   const [known] = useState(() => new Map<string, string[]>())
@@ -616,14 +642,15 @@ export function Dashboard({
         if (nav.some((item) => item.value === next)) go(next)
       },
       step: (direction) => {
-        const next = extra || (view !== 'sites' && VIEWS[view].ranged) ? shiftRange(range, direction, clock()) : null
+        const next =
+          extra || (view !== 'sites' && VIEWS[view].ranged) ? shiftRange(range, direction, clock(), zone) : null
         if (next) setRange(next)
       },
       refresh,
       help: () => setOverlay('help'),
       palette: () => setOverlay('palette'),
     },
-    { enabled: shortcuts && !unauthorized && sites.data !== undefined, global: urlState },
+    { enabled: shortcuts && !unauthorized && sites.data !== undefined, global: urlState, singleKeys },
   )
   const created = (next: Site): void => {
     setAdding(false)
@@ -654,8 +681,12 @@ export function Dashboard({
         sites={list}
         onOpen={(s, day) => {
           openSite(s.id)
-          const picked = day ? customRange(day, day) : null
-          if (picked) chooseRange(picked)
+          // The day is that site's, so the range is cut in its zone straight away.
+          const picked = day ? customRange(day, day, s.timezone) : null
+          if (picked) {
+            setZone(s.timezone)
+            chooseRange(picked)
+          }
           setView('overview')
         }}
         onLive={(s) => {
@@ -749,7 +780,7 @@ export function Dashboard({
             )}
             {(extra !== undefined || current.ranged) && (
               <>
-                <RangePicker range={range} onChange={chooseRange} />
+                <RangePicker range={range} onChange={chooseRange} timeZone={zone} />
                 <IntervalPicker range={range} onChange={chooseRange} />
                 {isZoomed && (
                   <button type="button" className="analytik-pill" onClick={resetZoom}>
@@ -757,6 +788,12 @@ export function Dashboard({
                     {t('Reset zoom')}
                   </button>
                 )}
+                <AddFilter
+                  filters={filters}
+                  onApply={changeFilters}
+                  open={addingFilter}
+                  onOpenChange={setAddingFilter}
+                />
                 <ComparePicker compare={compare} onChange={chooseCompare} />
                 <Switch
                   className="analytik-pill analytik-live-toggle"
@@ -923,6 +960,10 @@ export function Dashboard({
                         siteId: site.id,
                         openSite,
                         setRange: chooseRange,
+                        timeZone: zone,
+                        singleKeys,
+                        showShortcuts: () => setOverlay('help'),
+                        openFilterEditor: () => setAddingFilter(true),
                         live,
                         setLive,
                         cycleTheme: () => {
@@ -942,7 +983,9 @@ export function Dashboard({
                       }}
                     />
                   )}
-                  {overlay === 'help' && <ShortcutHelp views={nav} onClose={() => setOverlay(null)} />}
+                  {overlay === 'help' && (
+                    <ShortcutHelp views={nav} singleKeys={singleKeys} onClose={() => setOverlay(null)} />
+                  )}
                 </Suspense>
                 {!unauthorized && !readOnly && importing && (
                   <Suspense>

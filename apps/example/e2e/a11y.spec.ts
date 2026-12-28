@@ -132,6 +132,17 @@ for (const scheme of SCHEMES) {
     await check(page)
   })
 
+  test(`the filter editor and an active filter in the ${scheme} scheme have no detectable accessibility violations`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: scheme })
+    await page.goto('/?section=overview&f.country=US#full')
+    await settled(page)
+    await page.getByRole('button', { name: 'Add filter' }).click()
+    await expect(page.getByRole('dialog', { name: 'Add filter' }).getByRole('checkbox').first()).toBeVisible()
+    await check(page)
+  })
+
   test(`the shortcuts help in the ${scheme} scheme has no detectable accessibility violations`, async ({
     page,
     browserName,

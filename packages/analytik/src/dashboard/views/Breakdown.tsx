@@ -9,41 +9,15 @@ import { pageUrl } from '../copy-id'
 import { useResource } from '../data'
 import { downloadCsv, fileName } from '../export'
 import { Flag } from '../flags'
+import { DIMENSION_LABELS } from '../dimension-labels'
 import { countryName, formatDuration, formatMoney, formatNumber } from '../format'
 import { Icon } from '../icons'
-import { msg, t } from '../i18n'
+import { t } from '../i18n'
 import { hasLogo, Logo } from '../logo'
 import { usePreferences } from '../preferences'
 import { Card, Status } from '../ui'
 import { Tabs } from '../ui/tabs'
-
-export const DIMENSION_LABELS: Record<Dimension, string> = {
-  channel: msg('Channel'),
-  source: msg('Source'),
-  referrer: msg('Referrer'),
-  campaign: msg('Campaign'),
-  medium: msg('Medium'),
-  term: msg('Term'),
-  content: msg('Content'),
-  ref: msg('Ref code'),
-  page: msg('Page'),
-  entry: msg('Entry page'),
-  exit: msg('Exit page'),
-  country: msg('Country'),
-  region: msg('Region'),
-  city: msg('City'),
-  browser: msg('Browser'),
-  browser_version: msg('Browser version'),
-  os: msg('OS'),
-  os_version: msg('OS version'),
-  device: msg('Device'),
-  screen: msg('Screen'),
-  language: msg('Language'),
-  hostname: msg('Domain'),
-  event: msg('Event'),
-  outbound: msg('Outbound link'),
-  goal: msg('Goal'),
-}
+import { valueLabel } from '../values'
 
 export type BreakdownMetric = 'visitors' | 'revenue'
 
@@ -102,7 +76,7 @@ function engagement(row: BreakdownRow): string {
 
 const DEVICE_ICONS = { Desktop: 'desktop', Mobile: 'mobile', Tablet: 'tablet' } as const
 
-/** A row label: countries get their flag and English name, browsers and systems their mark, devices an icon. */
+/** A row label: countries get their flag and name, browsers and systems their mark, devices an icon. */
 function rowLabel(dimension: Dimension, key: string): BarListRow['label'] {
   if (dimension === 'country' && key) {
     return (
@@ -114,6 +88,7 @@ function rowLabel(dimension: Dimension, key: string): BarListRow['label'] {
       </>
     )
   }
+  if (key && dimension === 'channel') return valueLabel(dimension, key)
   if (!key || (dimension !== 'browser' && dimension !== 'os' && dimension !== 'device')) return undefined
   let icon
   if (dimension !== 'device')
@@ -126,7 +101,7 @@ function rowLabel(dimension: Dimension, key: string): BarListRow['label'] {
       <span className="analytik-bar-icon" aria-hidden="true">
         {icon}
       </span>
-      {key}
+      {valueLabel(dimension, key)}
     </>
   )
 }

@@ -142,9 +142,8 @@ describe('Dashboard shell', () => {
 
   describe('remembered choices', () => {
     midMonth()
-    const DAYS = 86_400_000
-    const spanOf = (call: { params: Record<string, string> } | undefined) =>
-      Math.round((Date.parse(call?.params.to ?? '') - Date.parse(call?.params.from ?? '')) / DAYS)
+    // The fixed clock is 2026-07-19; a preset starts at midnight of the site, which is in UTC.
+    const fromOf = (call: { params: Record<string, string> } | undefined) => call?.params.from
     const saved = () => JSON.parse(localStorage.getItem('analytik:preferences') ?? '{}') as Record<string, unknown>
 
     it('restores the period, the comparison and the breakdown tab from the last visit', async () => {
@@ -153,7 +152,7 @@ describe('Dashboard shell', () => {
         JSON.stringify({ period: '30d', compare: 'previous', tabs: { 'channel,referrer,campaign,term': 'referrer' } }),
       )
       const { api } = await open()
-      expect(spanOf(api.find('GET', '/sites/site_1/overview')[0])).toBe(30)
+      expect(fromOf(api.find('GET', '/sites/site_1/overview')[0])).toBe('2026-06-20T00:00:00.000Z')
       expect(api.find('GET', '/sites/site_1/overview')[0]?.params.compare).toBe('previous')
       await waitFor(() =>
         api.find('GET', '/sites/site_1/breakdown').find((call) => call.params.dimension === 'referrer'),
@@ -169,7 +168,7 @@ describe('Dashboard shell', () => {
       await press(byText(document.body, 'Past 90 days', '[role="option"], button'))
       await settled()
       expect(saved()).toMatchObject({ period: '90d', compare: 'year' })
-      expect(spanOf(api.find('GET', '/sites/site_1/overview').at(-1))).toBe(90)
+      expect(fromOf(api.find('GET', '/sites/site_1/overview').at(-1))).toBe('2026-04-21T00:00:00.000Z')
 
       await choose(selectTrigger(container, 'Compare'), 'No comparison')
       expect(saved()).not.toHaveProperty('compare')
@@ -181,7 +180,7 @@ describe('Dashboard shell', () => {
       history.replaceState(null, '', '/?range=90d')
       try {
         const { api } = await open(fakeApi(), undefined, { urlState: true })
-        expect(spanOf(api.find('GET', '/sites/site_1/overview')[0])).toBe(90)
+        expect(fromOf(api.find('GET', '/sites/site_1/overview')[0])).toBe('2026-04-21T00:00:00.000Z')
         expect(api.find('GET', '/sites/site_1/overview')[0]?.params).not.toHaveProperty('compare')
         expect(saved()).toMatchObject({ period: '30d', compare: 'previous' })
       } finally {
@@ -192,7 +191,7 @@ describe('Dashboard shell', () => {
     it('ignores stored values the dashboard does not know', async () => {
       localStorage.setItem('analytik:preferences', JSON.stringify({ period: 'forever', compare: 'sideways', tabs: 5 }))
       const { api } = await open()
-      expect(spanOf(api.find('GET', '/sites/site_1/overview')[0])).toBe(7)
+      expect(fromOf(api.find('GET', '/sites/site_1/overview')[0])).toBe('2026-07-13T00:00:00.000Z')
       expect(api.find('GET', '/sites/site_1/overview')[0]?.params).not.toHaveProperty('compare')
     })
   })
@@ -204,7 +203,7 @@ describe('Dashboard shell', () => {
       await click(container.querySelector('.analytik-segments-trigger'))
       await settled()
     }
-    const chip = (container: HTMLElement) => container.querySelector('[aria-label="Remove filter country is SK"]')
+    const chip = (container: HTMLElement) => container.querySelector('[aria-label="Remove filter Country is Slovakia"]')
 
     it('saves the active filters, applies them with one reload and puts the segment in the address', async () => {
       history.replaceState(null, '', '/?f.country=SK')
@@ -316,7 +315,7 @@ describe('Dashboard shell', () => {
     try {
       const { container, api } = await open(fakeApi(), undefined, { urlState: true })
       expect(byText(container, 'Past 30 days', 'button')).toBeTruthy()
-      expect(container.querySelector('[aria-label="Remove filter country is SK"]')).toBeTruthy()
+      expect(container.querySelector('[aria-label="Remove filter Country is Slovakia"]')).toBeTruthy()
       const seen = api.requests.filter((r) => r.method === 'GET').map((r) => `${r.path}?${JSON.stringify(r.params)}`)
       expect(new Set(seen).size).toBe(seen.length)
       expect(new URLSearchParams(location.search).get('keep')).toBe('1')
@@ -345,7 +344,7 @@ describe('Dashboard shell', () => {
     try {
       const { container } = await open(fakeApi(), undefined, { urlState: true })
       const entries = history.length
-      await click(container.querySelector('[aria-label="Remove filter country is SK"]'))
+      await click(container.querySelector('[aria-label="Remove filter Country is Slovakia"]'))
       await settled()
       expect(location.search).toBe('?section=pages&site=site_2')
       expect(history.length).toBe(entries)
@@ -704,8 +703,8 @@ describe('Dashboard shell', () => {
     expect(api.find('GET', '/sites/site_1/overview').at(-1)?.params.channel).toBe('Organic Search')
     await click(rowButton(byText(container, '/pricing', '.analytik-bar-label')))
     await settled()
-    expect(texts(container, '.analytik-chip')).toEqual(['channel Organic Search ×', 'page /pricing ×'])
-    await click(container.querySelector('[aria-label="Remove filter channel is Organic Search"]'))
+    expect(texts(container, '.analytik-chip')).toEqual(['Channel is Organic Search', 'Page is /pricing'])
+    await click(container.querySelector('[aria-label="Remove filter Channel is Organic Search"]'))
     await settled()
     expect(api.find('GET', '/sites/site_1/overview').at(-1)?.params).toMatchObject({ page: '/pricing' })
     expect(api.find('GET', '/sites/site_1/overview').at(-1)?.params.channel).toBeUndefined()
@@ -759,8 +758,8 @@ describe('Dashboard shell', () => {
     await click(byText(container, 'Apply', 'button'))
     await settled()
     const last = api.find('GET', '/sites/site_1/overview').at(-1)?.params
-    expect(last?.from).toBe(new Date(2026, 0, 1).toISOString())
-    expect(last?.to).toBe(new Date(2026, 0, 4).toISOString())
+    expect(last?.from).toBe('2026-01-01T00:00:00.000Z')
+    expect(last?.to).toBe('2026-01-04T00:00:00.000Z')
     expect(last?.interval).toBe('day')
     expect(trigger()?.textContent).toMatch(/^Jan 1\s–\s3, 2026$/)
   })
@@ -1308,7 +1307,7 @@ describe('Dashboard views', () => {
   it('Events lists goals and recent events, filtered by the goal filter and by type', async () => {
     const { container, api } = await open(fakeApi(), 'events')
     expect(texts(container, '[role="tab"]')).toEqual(['Goal', 'Event', 'Outbound link'])
-    expect(texts(container, 'tbody td').slice(0, 4)).toEqual(['Oct 26, 2026, 10:00 AM', 'goal', 'signup', '/pricing'])
+    expect(texts(container, 'tbody td').slice(0, 4)).toEqual(['Oct 26, 2026, 10:00 AM', 'Goal', 'signup', '/pricing'])
     await click(byText(container, 'goal-a', '.analytik-bar-label')?.closest('button'))
     await settled()
     expect(api.find('GET', '/sites/site_1/event-log').at(-1)?.params).toMatchObject({ name: 'goal-a', goal: 'goal-a' })
@@ -1319,8 +1318,8 @@ describe('Dashboard views', () => {
     await click(container.querySelector('tbody .analytik-row-button'))
     await settled()
     expect(texts(document.body, '[role="dialog"] .analytik-timeline li')).toEqual([
-      '+0spageview/pricing',
-      '+42sgoalsignup',
+      '+0sPageview/pricing',
+      '+42sGoalsignup',
     ])
   })
 
@@ -1409,8 +1408,8 @@ describe('Dashboard views', () => {
     await settled()
     const dialog = document.querySelector('[role="dialog"]')
     expect(texts(document.body, '[role="dialog"] .analytik-timeline li')).toEqual([
-      '+0spageview/pricing',
-      '+42sgoalsignup',
+      '+0sPageview/pricing',
+      '+42sGoalsignup',
     ])
     expect(dialog?.textContent).toContain('Firefox')
     await key(dialog, 'Escape')
@@ -2037,7 +2036,7 @@ describe('Settings', () => {
     expect(byText(container, `Delete everything before ${picked}?`, '[role="dialog"] h2')).toBeDefined()
     await inDialog(container, 'Delete data')
     expect(api.find('DELETE', '/sites/site_1/data')[0]?.params.before).toBe(
-      new Date(`${picked}T00:00:00`).toISOString(),
+      new Date(`${picked}T00:00:00Z`).toISOString(),
     )
     expect(byText(container, 'Data deleted', '[role="status"]')).toBeDefined()
   })
@@ -2492,7 +2491,7 @@ describe('command palette and shortcuts', () => {
     await type(input(), 'organic')
     await keyDown(input(), 'Enter')
     await settled()
-    expect(container.querySelector('[aria-label="Remove filter channel is Organic Search"]')).toBeTruthy()
+    expect(container.querySelector('[aria-label="Remove filter Channel is Organic Search"]')).toBeTruthy()
   })
 
   it('closes with Escape and gives the focus back', async () => {
