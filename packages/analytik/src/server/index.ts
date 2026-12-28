@@ -55,7 +55,9 @@ export function createAnalytik(options: CreateAnalytikOptions): Analytik {
     return migrated
   }
 
-  const app = new Hono().basePath(ctx.basePath)
+  // `basePath()` returns Hono's base class typed as `Hono`, which is what the routes and `Analytik.app` use.
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment
+  const app = new Hono().basePath(ctx.basePath) as Hono
   app.onError((error, c) => {
     if (error instanceof AnalytikError) return c.json({ error: error.message, code: error.code }, error.status)
     console.error(error)

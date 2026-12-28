@@ -17,8 +17,7 @@ export default {
   'No webhooks yet.': 'अभी कोई वेबहुक नहीं।',
   'Nothing has been tracked for this site yet. Paste this into the head of every page, and the overview fills in with the first visit.':
     'इस साइट के लिए अभी कुछ ट्रैक नहीं हुआ है। इसे हर पेज के head में चिपकाएँ, और पहली विज़िट के साथ ओवरव्यू भर जाएगा।',
-  'Nothing is sent to it any more. This cannot be undone.':
-    'इसे अब कुछ नहीं भेजा जाएगा। इसे पूर्ववत नहीं किया जा सकता।',
+  'Nothing is sent to it any more. This cannot be undone.': 'इसे अब कुछ नहीं भेजा जाएगा। इसे पूर्ववत नहीं किया जा सकता।',
   'Outgoing webhooks': 'आउटगोइंग वेबहुक',
   Pause: 'रोकें',
   'People who visited in this range, each counted once.': 'इस अवधि में आए लोग, हर एक को एक बार गिना गया।',
@@ -90,8 +89,7 @@ export default {
   'A quarter at 3,000 visits a day.': 'रोज़ 3,000 विज़िट के साथ एक तिमाही।',
   'A random id per browser. The most exact counts, returning visitors across months and timing-based payment matching.':
     'हर ब्राउज़र के लिए एक यादृच्छिक आईडी। सबसे सटीक गिनती, महीनों तक लौटने वाले विज़िटर और समय-आधारित भुगतान मिलान।',
-  'A run this big takes a minute or more; keep this tab open.':
-    'इतने बड़े रन में एक मिनट या अधिक लगता है; इस टैब को खुला रखें।',
+  'A run this big takes a minute or more; keep this tab open.': 'इतने बड़े रन में एक मिनट या अधिक लगता है; इस टैब को खुला रखें।',
   'A visitor': 'एक विज़िटर',
   'A visitor whose browser sends Do Not Track or Global Privacy Control gets no cookies until analytik.consent() is called.':
     'जिस विज़िटर का ब्राउज़र Do Not Track या Global Privacy Control भेजता है, उसे analytik.consent() कॉल होने तक कोई कुकी नहीं मिलती।',
@@ -295,8 +293,7 @@ export default {
   Events: 'इवेंट',
   'Events and sessions from before that day are removed for good, and older payments lose their customer details. This cannot be undone.':
     'उस दिन से पहले के इवेंट और सत्र हमेशा के लिए हटा दिए जाते हैं, और पुराने भुगतानों से ग्राहक का विवरण हट जाता है। इसे पूर्ववत नहीं किया जा सकता।',
-  'Events are accepted from this domain and its subdomains only.':
-    'इवेंट केवल इसी डोमेन और इसके सबडोमेन से स्वीकार किए जाते हैं।',
+  'Events are accepted from this domain and its subdomains only.': 'इवेंट केवल इसी डोमेन और इसके सबडोमेन से स्वीकार किए जाते हैं।',
   'Every 4 minutes': 'हर 4 मिनट में',
   'Every block is on the overview': 'हर ब्लॉक ओवरव्यू में है',
   'Every minute': 'हर मिनट',
@@ -631,8 +628,7 @@ export default {
     'दो महीनों की दस अलग साइटें: खाली, शांत, अभी शुरू हुई, रुकी हुई, एक व्यस्त दुकान।',
   Term: 'शब्द',
   'Test data': 'टेस्ट डेटा',
-  "That's {visits} visits; one run writes at most {max}.":
-    'यह {visits} विज़िट हैं; एक रन में अधिकतम {max} लिखी जाती हैं।',
+  "That's {visits} visits; one run writes at most {max}.": 'यह {visits} विज़िट हैं; एक रन में अधिकतम {max} लिखी जाती हैं।',
   'The dashboard follows your browser language unless you pick one. A `locale` prop on the embedded dashboard takes priority.':
     'जब तक आप कोई भाषा नहीं चुनते, डैशबोर्ड आपके ब्राउज़र की भाषा अपनाता है। एम्बेड किए गए डैशबोर्ड पर `locale` प्रॉप को प्राथमिकता मिलती है।',
   'The fewest requests; readers drop out of the live view after five quiet minutes.':
@@ -668,8 +664,7 @@ export default {
   Timing: 'समय-निर्धारण',
   to: 'तक',
   Today: 'आज',
-  'Top pages, where visits start and end, and outbound links.':
-    'शीर्ष पेज, जहाँ विज़िट शुरू और खत्म होती हैं, और आउटबाउंड लिंक।',
+  'Top pages, where visits start and end, and outbound links.': 'शीर्ष पेज, जहाँ विज़िट शुरू और खत्म होती हैं, और आउटबाउंड लिंक।',
   'Track clicks on outbound links': 'आउटबाउंड लिंक पर क्लिक ट्रैक करें',
   'Tracked as {domain}.': '{domain} के रूप में ट्रैक किया जाता है।',
   Tracking: 'ट्रैकिंग',
@@ -715,8 +710,7 @@ export default {
   'Visitors on the site right now and what they just did.': 'अभी साइट पर मौजूद विज़िटर और उन्होंने अभी क्या किया।',
   'Visitors who open this link are counted under Sources, in the Source, Medium, Campaign, Keyword and Content tabs.':
     'इस लिंक को खोलने वाले विज़िटर स्रोतों के अंतर्गत, स्रोत, मीडियम, अभियान, कीवर्ड और कंटेंट टैब में गिने जाते हैं।',
-  'Visitors, conversion and revenue per channel in one table.':
-    'हर चैनल के विज़िटर, कन्वर्ज़न और राजस्व एक ही तालिका में।',
+  'Visitors, conversion and revenue per channel in one table.': 'हर चैनल के विज़िटर, कन्वर्ज़न और राजस्व एक ही तालिका में।',
   'Visitors, pageviews, sessions and revenue on tiles, each with its trend.':
     'विज़िटर, पेज व्यू, सत्र और राजस्व टाइलों में, हर एक अपने ट्रेंड के साथ।',
   'Visits per day': 'प्रति दिन विज़िट',
@@ -748,8 +742,7 @@ export default {
   '{count, plural, one {# visitor} other {# visitors}}': '{count, plural, one {# विज़िटर} other {# विज़िटर}}',
   '{count, plural, one {# visitor} other {# visitors}} right now':
     '{count, plural, one {# विज़िटर} other {# विज़िटर}} अभी',
-  '{count, plural, one {Add # block} other {Add # blocks}}':
-    '{count, plural, one {# ब्लॉक जोड़ें} other {# ब्लॉक जोड़ें}}',
+  '{count, plural, one {Add # block} other {Add # blocks}}': '{count, plural, one {# ब्लॉक जोड़ें} other {# ब्लॉक जोड़ें}}',
   '{count, plural, one {Deleted # test site} other {Deleted # test sites}}':
     '{count, plural, one {# टेस्ट साइट हटाई गई} other {# टेस्ट साइटें हटाई गईं}}',
   '{count, plural, one {from # order} other {from # orders}}': '{count, plural, one {# ऑर्डर से} other {# ऑर्डर से}}',
@@ -772,11 +765,9 @@ export default {
   '{label} peaks at {peak} on {time}.': '{label} {time} पर {peak} के शिखर पर पहुँचता है।',
   '{label}, {count, plural, one {# point} other {# points}}, peak {peak} at {time}':
     '{label}, {count, plural, one {# बिंदु} other {# बिंदु}}, {time} पर शिखर {peak}',
-  '{label}, {count, plural, one {# point} other {# points}}.':
-    '{label}, {count, plural, one {# बिंदु} other {# बिंदु}}।',
+  '{label}, {count, plural, one {# point} other {# points}}.': '{label}, {count, plural, one {# बिंदु} other {# बिंदु}}।',
   'Each point merges {size} buckets.': 'हर बिंदु {size} अंतरालों को मिलाता है।',
-  '{label}. Drag, or use the arrow keys, to turn the globe.':
-    '{label}। ग्लोब घुमाने के लिए खींचें या एरो कुंजियाँ इस्तेमाल करें।',
+  '{label}. Drag, or use the arrow keys, to turn the globe.': '{label}। ग्लोब घुमाने के लिए खींचें या एरो कुंजियाँ इस्तेमाल करें।',
   '{list} and {last}': '{list} और {last}',
   '{metrics} over time': 'समय के साथ {metrics}',
   '{minutes}m {seconds}s': '{minutes} मि {seconds} से',
@@ -845,8 +836,7 @@ export default {
   'Already imported': 'पहले ही इंपोर्ट हो चुका',
   'Export files': 'एक्सपोर्ट फ़ाइलें',
   'First visit': 'पहली विज़िट',
-  'Import {count, plural, one {# visit} other {# visits}}':
-    '{count, plural, one {# विज़िट} other {# विज़िट}} इंपोर्ट करें',
+  'Import {count, plural, one {# visit} other {# visits}}': '{count, plural, one {# विज़िट} other {# विज़िट}} इंपोर्ट करें',
   'Import data': 'डेटा इंपोर्ट करें',
   'Import from': 'इससे इंपोर्ट करें',
   'Import removed': 'इंपोर्ट हटाया गया',
@@ -862,8 +852,7 @@ export default {
   'Skipped rows': 'छोड़ी गई पंक्तियाँ',
   'Stopped after {done} of {total} visits. Choose the same files again to finish; what is stored is not added twice.':
     '{total} में से {done} विज़िट के बाद रुका। पूरा करने के लिए वही फ़ाइलें फिर चुनें; जो पहले से सेव है वह दोबारा नहीं जुड़ेगा।',
-  'The CSV from the raw data export, with pages and events together.':
-    'रॉ डेटा एक्सपोर्ट की CSV, जिसमें पेज और इवेंट साथ हों।',
+  'The CSV from the raw data export, with pages and events together.': 'रॉ डेटा एक्सपोर्ट की CSV, जिसमें पेज और इवेंट साथ हों।',
   'The site already has {count, plural, one {# visit} other {# visits}} in these dates. The imported ones are added next to them.':
     'इन तारीखों में साइट पर पहले से {count, plural, one {# विज़िट} other {# विज़िट}} हैं। इंपोर्ट की गई विज़िट उनके साथ जुड़ जाएँगी।',
   'The website_event export, plus the session and event_data exports if you have them.':
@@ -887,8 +876,7 @@ export default {
   'Drop the CSV from the raw data export, with pages and events together.':
     'रॉ डेटा एक्सपोर्ट की CSV यहाँ छोड़ें, जिसमें पेज और इवेंट साथ हों।',
   'Drop the export files here': 'एक्सपोर्ट फ़ाइलें यहाँ छोड़ें',
-  'Drop the JSON from the BigQuery export of the events tables.':
-    'इवेंट टेबल के BigQuery एक्सपोर्ट का JSON यहाँ छोड़ें।',
+  'Drop the JSON from the BigQuery export of the events tables.': 'इवेंट टेबल के BigQuery एक्सपोर्ट का JSON यहाँ छोड़ें।',
   'The JSON from the BigQuery export of the events tables.': 'इवेंट टेबल के BigQuery एक्सपोर्ट का JSON।',
   'Drop the JSON from the events API or a batch export.': 'इवेंट API या बैच एक्सपोर्ट का JSON यहाँ छोड़ें।',
   'The JSON from the events API or a batch export.': 'इवेंट API या बैच एक्सपोर्ट का JSON।',
@@ -977,8 +965,7 @@ export default {
   'All views': 'सभी व्यू',
   'Anyone who has the link loses access right away. This cannot be undone.':
     'जिसके पास भी लिंक है, उसकी पहुँच तुरंत खत्म हो जाएगी। इसे वापस नहीं किया जा सकता।',
-  'Copy the link now. For safety it is not shown again.':
-    'लिंक अभी कॉपी करें। सुरक्षा के लिए यह दोबारा नहीं दिखाया जाएगा।',
+  'Copy the link now. For safety it is not shown again.': 'लिंक अभी कॉपी करें। सुरक्षा के लिए यह दोबारा नहीं दिखाया जाएगा।',
   'Create link': 'लिंक बनाएँ',
   'Created {date}': '{date} को बनाया गया',
   'Delete note: {text}': 'नोट हटाएँ: {text}',
@@ -1053,8 +1040,7 @@ export default {
   'Showing the last 30 days of the range.': 'सीमा के पिछले 30 दिन दिखाए जा रहे हैं।',
   'Step {step}': 'चरण {step}',
   To: 'तक',
-  'Where sessions go after the first page, and where they end.':
-    'पहले पेज के बाद सत्र कहाँ जाते हैं और कहाँ समाप्त होते हैं।',
+  'Where sessions go after the first page, and where they end.': 'पहले पेज के बाद सत्र कहाँ जाते हैं और कहाँ समाप्त होते हैं।',
   '{count} of {size} visitors': '{size} में से {count} आगंतुक',
   Cohort: 'कोहॉर्ट',
   'No new visitors in this period.': 'इस अवधि में कोई नया आगंतुक नहीं है।',
@@ -1114,8 +1100,7 @@ export default {
   'Roll key': 'कुंजी रोल करें',
   'Roll this key?': 'यह कुंजी रोल करें?',
   Rolled: 'रोल की गई',
-  'Scripts that use it can read your statistics again.':
-    'इसे इस्तेमाल करने वाली स्क्रिप्ट फिर से आपके आँकड़े पढ़ सकेंगी।',
+  'Scripts that use it can read your statistics again.': 'इसे इस्तेमाल करने वाली स्क्रिप्ट फिर से आपके आँकड़े पढ़ सकेंगी।',
   'Scripts that use it stop working at once. This cannot be undone.':
     'इसे इस्तेमाल करने वाली स्क्रिप्ट तुरंत काम करना बंद कर देंगी। इसे पलटा नहीं जा सकता।',
   'Stop the old key at once': 'पुरानी कुंजी तुरंत बंद करें',
@@ -1169,8 +1154,7 @@ export default {
   'Busiest: {weekday} {hour}, {count} visitors. Times are in {zone}.':
     'सबसे व्यस्त: {weekday} {hour}, {count} विज़िटर। समय {zone} में हैं।',
   'No visitors in this period.': 'इस अवधि में कोई विज़िटर नहीं।',
-  'When visitors arrive, by weekday and hour of the day.':
-    'विज़िटर कब आते हैं, सप्ताह के दिन और दिन के घंटे के अनुसार।',
+  'When visitors arrive, by weekday and hour of the day.': 'विज़िटर कब आते हैं, सप्ताह के दिन और दिन के घंटे के अनुसार।',
   'Visitors by weekday and hour of the day, with the busiest slot marked.':
     'सप्ताह के दिन और घंटे के अनुसार विज़िटर, सबसे व्यस्त समय चिह्नित।',
   'Browser version': 'ब्राउज़र संस्करण',
