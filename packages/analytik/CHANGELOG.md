@@ -6,6 +6,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.51.0]
+
 ### Added
 
 - `visitorKey` groups backend events of one person into one visitor.
