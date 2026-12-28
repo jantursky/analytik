@@ -1,3 +1,4 @@
+import type { Filters } from '../shared/types'
 import { PROP_PREFIX } from '../shared/dimensions'
 import type { Dimension } from '../shared/types'
 import { languageTag, msg, t } from './i18n'
@@ -93,3 +94,9 @@ export function describeFilter(dimension: string, raw: string): string {
   // Excluded values are all left out, so their clauses hold together.
   return list(clauses, negated ? 'conjunction' : 'disjunction')
 }
+
+/** Every filter of a set as one line. */
+export const describeFilters = (filters: Filters): string =>
+  Object.entries(filters)
+    .flatMap(([dimension, value]) => (value == null ? [] : [describeFilter(dimension, value)]))
+    .join(', ')

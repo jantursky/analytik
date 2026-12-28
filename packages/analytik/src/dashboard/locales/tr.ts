@@ -1260,4 +1260,12 @@ export default {
   'Save funnel': 'Huniyi kaydet',
   'Strict order: each step must be the very next page view or goal':
     'Katı sıra: her adım hemen sonraki sayfa görüntüleme veya hedef olmalı',
+  'Excluded countries': 'Hariç tutulan ülkeler',
+  'Limit to a filter': 'Bir filtreyle sınırla',
+  'Limited to: {filter}': 'Şununla sınırlı: {filter}',
+  'Sign in to {name}': '{name} oturumu açın',
+  'Two-letter codes such as SK, CZ. Visits from these countries are not stored; a visit whose country is unknown is.':
+    'SK, CZ gibi iki harfli kodlar. Bu ülkelerden gelen ziyaretler saklanmaz; ülkesi bilinmeyen ziyaret saklanır.',
+  'Whoever opens the link sees only the matching visits and can only narrow them further. It cannot be changed later.':
+    'Bağlantıyı açan kişi yalnızca eşleşen ziyaretleri görür ve yalnızca daha da daraltabilir. Sonradan değiştirilemez.',
 } satisfies Messages

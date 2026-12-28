@@ -439,6 +439,10 @@ export async function ingest(ctx: Context, input: IngestInput): Promise<IngestRe
   if (input.ip && ignoresIp(site.ignoredIps, input.ip)) {
     return { status: 202, visitorId: null, sessionId: null, filtered: 'ignored-ip' }
   }
+  const country = input.geo?.country?.toUpperCase()
+  if (country && site.blockedCountries.includes(country)) {
+    return { status: 202, visitorId: null, sessionId: null, filtered: 'country' }
+  }
   if (site.ignoreAdmins && input.admin) return { status: 202, visitorId: null, sessionId: null, filtered: 'admin' }
   if (site.paused) return { status: 202, visitorId: null, sessionId: null, filtered: 'paused' }
 

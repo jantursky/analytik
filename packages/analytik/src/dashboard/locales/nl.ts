@@ -1264,4 +1264,12 @@ export default {
   'Save funnel': 'Trechter opslaan',
   'Strict order: each step must be the very next page view or goal':
     'Strikte volgorde: elke stap moet de eerstvolgende paginaweergave of het eerstvolgende doel zijn',
+  'Excluded countries': 'Uitgesloten landen',
+  'Limit to a filter': 'Beperken tot een filter',
+  'Limited to: {filter}': 'Beperkt tot: {filter}',
+  'Sign in to {name}': 'Inloggen bij {name}',
+  'Two-letter codes such as SK, CZ. Visits from these countries are not stored; a visit whose country is unknown is.':
+    'Tweeletterige codes zoals SK, CZ. Bezoeken uit deze landen worden niet opgeslagen; een bezoek met onbekend land wel.',
+  'Whoever opens the link sees only the matching visits and can only narrow them further. It cannot be changed later.':
+    'Wie de link opent, ziet alleen de passende bezoeken en kan die alleen verder beperken. Dit is later niet te wijzigen.',
 } satisfies Messages

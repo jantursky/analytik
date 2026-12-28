@@ -16,6 +16,7 @@ import { cleanDomain, domainProblem } from '../../shared/url'
 import type { ExportFormat } from '../api'
 import { useDashboard } from '../context'
 import { useResource } from '../data'
+import { countryName } from '../format'
 import { msg, t } from '../i18n'
 import { Icon, type IconName } from '../icons'
 import { DomainField } from '../Login'
@@ -355,6 +356,11 @@ export function VitalsSettings() {
 export function PrivacySettings() {
   const { client, site } = useDashboard()
   const [ignoredIps, setIgnoredIps] = useState(site.ignoredIps.join('\n'))
+  const [countries, setCountries] = useState(site.blockedCountries.join(', '))
+  const countryCodes = countries
+    .split(/[\s,]+/)
+    .map((code) => code.trim().toUpperCase())
+    .filter(Boolean)
   const [pathRules, setPathRules] = useState(
     site.pathRules
       .map((rule) => (rule.type === 'rewrite' ? `rewrite ${rule.pattern} ${rule.to}` : `exclude ${rule.pattern}`))
@@ -382,7 +388,16 @@ export function PrivacySettings() {
   const ignoreLink = `https://${site.domain}/?analytik_ignore=true`
   const undoLink = `https://${site.domain}/?analytik_ignore=false`
   const { draft, set, submit, outcome } = useSiteForm(
-    ['privacyMode', 'retentionDays', 'ignoredIps', 'ignoreAdmins', 'allowLocalhost', 'pathRules', 'channelRules'],
+    [
+      'privacyMode',
+      'retentionDays',
+      'ignoredIps',
+      'blockedCountries',
+      'ignoreAdmins',
+      'allowLocalhost',
+      'pathRules',
+      'channelRules',
+    ],
     (patch) => {
       // One rule per line: `exclude /admin/**` or `rewrite /user/:id /user/[id]`; a line that is neither reaches the server as is.
       patch.pathRules = pathRules
@@ -406,6 +421,7 @@ export function PrivacySettings() {
         .split(/[\s,]+/)
         .map((ip) => ip.trim())
         .filter(Boolean)
+      patch.blockedCountries = countryCodes
       return true
     },
   )
@@ -493,6 +509,25 @@ export function PrivacySettings() {
             </span>
           </Field>
         </div>
+        <Field
+          label={t('Excluded countries')}
+          hint={t(
+            'Two-letter codes such as SK, CZ. Visits from these countries are not stored; a visit whose country is unknown is.',
+          )}
+        >
+          <input
+            className="analytik-input"
+            autoCapitalize="characters"
+            spellCheck={false}
+            value={countries}
+            onChange={(e) => setCountries(e.target.value)}
+          />
+          {countryCodes.length > 0 && (
+            <span className="analytik-field-hint">
+              {countryCodes.map((code) => (/^[A-Z]{2}$/.test(code) ? countryName(code) : code)).join(', ')}
+            </span>
+          )}
+        </Field>
         <Field
           label={t('Page path rules')}
           hint={t(

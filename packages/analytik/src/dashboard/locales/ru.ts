@@ -1269,4 +1269,12 @@ export default {
   'Save funnel': 'Сохранить воронку',
   'Strict order: each step must be the very next page view or goal':
     'Строгий порядок: каждый шаг должен быть следующим же просмотром страницы или целью',
+  'Excluded countries': 'Исключённые страны',
+  'Limit to a filter': 'Ограничить фильтром',
+  'Limited to: {filter}': 'Ограничено: {filter}',
+  'Sign in to {name}': 'Вход в {name}',
+  'Two-letter codes such as SK, CZ. Visits from these countries are not stored; a visit whose country is unknown is.':
+    'Двухбуквенные коды, например SK, CZ. Визиты из этих стран не сохраняются; визиты с неизвестной страной сохраняются.',
+  'Whoever opens the link sees only the matching visits and can only narrow them further. It cannot be changed later.':
+    'Открывший ссылку видит только подходящие визиты и может лишь сузить их ещё. Позже это нельзя изменить.',
 } satisfies Messages

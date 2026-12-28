@@ -1263,4 +1263,12 @@ export default {
   'Save funnel': 'Salvar funil',
   'Strict order: each step must be the very next page view or goal':
     'Ordem estrita: cada etapa precisa ser a visualização de página ou o objetivo imediatamente seguinte',
+  'Excluded countries': 'Países excluídos',
+  'Limit to a filter': 'Limitar a um filtro',
+  'Limited to: {filter}': 'Limitado a: {filter}',
+  'Sign in to {name}': 'Entrar no {name}',
+  'Two-letter codes such as SK, CZ. Visits from these countries are not stored; a visit whose country is unknown is.':
+    'Códigos de duas letras, como SK, CZ. Visitas desses países não são armazenadas; visitas de país desconhecido são.',
+  'Whoever opens the link sees only the matching visits and can only narrow them further. It cannot be changed later.':
+    'Quem abrir o link vê apenas as visitas correspondentes e só pode restringi-las ainda mais. Não dá para mudar depois.',
 } satisfies Messages

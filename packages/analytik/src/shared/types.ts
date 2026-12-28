@@ -99,6 +99,8 @@ export interface Site {
   paused: boolean
   /** Addresses and CIDR ranges whose events are dropped. */
   ignoredIps: string[]
+  /** Two-letter codes of countries whose events are not stored; an unknown country is stored. */
+  blockedCountries: string[]
   /** Events from browsers with an admin session are dropped (same-origin setups only). */
   ignoreAdmins: boolean
   /** Rules applied to page paths before they are stored, at most 50; the first that matches decides. */
@@ -805,6 +807,8 @@ export interface ShareLink {
   siteId: string
   label: string
   views: ShareView[]
+  /** Everything read through the link is limited to the visits this filter matches. */
+  filter?: Filters
   createdAt: number
   /** Unix ms after which the link stops working; null for no expiry. */
   expiresAt: number | null

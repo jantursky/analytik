@@ -3,6 +3,7 @@ import type {
   ApiKey,
   ApiKeyEvent,
   BreakdownRow,
+  Filters,
   Funnel,
   Overview,
   Payment,
@@ -29,6 +30,7 @@ export const site: Site = {
   allowLocalhost: false,
   paused: false,
   ignoredIps: ['10.0.0.1'],
+  blockedCountries: [],
   ignoreAdmins: false,
   pathRules: [],
   channelRules: [],
@@ -195,6 +197,8 @@ export function fakeApi(overrides: Record<string, Handler> = {}) {
     apiKeyEvents: [] as ApiKeyEvent[],
     /** What a link's token opens in the shared dashboard; a token not listed here is refused. */
     sharedViews: { 'good-token-1234567890abcdef': [] as ShareView[] } as Record<string, ShareView[]>,
+    /** The locked filter of a link's token. */
+    sharedFilters: {} as Record<string, Filters>,
     loggedIn: true,
     /** The vitals view: nothing measured, and the site does not measure. */
     vitals: {
@@ -327,16 +331,22 @@ export function fakeApi(overrides: Record<string, Handler> = {}) {
       const views = state.sharedViews[params.share ?? '']
       if (!views) return Response.json({ error: 'Unauthorized' }, { status: 401 })
       const { id, name, domain, timezone, currency, privacyMode, createdAt } = state.sites[0] ?? site
-      return { site: { id, name, domain, timezone, currency, privacyMode, createdAt }, views }
+      const filter = state.sharedFilters[params.share ?? '']
+      return {
+        site: { id, name, domain, timezone, currency, privacyMode, createdAt },
+        views,
+        ...(filter && { filter }),
+      }
     },
     'GET /sites/:id/share-links': () => state.shareLinks,
     'POST /sites/:id/share-links': ({ body }) => {
-      const input = body as { label?: string; views?: ShareView[]; expiresInDays?: number }
+      const input = body as { label?: string; views?: ShareView[]; filter?: Filters; expiresInDays?: number }
       const link: ShareLink = {
         id: `sl_${state.shareLinks.length + 1}`,
         siteId: 'site_1',
         label: input.label ?? '',
         views: input.views ?? [],
+        ...(input.filter && { filter: input.filter }),
         createdAt: Date.UTC(2026, 9, 26),
         expiresAt: input.expiresInDays ? Date.UTC(2026, 9, 26) + input.expiresInDays * 86_400_000 : null,
         revokedAt: null,

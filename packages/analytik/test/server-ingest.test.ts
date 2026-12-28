@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { DAY, MINUTE } from '../src/shared/time'
 import type { Site } from '../src/shared/types'
+import { ingest } from '../src/server/ingest'
 import { CHROME, IPHONE, PASSWORD, START, type TestServer, testServer } from './helpers/server'
 
 let server: TestServer
@@ -481,5 +482,65 @@ describe('page paths and retention', () => {
       error: 'payload must be an object',
     })
     expect(await server.analytik.ingest({ payload: { w: site.id, ...page('/') } })).toMatchObject({ filtered: 'bot' })
+  })
+})
+
+describe('excluded countries', () => {
+  let siteId: string
+
+  beforeEach(async () => {
+    siteId = (await server.createSite({ domain: 'example.com', blockedCountries: ['sk', 'CZ', 'SK'] })).site.id
+  })
+
+  const send = async (country?: string) => {
+    const response = await server.event(
+      { w: siteId, t: 'pageview', u: 'https://example.com/' },
+      country ? { 'cf-ipcountry': country } : {},
+    )
+    expect(response.status).toBe(202)
+  }
+  const stored = async () =>
+    (await server.context.storage.query('SELECT id FROM events WHERE site_id = ?', [siteId])).length
+
+  it('keeps the codes once, in capitals', async () => {
+    const site = await server.adminJson<{ blockedCountries: string[] }>(`/sites/${siteId}`)
+    expect(site.blockedCountries).toEqual(['SK', 'CZ'])
+  })
+
+  const answer = (country: string | null) =>
+    ingest(server.context, {
+      payload: { w: siteId, t: 'pageview', u: 'https://example.com/' },
+      userAgent: CHROME,
+      geo: { country, region: null, city: null, lat: null, lon: null },
+    })
+
+  it('stores nothing from a listed country, in either case, and says why', async () => {
+    await send('SK')
+    await send('cz')
+    expect(await stored()).toBe(0)
+    expect(await answer('sk')).toMatchObject({ status: 202, filtered: 'country' })
+  })
+
+  it('stores visits from other countries and from unknown ones', async () => {
+    await send('DE')
+    await send()
+    expect(await stored()).toBe(2)
+    expect(await answer(null)).not.toHaveProperty('filtered')
+  })
+
+  it('filters the pixel too', async () => {
+    const before = await stored()
+    const response = await server.request(`/pixel.gif?w=${siteId}&u=${encodeURIComponent('https://example.com/x')}`, {
+      headers: { 'cf-ipcountry': 'SK', 'user-agent': 'Mozilla/5.0 (Macintosh) Safari/605.1.15' },
+    })
+    expect(response.status).toBeLessThan(300)
+    expect(await stored()).toBe(before)
+  })
+
+  it('refuses what is not a list of country codes', async () => {
+    for (const blockedCountries of ['SK', ['SVK'], [1]]) {
+      const response = await server.admin(`/sites/${siteId}`, { method: 'PATCH', json: { blockedCountries } })
+      expect(response.status).toBe(400)
+    }
   })
 })

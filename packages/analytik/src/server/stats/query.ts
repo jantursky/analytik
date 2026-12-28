@@ -72,6 +72,8 @@ export interface StatsQuery {
   interval: Interval
   tz: string
   filters: FilterValues
+  /** A share link's own filter, applied on top of `filters` so that nothing the viewer asks for can replace it. */
+  locked?: FilterValues
   /** The storage's dialect, for the filters that read inside JSON. */
   dialect: Dialect
   /** The site's channel rules, applied here instead of to stored sessions. */
@@ -250,13 +252,25 @@ export function filterSql(
   return { sql: parts.map((part) => ` AND ${part}`).join(''), params }
 }
 
+/** The viewer's filters and, apart from them, the locked ones: both have to be met. */
+export function queryFilterSql(query: StatsQuery): Fragment {
+  const sql = (filters: FilterValues) => filterSql(filters, query.dialect, query.channelRules, query.pageGoals)
+  const own = sql(query.filters)
+  if (!query.locked) return own
+  const locked = sql(query.locked)
+  return { sql: own.sql + locked.sql, params: [...own.params, ...locked.params] }
+}
+
+/** Whether the query leaves any visit out. */
+export const isFiltered = (query: StatsQuery): boolean => hasFilters(query.filters) || hasFilters(query.locked ?? {})
+
 export function hasFilters(filters: FilterValues): boolean {
   return Object.values(filters).some((values) => (values?.length ?? 0) > 0)
 }
 
 /** Sessions of the site that started in `[from, to)` and match the filters. */
 export function sessionWhere(siteId: string, query: StatsQuery, from = query.from, to = query.to): Fragment {
-  const filters = filterSql(query.filters, query.dialect, query.channelRules, query.pageGoals)
+  const filters = queryFilterSql(query)
   return {
     sql: `s.site_id = ? AND s.started_at >= ? AND s.started_at < ?${filters.sql}`,
     params: [siteId, from, to, ...filters.params],

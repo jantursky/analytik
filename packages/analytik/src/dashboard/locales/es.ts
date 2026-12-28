@@ -1271,4 +1271,12 @@ export default {
   'Save funnel': 'Guardar embudo',
   'Strict order: each step must be the very next page view or goal':
     'Orden estricto: cada paso debe ser la siguiente página vista u objetivo',
+  'Excluded countries': 'Países excluidos',
+  'Limit to a filter': 'Limitar a un filtro',
+  'Limited to: {filter}': 'Limitado a: {filter}',
+  'Sign in to {name}': 'Iniciar sesión en {name}',
+  'Two-letter codes such as SK, CZ. Visits from these countries are not stored; a visit whose country is unknown is.':
+    'Códigos de dos letras como SK, CZ. Las visitas de estos países no se guardan; las de país desconocido sí.',
+  'Whoever opens the link sees only the matching visits and can only narrow them further. It cannot be changed later.':
+    'Quien abra el enlace solo verá las visitas que coincidan y solo podrá acotarlas más. No se puede cambiar después.',
 } satisfies Messages

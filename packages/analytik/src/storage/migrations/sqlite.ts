@@ -24,6 +24,7 @@ import { searchConsole } from './0022_search_console'
 import { domainRating } from './0023_domain_rating'
 import { subscriptionStarts } from './0024_subscription_starts'
 import { pageGoals } from './0025_page_goals'
+import { lockedLinks } from './0026_locked_links'
 
 /** SQLite and Cloudflare D1, applied in order and recorded in `schema_migrations`. */
 export const migrations: readonly Migration[] = [
@@ -52,4 +53,5 @@ export const migrations: readonly Migration[] = [
   { version: '0023_domain_rating', sql: domainRating() },
   { version: '0024_subscription_starts', sql: subscriptionStarts('INTEGER') },
   { version: '0025_page_goals', sql: pageGoals() },
+  { version: '0026_locked_links', sql: lockedLinks() },
 ]

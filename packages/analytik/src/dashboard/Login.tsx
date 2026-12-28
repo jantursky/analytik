@@ -1,10 +1,10 @@
 import { motion } from 'motion/react'
-import { type ReactNode, type SubmitEvent, useId, useState } from 'react'
+import { type ReactNode, type SubmitEvent, use, useId, useState } from 'react'
 
 import type { Site } from '../shared/types'
 import { cleanDomain, domainProblem } from '../shared/url'
 import type { ApiClient } from './api'
-import { BrandMark } from './brand'
+import { Brand, BrandContext } from './brand'
 import { Icon } from './icons'
 import { t } from './i18n'
 import { ThemeToggle } from './theme-toggle'
@@ -21,8 +21,7 @@ function CardHead() {
   return (
     <div className="analytik-login-head">
       <span className="analytik-login-brand">
-        <BrandMark />
-        Analytik
+        <Brand>Analytik</Brand>
       </span>
       <ThemeToggle />
     </div>
@@ -30,6 +29,7 @@ function CardHead() {
 }
 
 export function LoginForm({ client, onLogin }: { client: ApiClient; onLogin: () => void }) {
+  const brand = use(BrandContext)
   const [password, setPassword] = useState('')
   const [shown, setShown] = useState(false)
   const [error, setError] = useState('')
@@ -49,7 +49,7 @@ export function LoginForm({ client, onLogin }: { client: ApiClient; onLogin: () 
     <form className="analytik-card analytik-login" onSubmit={submit}>
       <CardHead />
       <div>
-        <h1>{t('Sign in to Analytik')}</h1>
+        <h1>{brand ? t('Sign in to {name}', { name: brand.name }) : t('Sign in to Analytik')}</h1>
         <p className="analytik-login-lede">{t('Enter the admin password to open your dashboard.')}</p>
       </div>
       <Field label={t('Admin password')}>

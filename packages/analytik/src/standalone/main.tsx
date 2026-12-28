@@ -6,4 +6,8 @@ import { Dashboard } from '../dashboard'
 
 // The page the server sends carries the API path on the root element.
 const root = document.getElementById('root')
-if (root) createRoot(root).render(<Dashboard api={root.dataset.api ?? '/api'} urlState />)
+if (root) {
+  const { api, brandName, brandLogo } = root.dataset
+  const brand = brandName ? { name: brandName, ...(brandLogo && { logo: <img src={brandLogo} alt="" /> }) } : undefined
+  createRoot(root).render(<Dashboard api={api ?? '/api'} brand={brand} urlState />)
+}

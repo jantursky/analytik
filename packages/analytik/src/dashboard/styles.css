@@ -238,6 +238,29 @@
   height: 30px;
 }
 
+/* A host's logo takes the mark's place, whatever its own size. */
+.analytik-brand-logo {
+  display: inline-flex;
+  flex: none;
+  height: 30px;
+}
+
+.analytik-brand-logo > * {
+  height: 100%;
+  width: auto;
+  max-width: 120px;
+  object-fit: contain;
+}
+
+.analytik-brand-name {
+  white-space: nowrap;
+}
+
+.analytik-brand-loading {
+  justify-content: center;
+  margin: 24px 0;
+}
+
 .analytik-nav-wrap {
   position: relative;
   flex: 1;
@@ -2078,6 +2101,24 @@ button.analytik-stat[aria-pressed='true'] {
 
 .analytik-suggestions[data-empty] {
   display: none;
+}
+
+.analytik-locked-filter {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.analytik-locked-filter .analytik-filters {
+  justify-content: flex-start;
+  padding-inline: 0;
+}
+
+.analytik-locked {
+  margin: 0 0 12px;
+  color: var(--analytik-text-muted);
+  font-size: 13px;
 }
 
 .analytik-tab-panel {
@@ -6585,6 +6626,10 @@ table.analytik-sr-only {
   }
 
   /* The map is 360 units wide and as wide as its card, so on a phone a unit is about a pixel: 14 makes 24 or more. */
+  .analytik-locked-filter .analytik-add-filter {
+    min-height: 44px;
+  }
+
   .analytik-map-hit {
     r: 14px;
   }

@@ -57,6 +57,7 @@ interface SiteRow {
   allow_localhost: number
   paused: number
   ignored_ips: string
+  blocked_countries: string
   ignore_admins: number
   path_rules: string
   channel_rules: string
@@ -96,6 +97,7 @@ function toRecord(row: SiteRow): SiteRecord {
     paused: Boolean(row.paused),
     ignoreAdmins: Boolean(row.ignore_admins),
     ignoredIps: parseJson<string[]>(row.ignored_ips, []),
+    blockedCountries: parseJson<string[]>(row.blocked_countries, []),
     pathRules: parseJson<PathRule[]>(row.path_rules, []),
     channelRules: parseJson<ChannelRule[]>(row.channel_rules, []),
     pageGoals: parseJson<PageGoal[]>(row.page_goals, []),
@@ -169,6 +171,7 @@ export interface SiteInput {
   /** Drop tracker events and server goals until set back to false; payments are still recorded. */
   paused?: boolean
   ignoredIps?: string[]
+  blockedCountries?: string[]
   /** Drop events from browsers holding an admin session (needs dashboard and tracker on one origin). */
   ignoreAdmins?: boolean
   /** Exclude and rewrite rules for page paths, at most 50; replaces the list. */
@@ -240,6 +243,19 @@ function validate(input: Record<string, unknown>, current: SiteRecord | null): C
       )
     }
     columns.ignored_ips = JSON.stringify((ips as string[]).map((ip) => ip.trim()))
+  }
+  if (input.blockedCountries !== undefined) {
+    const codes = input.blockedCountries
+    if (
+      !Array.isArray(codes) ||
+      codes.length > 250 ||
+      !codes.every((code) => typeof code === 'string' && /^[a-z]{2}$/i.test(code.trim()))
+    ) {
+      fail('blockedCountries must be a list of two-letter country codes such as ["SK", "CZ"]')
+    }
+    columns.blocked_countries = JSON.stringify([
+      ...new Set((codes as string[]).map((code) => code.trim().toUpperCase())),
+    ])
   }
   if (input.ignoreAdmins !== undefined) {
     if (typeof input.ignoreAdmins !== 'boolean') fail('ignoreAdmins must be a boolean')
@@ -369,6 +385,7 @@ export async function createSite(
     allow_localhost: false,
     paused: false,
     ignored_ips: '[]',
+    blocked_countries: '[]',
     ignore_admins: false,
     page_goals: '[]',
     targets: '[]',

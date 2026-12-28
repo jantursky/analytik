@@ -32,6 +32,7 @@ const site = shape(
     allowLocalhost: boolean,
     paused: boolean,
     ignoredIps: strings,
+    blockedCountries: strings,
     ignoreAdmins: boolean,
     pathRules: list(open),
     channelRules: list(open),

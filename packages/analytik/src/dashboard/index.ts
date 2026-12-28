@@ -59,3 +59,4 @@ export {
   SnippetGenerator,
 } from './views/Settings'
 export type { ThemeToken } from './theme-tokens'
+export type { DashboardBrand } from './brand'

@@ -1806,6 +1806,7 @@ describe('Settings', () => {
     await submit(container.querySelector('form'))
     await settled()
     expect(api.find('PATCH', '/sites/site_1')[1]?.body).toEqual({
+      blockedCountries: [],
       privacyMode: 'persistent',
       retentionDays: 365,
       allowLocalhost: true,

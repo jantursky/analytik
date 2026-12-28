@@ -6,7 +6,7 @@ import { AnalytikError, type Context } from '../context'
 import type { SiteRecord } from '../sites'
 import { goalCondition } from './goal-rows'
 import type { Dialect } from '../../storage/types'
-import { type StatsQuery, comparisonWindow, filterSql, prefixMatch } from './query'
+import { type StatsQuery, comparisonWindow, queryFilterSql, prefixMatch } from './query'
 
 interface FunnelRow {
   id: string
@@ -148,7 +148,7 @@ async function stepCounts(
   query: StatsQuery,
   { from, to }: { from: number; to: number },
 ): Promise<number[]> {
-  const filters = filterSql(query.filters, query.dialect, query.channelRules, query.pageGoals)
+  const filters = queryFilterSql(query)
   const strict = funnel.strict === true
   const params: unknown[] = [site.id, from, to, ...filters.params]
   // Filters are costly enough to run once; without them each step reads the events through their index.

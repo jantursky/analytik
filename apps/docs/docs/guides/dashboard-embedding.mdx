@@ -26,6 +26,26 @@ export function Admin() {
 <Dashboard api="/api" siteId="SITE_ID" />
 ```
 
+### Drive it from your app
+
+`siteId` and `view` are followed when you change them, without a remount, so your own site switcher or menu can drive the dashboard. `onSiteChange` and `onViewChange` tell you what a person picked inside it. They are not called for your own changes, so storing the value and passing it back is safe.
+
+```tsx
+const [siteId, setSiteId] = useState('SITE_ID')
+
+return <Dashboard api="/api" siteId={siteId} onSiteChange={setSiteId} />
+```
+
+### Your own name and logo
+
+`brand` replaces the analytik mark in the header, on the sign-in page and while the dashboard loads. The logo is any element and is shown 30 pixels high; the line under the dashboard has its own `credits` prop.
+
+```tsx
+<Dashboard api="/api" brand={{ name: 'Acme Stats', logo: <img src="/logo.svg" alt="" /> }} />
+```
+
+The standalone dashboard takes a logo address instead: `withDashboard(app, { brand: { name: 'Acme Stats', logoUrl: '/logo.svg' } })`. The address is a path on the same origin or a `data:image/` address, since the page's content security policy loads nothing from elsewhere; anything else is refused at start. The name also becomes the tab title unless you set `title`.
+
 Site tiles show each site's icon, which the analytik server fetches from the site and keeps (its `<link rel="icon">`, then its web manifest, then `/favicon.ico`). The browser asks only your server, never the site or a third-party icon service. Pass `favicons={false}` to show the site's initial instead, or a function that returns the icon URL for a site (`undefined` keeps the initial).
 
 **Settings → General → Sync from website** reads the site's own home page and offers its name (`og:site_name`, else the title), icon and tile colour (`theme-color`), and says whether the page loads your tracker. Nothing changes until you tick the details to take over, and a name you typed yourself starts unticked. The server asks only public host names over https, follows at most three redirects (each one checked the same way), reads at most 200 kB of the page and 100 kB per icon, and skips generated test sites. A stored icon older than 30 days is fetched again the next time it is shown. When a website is added, the dashboard takes over its icon and colour, and its name if you left the name empty.
@@ -315,6 +335,17 @@ An extra view shows the dashboard's toolbar, so the site, period and filters can
 A link is the address of your dashboard page with `?site=<id>&share=<token>`, so the page that opens it must show `<Dashboard>`. `<Dashboard share="TOKEN" siteId="...">` does the same without reading the address.
 
 A shared dashboard can read the aggregate stats and the session list: visitor ids, countries, cities, browsers, pages, referrers and event names, in the views you allow. Payments, single-session details, settings, export and every write stay admin only. See the [HTTP API](/reference/http-api#share-links).
+
+### Lock a link to a filter
+
+A link can be limited to a filter, for example one country or the pages under `/blog` for a client who should see only those. Add it under **Limit to a filter** when you create the link, or send `filter` in the request, with the same keys and values as the [stats filters](/reference/http-api):
+
+```sh
+curl -X POST /api/sites/SITE_ID/share-links -H 'Content-Type: application/json' \
+  -d '{ "label": "Blog team", "filter": { "page": "/blog*" } }'
+```
+
+Everything read through the link is limited to the matching visits, including the live view. The viewer can narrow further and cannot widen: their filter is applied on top, so asking for another value of the same key returns nothing. As with any filter, a page filter selects visits that viewed such a page, and the pages report then lists everything those visits viewed. Bot traffic belongs to no visit and cannot be filtered, so a locked link is refused it and does not show the view. Notes on the chart are shown as they are. A filter takes up to 10 keys and 20 values, and it cannot be changed: revoke the link and make a new one.
 
 ### Security notes
 

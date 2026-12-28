@@ -1,3 +1,4 @@
+import { SHARE_VIEWS } from '../../shared/types'
 import type { Context as HonoContext, Hono, MiddlewareHandler } from 'hono'
 
 import { timingSafeEqual } from '../../shared/crypto'
@@ -25,7 +26,15 @@ import {
   setApiKeyDisabled,
 } from '../api-keys'
 import type { KeyRate } from '../key-access'
-import { createShareLink, findShareLink, linkAllows, listShareLinks, revokeShareLink } from '../share'
+import {
+  createShareLink,
+  findShareLink,
+  linkAllows,
+  listShareLinks,
+  revokeShareLink,
+  SHARED_ROUTES,
+  lockedValues,
+} from '../share'
 import { importVisits } from '../import/core'
 import { listImports, removeImport } from '../import/manage'
 import { IMPORT_BODY_LIMIT, parseImportBody } from '../import/validate'
@@ -89,8 +98,11 @@ const EVENT_TYPES: readonly EventType[] = ['pageview', 'goal', 'outbound', 'iden
  * Stats a share link may read: aggregates and the session list. Payments and session details carry
  * names and emails, so they stay admin-only, like settings, export and writes.
  */
-const SHAREABLE =
-  /^\/sites\/[^/]+\/(shared|favicon|overview|timeseries|breakdown|properties|realtime|sessions|events|event-log|bots|funnels(\/[^/]+)?)$/
+const SHAREABLE = new RegExp(
+  `^/sites/[^/]+/(${Object.keys(SHARED_ROUTES)
+    .map((name) => (name === 'funnels' ? 'funnels(/[^/]+)?' : name))
+    .join('|')})$`,
+)
 
 export interface AdminEnv {
   Variables: { site: SiteRecord; share: ShareLink | null; apiKey: ApiKey | null; keyRate: KeyRate | null }
@@ -201,6 +213,9 @@ function siteAccess(ctx: Context): MiddlewareHandler<AdminEnv> {
         const link = await findShareLink(ctx, id, share)
         const name = route.split('/')[3] ?? ''
         if (link && linkAllows(link.views, name)) {
+          if (link.filter && SHARED_ROUTES[name as keyof typeof SHARED_ROUTES] !== 'applies') {
+            throw new AnalytikError('this link is limited to a filter that this report cannot apply', 403)
+          }
           c.set('site', site)
           c.set('share', link)
           await next()
@@ -415,15 +430,25 @@ export function adminRoutes(
   })
   app.post('/sites/:id/rotate-key', async (c) => c.json({ apiKey: await rotateApiKey(ctx, c.get('site').id) }))
 
-  const query = (c: HonoContext<AdminEnv>) =>
-    statsQuery(new URL(c.req.url), c.get('site'), ctx.now(), ctx.storage.dialect)
+  const query = (c: HonoContext<AdminEnv>): StatsQuery => {
+    const locked = lockedValues(c.get('share')?.filter)
+    return {
+      ...statsQuery(new URL(c.req.url), c.get('site'), ctx.now(), ctx.storage.dialect),
+      ...(locked && { locked }),
+    }
+  }
 
   // What a shared dashboard needs to start: the site's name, domain and formats, and which views the link shows.
   app.get('/sites/:id/shared', (c) => {
     const { id, name, domain, timezone, currency, privacyMode, createdAt, color, iconHash } = c.get('site')
+    const share = c.get('share')
+    const views = share?.views ?? []
+    // A locked link does not offer what it would refuse.
+    const offered = share?.filter ? (views.length > 0 ? views : [...SHARE_VIEWS]).filter((v) => v !== 'bots') : views
     return c.json({
       site: { id, name, domain, timezone, currency, privacyMode, createdAt, color, iconHash },
-      views: c.get('share')?.views ?? [],
+      views: offered,
+      ...(share?.filter && { filter: share.filter }),
     })
   })
   // `theme=dark` asks for the icon of a dark theme; a site without one gets its light icon.
@@ -524,7 +549,7 @@ export function adminRoutes(
     c.header('cache-control', `private, max-age=${JOURNEYS_CACHE_SECONDS}`)
     return c.json(result)
   })
-  app.get('/sites/:id/realtime', async (c) => c.json(await realtime(ctx, c.get('site'))))
+  app.get('/sites/:id/realtime', async (c) => c.json(await realtime(ctx, c.get('site'), query(c))))
   app.get('/sites/:id/sessions', async (c) => c.json(await sessions(ctx, c.get('site'), query(c), pageParams(c))))
   app.get('/sites/:id/sessions/:sid', async (c) => {
     const detail = await sessionDetail(ctx, c.get('site'), c.req.param('sid'))

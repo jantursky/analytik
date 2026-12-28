@@ -1263,4 +1263,12 @@ export default {
   'Save funnel': 'Uložit trychtýř',
   'Strict order: each step must be the very next page view or goal':
     'Přísné pořadí: každý krok musí být hned další zobrazení stránky nebo cíl',
+  'Excluded countries': 'Vyloučené země',
+  'Limit to a filter': 'Omezit na filtr',
+  'Limited to: {filter}': 'Omezeno na: {filter}',
+  'Sign in to {name}': 'Přihlášení do {name}',
+  'Two-letter codes such as SK, CZ. Visits from these countries are not stored; a visit whose country is unknown is.':
+    'Dvoupísmenné kódy, například SK, CZ. Návštěvy z těchto zemí se neukládají; návštěva s neznámou zemí se uloží.',
+  'Whoever opens the link sees only the matching visits and can only narrow them further. It cannot be changed later.':
+    'Kdo odkaz otevře, uvidí jen odpovídající návštěvy a může je jen dále zužovat. Později to nelze změnit.',
 } satisfies Messages

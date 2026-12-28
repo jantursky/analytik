@@ -5,7 +5,7 @@ import { parseSegments } from '../shared/segments'
 import type { Comparison, Filters, ShareView, Site } from '../shared/types'
 import { type AddressState, readAddress as parseAddress, writeAddress } from './address'
 import { createApiClient, type Fetcher } from './api'
-import { BrandMark } from './brand'
+import { Brand, BrandContext, type DashboardBrand } from './brand'
 import { DashboardProvider, requestKey } from './context'
 import { Credits } from './credits'
 import { canRefresh, useResource } from './data'
@@ -27,6 +27,7 @@ import {
   usePreferencesStore,
 } from './preferences'
 import { AddFilter } from './filter-editor'
+import { describeFilters } from './filters'
 import { customRange, type DateRange, intervalFor, presetRange, recutRange, shiftRange } from './range'
 import { sameFilters } from './segments'
 import { useShortcuts } from './shortcuts'
@@ -143,8 +144,10 @@ export interface DashboardExtraView {
 export interface DashboardProps {
   /** Base URL of the analytik API, e.g. `/api`. */
   api: string
-  /** Site shown first. Default: the first site. */
+  /** Site shown first, and followed when you change it later. Default: the first site. */
   siteId?: string
+  /** Called when a person opens another site inside the dashboard, not when you change `siteId`. */
+  onSiteChange?: (siteId: string) => void
   /** Replaces `fetch`, e.g. to add headers. Requests use `credentials: 'include'`. */
   fetcher?: Fetcher
   /**
@@ -157,8 +160,10 @@ export interface DashboardProps {
    * dashboard follows the Style setting under Appearance.
    */
   chartStyle?: ChartStyle
-  /** View shown first. Default `overview`. */
+  /** View shown first, and followed when you change it later. Default `overview`. */
   view?: DashboardView
+  /** Called when a person opens another view inside the dashboard, not when you change `view`. */
+  onViewChange?: (view: DashboardView) => void
   /**
    * Site icons. Default `true`: each site's icon, fetched by the analytik server from the site (its `<link rel="icon">`, else `/favicon.ico`), so the browser never contacts the site. A dark-theme icon the site offers
    * is shown on a dark theme. `false` shows the site's initial; a function returns the icon URL for a site and theme, or `undefined` for the initial.
@@ -199,6 +204,8 @@ export interface DashboardProps {
   footer?: (context: DashboardSlotContext) => ReactNode
   /** Views of your own after the built-in ones. Not offered in a shared dashboard, which shows only what its link allows. */
   extraViews?: readonly DashboardExtraView[]
+  /** Your own name and logo in place of the analytik mark: in the header, on the sign-in page and while loading. */
+  brand?: DashboardBrand
   /** The line under the dashboard saying it is analytik, with links to its source and its author. Default true. */
   credits?: boolean
 }
@@ -285,8 +292,11 @@ export function Dashboard({
   theme,
   chartStyle,
   view: initialViewProp,
+  onSiteChange,
+  onViewChange,
   favicons = true,
   syncPreferences = true,
+  brand,
   credits = true,
   header: headerSlot,
   footer: footerSlot,
@@ -326,6 +336,21 @@ export function Dashboard({
     initial?.range ? { search: location.search, range: initial.range } : undefined,
   )
   const [filters, setFilters] = useState<Filters>(() => initial?.filters ?? {})
+  // What the host passed last: a change of it is followed, a value that stays leaves the person's choice alone.
+  const [hosted, setHosted] = useState({ siteId, view: initialViewProp })
+  if (siteId !== hosted.siteId || initialViewProp !== hosted.view) {
+    setHosted({ siteId, view: initialViewProp })
+    if (siteId !== undefined && siteId !== hosted.siteId && siteId !== chosenId) {
+      setChosenId(siteId)
+      setFilters({})
+    }
+    if (initialViewProp !== undefined && initialViewProp !== hosted.view) {
+      setViewPicked(true)
+      setViewState(initialViewProp)
+      setExtraId(undefined)
+      setTab(undefined)
+    }
+  }
   const [compare, setCompare] = useState<Comparison | undefined>(initial?.compare)
   // A segment named in the address, applied once the saved segments are known (they may still be loading).
   const [pendingSegment, setPendingSegment] = useState(initial?.segment)
@@ -350,19 +375,27 @@ export function Dashboard({
     })
   }, [api, fetcher, shareToken])
   const apiUrl = useMemo(() => new URL(api, location.href).href.replace(/\/+$/, ''), [api])
-  const loaded = useResource<{ sites: Site[]; views: ShareView[] }>(
+  const loaded = useResource<{ sites: Site[]; views: ShareView[]; filter?: Filters }>(
     requestKey('sites', api, unauthorized, shareToken, chosenId),
     () => {
       if (unauthorized) return Promise.resolve({ sites: [], views: [] })
       if (!readOnly) return client.sites().then((all) => ({ sites: all, views: [] }))
       if (!chosenId) return Promise.reject(new Error('A share link needs the site in the address'))
-      return client.sharedSite(chosenId).then((shared) => ({ sites: [shared.site], views: shared.views }))
+      return client
+        .sharedSite(chosenId)
+        .then((shared) => ({ sites: [shared.site], views: shared.views, filter: shared.filter }))
     },
   )
   const sites = { ...loaded, data: loaded.data?.sites }
+  // What the share link is locked to; bot counts belong to no visit, so such a link does not offer them.
+  const locked = readOnly ? loaded.data?.filter : undefined
   // The views a share link shows; undefined for the admin, who sees all of them.
   const allowed = readOnly
-    ? SHARED_VIEWS.filter((v) => !loaded.data?.views.length || loaded.data.views.includes(SHARE_OF[v] ?? 'overview'))
+    ? SHARED_VIEWS.filter(
+        (v) =>
+          !(locked && v === 'bots') &&
+          (!loaded.data?.views.length || loaded.data.views.includes(SHARE_OF[v] ?? 'overview')),
+      )
     : undefined
   // Saved in the database once signed in, so every browser shows the same layout and keeps live refresh on. A shared
   // dashboard has no admin to save for, so its choices stay in the visitor's browser.
@@ -534,6 +567,17 @@ export function Dashboard({
         : undefined
     setRange(linked ?? recutRange(range, zone, site.timezone))
   }
+  // The host is told about a person's changes: ones that did not come with a new value of its own props, and, for
+  // the view, not the saved start page that applies by itself.
+  const told = useRef<{ site: string; view: DashboardView; hosted: typeof hosted }>(undefined)
+  useEffect(() => {
+    if (!site) return
+    const last = told.current
+    told.current = { site: site.id, view, hosted }
+    if (!last) return
+    if (site.id !== last.site && hosted.siteId === last.hosted.siteId) onSiteChange?.(site.id)
+    if (view !== last.view && viewPicked && hosted.view === last.hosted.view) onViewChange?.(view)
+  })
   const builtIn = allowed ? NAV.filter((item) => allowed.includes(item.value)) : navFor(chosenViews, view)
   const extras = allowed ? [] : (extraViews ?? [])
   const extra = extras.find((entry) => entry.id === extraId)
@@ -671,7 +715,16 @@ export function Dashboard({
       </div>
     )
   } else if (sites.loading || sites.error) {
-    content = <Status loading={sites.loading} error={sites.error} onRetry={sites.reload} />
+    content = (
+      <>
+        {brand && sites.loading && (
+          <p className="analytik-brand analytik-brand-loading">
+            <Brand />
+          </p>
+        )}
+        <Status loading={sites.loading} error={sites.error} onRetry={sites.reload} />
+      </>
+    )
   } else if (!site) {
     content = <CreateSiteForm client={client} onCreated={created} />
   } else if (!current) {
@@ -863,159 +916,166 @@ export function Dashboard({
   }
 
   return (
-    <MotionConfig reducedMotion="user">
-      <div
-        className="analytik"
-        data-theme={theme ?? parseTheme(preferences.values.theme)}
-        data-chart-style={style === 'default' ? undefined : style}
-        ref={setRoot}
-      >
-        <PreferencesProvider value={preferences}>
-          <ChartStyleContext value={style}>
-            <LayerContext value={root}>
-              <FaviconsContext
-                value={
-                  readOnly
-                    ? () => undefined
-                    : favicons === true
-                      ? (s, theme) =>
-                          s.id &&
-                          `${apiUrl}/sites/${s.id}/favicon?${[theme === 'dark' ? 'theme=dark' : '', s.iconHash ? `v=${s.iconHash}` : ''].filter(Boolean).join('&')}`
-                      : favicons
-                }
-              >
-                {!unauthorized && site && !readOnly && <UpdateNotice client={client} />}
-                {!unauthorized && site && (
-                  <header className="analytik-header" ref={header}>
-                    <div className="analytik-header-left">
-                      <span className="analytik-brand">
-                        <BrandMark />
-                      </span>
-                      <NavScroll label={t('Dashboard')} active={active}>
-                        <ul>
-                          {nav.map(({ value, label }) => (
-                            <li key={value}>
-                              <button
-                                type="button"
-                                className="analytik-nav-item"
-                                aria-current={value === active ? 'page' : undefined}
-                                onClick={() => go(value)}
-                              >
-                                {value === active && (
-                                  <motion.span
-                                    className="analytik-nav-pill"
-                                    layoutId="analytik-nav-pill"
-                                    aria-hidden="true"
-                                  />
-                                )}
-                                <span>{t(label)}</span>
-                              </button>
-                            </li>
-                          ))}
-                        </ul>
-                      </NavScroll>
-                    </div>
-                    <div className="analytik-header-right">
-                      {locale === undefined && <LanguageSwitch />}
-                      <ThemeToggle />
-                      {!readOnly && (
-                        <button
-                          type="button"
-                          className="analytik-button analytik-signout"
-                          onClick={() => void client.logout().finally(() => setUnauthorized(true))}
-                        >
-                          {t('Log out')}
-                        </button>
-                      )}
-                    </div>
-                  </header>
-                )}
-                {!unauthorized && headerSlot?.({ site, view: active })}
-                {/* Not a <main>: the dashboard is embedded in pages that have their own. */}
-                <div
-                  className="analytik-main"
-                  ref={main}
-                  data-centered={unauthorized || (!sites.loading && !sites.error && !site) ? '' : undefined}
+    <BrandContext value={brand}>
+      <MotionConfig reducedMotion="user">
+        <div
+          className="analytik"
+          data-theme={theme ?? parseTheme(preferences.values.theme)}
+          data-chart-style={style === 'default' ? undefined : style}
+          ref={setRoot}
+        >
+          <PreferencesProvider value={preferences}>
+            <ChartStyleContext value={style}>
+              <LayerContext value={root}>
+                <FaviconsContext
+                  value={
+                    readOnly
+                      ? () => undefined
+                      : favicons === true
+                        ? (s, theme) =>
+                            s.id &&
+                            `${apiUrl}/sites/${s.id}/favicon?${[theme === 'dark' ? 'theme=dark' : '', s.iconHash ? `v=${s.iconHash}` : ''].filter(Boolean).join('&')}`
+                        : favicons
+                  }
                 >
-                  {content}
-                </div>
-                <div className="analytik-sr-only" role="status" aria-live="polite">
-                  {announced}
-                </div>
-                {!unauthorized && footerSlot?.({ site, view: active })}
-                {credits && <Credits />}
-                {pending && (
-                  <div className="analytik-chord-hint" role="status">
-                    <kbd>{pending}</kbd> {t('then a letter to go to a view')}
+                  {!unauthorized && site && !readOnly && <UpdateNotice client={client} />}
+                  {!unauthorized && site && (
+                    <header className="analytik-header" ref={header}>
+                      <div className="analytik-header-left">
+                        <span className="analytik-brand">
+                          <Brand />
+                        </span>
+                        <NavScroll label={t('Dashboard')} active={active}>
+                          <ul>
+                            {nav.map(({ value, label }) => (
+                              <li key={value}>
+                                <button
+                                  type="button"
+                                  className="analytik-nav-item"
+                                  aria-current={value === active ? 'page' : undefined}
+                                  onClick={() => go(value)}
+                                >
+                                  {value === active && (
+                                    <motion.span
+                                      className="analytik-nav-pill"
+                                      layoutId="analytik-nav-pill"
+                                      aria-hidden="true"
+                                    />
+                                  )}
+                                  <span>{t(label)}</span>
+                                </button>
+                              </li>
+                            ))}
+                          </ul>
+                        </NavScroll>
+                      </div>
+                      <div className="analytik-header-right">
+                        {locale === undefined && <LanguageSwitch />}
+                        <ThemeToggle />
+                        {!readOnly && (
+                          <button
+                            type="button"
+                            className="analytik-button analytik-signout"
+                            onClick={() => void client.logout().finally(() => setUnauthorized(true))}
+                          >
+                            {t('Log out')}
+                          </button>
+                        )}
+                      </div>
+                    </header>
+                  )}
+                  {!unauthorized && headerSlot?.({ site, view: active })}
+                  {/* Not a <main>: the dashboard is embedded in pages that have their own. */}
+                  <div
+                    className="analytik-main"
+                    ref={main}
+                    data-centered={unauthorized || (!sites.loading && !sites.error && !site) ? '' : undefined}
+                  >
+                    {locked && (
+                      <p className="analytik-locked" role="note">
+                        {t('Limited to: {filter}', { filter: describeFilters(locked) })}
+                      </p>
+                    )}
+                    {content}
                   </div>
-                )}
-                <Suspense fallback={null}>
-                  {overlay === 'palette' && site && (
-                    <Palette
-                      onClose={() => setOverlay(null)}
-                      controls={{
-                        views: nav,
-                        go,
-                        sites: list,
-                        siteId: site.id,
-                        openSite,
-                        setRange: chooseRange,
-                        timeZone: zone,
-                        singleKeys,
-                        showShortcuts: () => setOverlay('help'),
-                        openFilterEditor: () => setAddingFilter(true),
-                        live,
-                        setLive,
-                        cycleTheme: () => {
-                          const theme = parseTheme(preferences.values.theme) ?? 'system'
-                          const next = NEXT_THEME[theme]
-                          preferences.update({ theme: next === 'system' ? undefined : next })
-                        },
-                        refresh,
-                        compare,
-                        setCompare: chooseCompare,
-                        segments,
-                        applySegment: (segment) => changeFilters({ ...segment.filters }),
-                        filters,
-                        clearFilters: () => changeFilters({}),
-                        addFilter,
-                        known,
-                      }}
-                    />
+                  <div className="analytik-sr-only" role="status" aria-live="polite">
+                    {announced}
+                  </div>
+                  {!unauthorized && footerSlot?.({ site, view: active })}
+                  {credits && <Credits />}
+                  {pending && (
+                    <div className="analytik-chord-hint" role="status">
+                      <kbd>{pending}</kbd> {t('then a letter to go to a view')}
+                    </div>
                   )}
-                  {overlay === 'help' && (
-                    <ShortcutHelp views={nav} singleKeys={singleKeys} onClose={() => setOverlay(null)} />
+                  <Suspense fallback={null}>
+                    {overlay === 'palette' && site && (
+                      <Palette
+                        onClose={() => setOverlay(null)}
+                        controls={{
+                          views: nav,
+                          go,
+                          sites: list,
+                          siteId: site.id,
+                          openSite,
+                          setRange: chooseRange,
+                          timeZone: zone,
+                          singleKeys,
+                          showShortcuts: () => setOverlay('help'),
+                          openFilterEditor: () => setAddingFilter(true),
+                          live,
+                          setLive,
+                          cycleTheme: () => {
+                            const theme = parseTheme(preferences.values.theme) ?? 'system'
+                            const next = NEXT_THEME[theme]
+                            preferences.update({ theme: next === 'system' ? undefined : next })
+                          },
+                          refresh,
+                          compare,
+                          setCompare: chooseCompare,
+                          segments,
+                          applySegment: (segment) => changeFilters({ ...segment.filters }),
+                          filters,
+                          clearFilters: () => changeFilters({}),
+                          addFilter,
+                          known,
+                        }}
+                      />
+                    )}
+                    {overlay === 'help' && (
+                      <ShortcutHelp views={nav} singleKeys={singleKeys} onClose={() => setOverlay(null)} />
+                    )}
+                  </Suspense>
+                  {!unauthorized && !readOnly && importing && (
+                    <Suspense>
+                      <ImportDialog
+                        client={client}
+                        sites={list}
+                        open
+                        onClose={() => setImporting(false)}
+                        onImported={sites.reload}
+                        onOpen={(next) => {
+                          openSite(next.id)
+                          setView('overview')
+                        }}
+                      />
+                    </Suspense>
                   )}
-                </Suspense>
-                {!unauthorized && !readOnly && importing && (
-                  <Suspense>
-                    <ImportDialog
+                  {!unauthorized && !readOnly && (
+                    <AddSiteDialog
                       client={client}
                       sites={list}
-                      open
-                      onClose={() => setImporting(false)}
-                      onImported={sites.reload}
-                      onOpen={(next) => {
-                        openSite(next.id)
-                        setView('overview')
-                      }}
+                      open={adding}
+                      onCreated={created}
+                      onClose={() => setAdding(false)}
                     />
-                  </Suspense>
-                )}
-                {!unauthorized && !readOnly && (
-                  <AddSiteDialog
-                    client={client}
-                    sites={list}
-                    open={adding}
-                    onCreated={created}
-                    onClose={() => setAdding(false)}
-                  />
-                )}
-              </FaviconsContext>
-            </LayerContext>
-          </ChartStyleContext>
-        </PreferencesProvider>
-      </div>
-    </MotionConfig>
+                  )}
+                </FaviconsContext>
+              </LayerContext>
+            </ChartStyleContext>
+          </PreferencesProvider>
+        </div>
+      </MotionConfig>
+    </BrandContext>
   )
 }

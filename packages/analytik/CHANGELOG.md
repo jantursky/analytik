@@ -6,6 +6,16 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- Share links can be locked to a filter.
+- Sites can leave out the traffic of chosen countries.
+- `onSiteChange` and `onViewChange`, and your own name and logo with `brand`.
+
+### Changed
+
+- The dashboard follows `siteId` and `view` when you change them after mount.
+
 ## [1.54.0]
 
 ### Added

@@ -1251,4 +1251,12 @@ export default {
   'Save funnel': 'ファネルを保存',
   'Strict order: each step must be the very next page view or goal':
     '厳密な順序：各ステップは直後のページビューか目標である必要があります',
+  'Excluded countries': '除外する国',
+  'Limit to a filter': 'フィルターで制限',
+  'Limited to: {filter}': '制限: {filter}',
+  'Sign in to {name}': '{name} にサインイン',
+  'Two-letter codes such as SK, CZ. Visits from these countries are not stored; a visit whose country is unknown is.':
+    'SK、CZ のような 2 文字のコード。これらの国からの訪問は保存されません。国が不明な訪問は保存されます。',
+  'Whoever opens the link sees only the matching visits and can only narrow them further. It cannot be changed later.':
+    'リンクを開く人には一致する訪問だけが表示され、さらに絞り込むことしかできません。後から変更できません。',
 } satisfies Messages

@@ -94,7 +94,7 @@ export function ComparePicker({
 }
 
 /** One active filter: its sentence opens the editor, the cross removes it. */
-function FilterChip({
+export function FilterChip({
   dimension,
   value,
   filters,

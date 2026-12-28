@@ -8,6 +8,11 @@ export interface StandaloneOptions {
   /** The browser tab's title. */
   title?: string
   /**
+   * Your own name and logo in place of the analytik mark. The logo is a path on this origin (`/logo.svg`) or a
+   * `data:image/` address; the page's content security policy loads nothing from elsewhere.
+   */
+  brand?: { name: string; logoUrl?: string }
+  /**
    * Gzips the page, scripts and styles for browsers that accept it, once per process. Off by default: Cloudflare and
    * Vercel compress by themselves. Turn it on for a server with nothing in front that does.
    */
@@ -43,6 +48,9 @@ const SECURITY = {
     "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'",
 }
 
+/** A path on this origin, not `//host` or `/\host` which browsers read as another one, or an inline image. */
+const isOwnImage = (url: string): boolean => /^\/(?![/\\])/.test(url) || url.startsWith('data:image/')
+
 /**
  * Puts the dashboard and the tracker script in front of an analytik app, so one deployment serves everything:
  * `/` is the dashboard (sign in with the admin password), `/js/analytik.js` is the tracker, and every other request
@@ -56,7 +64,15 @@ export function withDashboard<A extends unknown[]>(
   options: StandaloneOptions = {},
 ): { fetch: Fetch<A> } {
   const api = options.api ?? '/api'
-  const title = options.title ?? 'Analytik - privacy-first analytics'
+  const { brand } = options
+  if (brand?.logoUrl !== undefined && !isOwnImage(brand.logoUrl)) {
+    throw new Error('brand.logoUrl must be a path on this origin, like /logo.svg, or a data:image/ address')
+  }
+  const title = options.title ?? brand?.name ?? 'Analytik - privacy-first analytics'
+  const branding = brand
+    ? ` data-brand-name="${escapeAttribute(brand.name)}"` +
+      (brand.logoUrl ? ` data-brand-logo="${escapeAttribute(brand.logoUrl)}"` : '')
+    : ''
   const names = Promise.all([fingerprint(assets.js), fingerprint(assets.css)])
 
   // Each body is compressed when first asked for and kept: the content of a name never changes while the process runs.
@@ -89,7 +105,7 @@ export function withDashboard<A extends unknown[]>(
 <style>body{margin:0}#root>.analytik{min-height:100vh;min-height:100dvh;overflow-x:clip}</style>
 </head>
 <body>
-<div id="root" data-api="${escapeAttribute(api)}"></div>
+<div id="root" data-api="${escapeAttribute(api)}"${branding}></div>
 <script type="module" src="/_analytik/${js}.js"></script>
 </body>
 </html>`

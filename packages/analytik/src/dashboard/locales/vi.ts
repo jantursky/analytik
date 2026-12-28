@@ -1257,4 +1257,12 @@ export default {
   'Save funnel': 'Lưu phễu',
   'Strict order: each step must be the very next page view or goal':
     'Thứ tự nghiêm ngặt: mỗi bước phải là lượt xem trang hoặc mục tiêu ngay tiếp theo',
+  'Excluded countries': 'Quốc gia bị loại trừ',
+  'Limit to a filter': 'Giới hạn theo bộ lọc',
+  'Limited to: {filter}': 'Giới hạn: {filter}',
+  'Sign in to {name}': 'Đăng nhập vào {name}',
+  'Two-letter codes such as SK, CZ. Visits from these countries are not stored; a visit whose country is unknown is.':
+    'Mã hai chữ cái như SK, CZ. Lượt truy cập từ các quốc gia này không được lưu; lượt không rõ quốc gia vẫn được lưu.',
+  'Whoever opens the link sees only the matching visits and can only narrow them further. It cannot be changed later.':
+    'Người mở liên kết chỉ thấy các lượt truy cập khớp và chỉ có thể thu hẹp thêm. Sau này không thể thay đổi.',
 } satisfies Messages

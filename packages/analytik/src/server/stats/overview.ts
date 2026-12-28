@@ -8,8 +8,8 @@ import {
   type StatsQuery,
   comparisonWindow,
   delta,
-  filterSql,
-  hasFilters,
+  queryFilterSql,
+  isFiltered,
   ratio,
   sessionWhere,
 } from './query'
@@ -45,8 +45,8 @@ export function paymentsFrom(
 ): Fragment {
   const where = `p.site_id = ? AND p.ts >= ? AND p.ts < ? AND p.currency ${other ? '<>' : '='} ?`
   const params = [site.id, from, to, site.currency]
-  if (!hasFilters(query.filters)) return { sql: `payments p WHERE ${where}`, params }
-  const filters = filterSql(query.filters, query.dialect, query.channelRules, query.pageGoals)
+  if (!isFiltered(query)) return { sql: `payments p WHERE ${where}`, params }
+  const filters = queryFilterSql(query)
   return {
     sql: `payments p JOIN sessions s ON s.site_id = p.site_id AND s.id = p.session_id WHERE ${where}${filters.sql}`,
     params: [...params, ...filters.params],
@@ -89,10 +89,12 @@ function otherCurrencies(ctx: Context, site: SiteRecord, query: StatsQuery): Pro
   )
 }
 
-export async function online(ctx: Context, siteId: string): Promise<number> {
+/** Visitors seen in the last five minutes; of a locked link's query, only those of matching visits. */
+export async function online(ctx: Context, siteId: string, query?: StatsQuery): Promise<number> {
+  const locked = query?.locked ? queryFilterSql({ ...query, filters: {} }) : { sql: '', params: [] }
   const [row] = await ctx.storage.query<{ n: number }>(
-    'SELECT COUNT(DISTINCT visitor_id) AS n FROM sessions WHERE site_id = ? AND last_seen_at > ?',
-    [siteId, ctx.now() - ONLINE_WINDOW],
+    `SELECT COUNT(DISTINCT s.visitor_id) AS n FROM sessions s WHERE s.site_id = ? AND s.last_seen_at > ?${locked.sql}`,
+    [siteId, ctx.now() - ONLINE_WINDOW, ...locked.params],
   )
   return row?.n ?? 0
 }
@@ -214,7 +216,7 @@ export async function overview(ctx: Context, site: SiteRecord, query: StatsQuery
     totals(ctx, sessionWhere(site.id, query, previousFrom, previousTo)),
     revenue(ctx, paymentsFrom(site, query)),
     revenue(ctx, paymentsFrom(site, query, previousFrom, previousTo)),
-    online(ctx, site.id),
+    online(ctx, site.id, query),
     otherCurrencies(ctx, site, query),
   ])
   const pair = (pick: (totals: Totals, revenue: Revenue) => number) =>
@@ -297,7 +299,7 @@ function attachNotes(points: TimeseriesPoint[], notes: Annotation[]): Timeseries
 
 async function series(ctx: Context, site: SiteRecord, query: StatsQuery): Promise<TimeseriesPoint[]> {
   const buckets = bucketTable(query)
-  const filters = filterSql(query.filters, query.dialect, query.channelRules, query.pageGoals)
+  const filters = queryFilterSql(query)
   const money = paymentsFrom(site, query)
   const [traffic, payments] = await Promise.all([
     ctx.storage.query<TrafficRow>(

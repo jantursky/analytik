@@ -1244,4 +1244,12 @@ export default {
   'Save funnel': '퍼널 저장',
   'Strict order: each step must be the very next page view or goal':
     '엄격한 순서: 각 단계는 바로 다음 페이지뷰 또는 목표여야 합니다',
+  'Excluded countries': '제외할 국가',
+  'Limit to a filter': '필터로 제한',
+  'Limited to: {filter}': '제한: {filter}',
+  'Sign in to {name}': '{name}에 로그인',
+  'Two-letter codes such as SK, CZ. Visits from these countries are not stored; a visit whose country is unknown is.':
+    'SK, CZ 같은 두 글자 코드입니다. 이 국가의 방문은 저장하지 않으며, 국가를 알 수 없는 방문은 저장합니다.',
+  'Whoever opens the link sees only the matching visits and can only narrow them further. It cannot be changed later.':
+    '링크를 여는 사람은 일치하는 방문만 볼 수 있고 더 좁히는 것만 가능합니다. 나중에 변경할 수 없습니다.',
 } satisfies Messages

@@ -15,7 +15,7 @@ import { type PaymentRow, toPayment } from '../payments'
 import type { SiteRecord } from '../sites'
 import type { EventsOptions, PageOptions, PaymentsOptions } from '../types'
 import { online } from './overview'
-import { type ListSpec, type StatsQuery, filterSql, listPage, sessionWhere } from './query'
+import { type ListSpec, type StatsQuery, queryFilterSql, listPage, sessionWhere } from './query'
 
 const FEED_WINDOW = 30 * MINUTE
 const ACTIVE_WINDOW = 5 * MINUTE
@@ -100,10 +100,12 @@ function toEvent(row: StoredEvent): EventRow {
 }
 
 /** Who is on the site now, what happened in the last 30 minutes, and where active visitors are. */
-export async function realtime(ctx: Context, site: SiteRecord): Promise<Realtime> {
+export async function realtime(ctx: Context, site: SiteRecord, query?: StatsQuery): Promise<Realtime> {
   const now = ctx.now()
+  // The live view ignores the toolbar's filters, but never a share link's locked one.
+  const locked = query?.locked ? queryFilterSql({ ...query, filters: {} }) : { sql: '', params: [] }
   const [count, recent, locations] = await Promise.all([
-    online(ctx, site.id),
+    online(ctx, site.id, query),
     ctx.storage.query<{
       ts: number
       type: EventType
@@ -113,8 +115,8 @@ export async function realtime(ctx: Context, site: SiteRecord): Promise<Realtime
     }>(
       `SELECT e.ts, e.type, e.name, e.path, s.country FROM events e
        LEFT JOIN sessions s ON s.id = e.session_id AND s.site_id = e.site_id
-       WHERE e.site_id = ? AND e.ts > ? ORDER BY e.ts DESC, e.id DESC LIMIT 50`,
-      [site.id, now - FEED_WINDOW],
+       WHERE e.site_id = ? AND e.ts > ?${locked.sql} ORDER BY e.ts DESC, e.id DESC LIMIT 50`,
+      [site.id, now - FEED_WINDOW, ...locked.params],
     ),
     ctx.storage.query<{
       lat: number
@@ -132,9 +134,9 @@ export async function realtime(ctx: Context, site: SiteRecord): Promise<Realtime
     }>(
       `SELECT s.lat, s.lon, s.country, s.city, s.id AS session_id, s.visitor_id, s.exit_page AS page, s.source,
          s.browser, s.device, s.started_at, s.last_seen_at FROM sessions s
-       WHERE s.site_id = ? AND s.last_seen_at > ? AND s.lat IS NOT NULL AND s.lon IS NOT NULL
+       WHERE s.site_id = ? AND s.last_seen_at > ? AND s.lat IS NOT NULL AND s.lon IS NOT NULL${locked.sql}
        ORDER BY s.last_seen_at DESC LIMIT 200`,
-      [site.id, now - ACTIVE_WINDOW],
+      [site.id, now - ACTIVE_WINDOW, ...locked.params],
     ),
   ])
   return {
@@ -267,7 +269,7 @@ export function events(
   query: StatsQuery,
   options: EventsOptions = {},
 ): Promise<Page<EventRow>> {
-  const filters = filterSql(query.filters, query.dialect, query.channelRules, query.pageGoals)
+  const filters = queryFilterSql(query)
   let sql = `e.site_id = ? AND e.ts >= ? AND e.ts < ?${filters.sql}`
   const params: unknown[] = [site.id, query.from, query.to, ...filters.params]
   if (options.name) {

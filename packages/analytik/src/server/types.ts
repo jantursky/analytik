@@ -258,7 +258,8 @@ export interface IngestInput {
   defer?: (work: Promise<unknown>) => void
 }
 
-export type IngestFiltered = 'bot' | 'ignored-ip' | 'admin' | 'paused' | 'hook' | 'path-rule' | 'session-cap'
+export type IngestFiltered =
+  'bot' | 'ignored-ip' | 'country' | 'admin' | 'paused' | 'hook' | 'path-rule' | 'session-cap'
 
 export type IngestResult =
   | { status: 202; visitorId: string | null; sessionId: string | null; filtered?: IngestFiltered }

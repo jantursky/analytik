@@ -50,6 +50,7 @@ import type {
   VitalsResult,
   EraseResult,
   VisitorSelector,
+  Filters,
 } from '../shared/types'
 import { t } from './i18n'
 import type { ImportRemoval, ImportResult, ImportSource, ImportSummary, ImportVisit } from '../shared/import/types'
@@ -104,6 +105,8 @@ export interface ShareLinkInput {
   label?: string
   /** Limits the link to these views; left out or empty shows every shareable view. */
   views?: ShareView[]
+  /** Everything read through the link is limited to the visits this filter matches; it can't be changed later. */
+  filter?: Filters
   /** The link stops working after this many days; left out means never. */
   expiresInDays?: number | null
 }
@@ -113,6 +116,8 @@ export interface SharedSite {
   site: Site
   /** Empty when the link shows every shareable view. */
   views: ShareView[]
+  /** What the link is limited to, when it is locked to a filter. */
+  filter?: Filters
 }
 
 export interface AnnotationInput {
@@ -428,6 +433,7 @@ export function createApiClient(api: string, fetcher: Fetcher = (input, init) =>
           'id' | 'name' | 'domain' | 'timezone' | 'currency' | 'privacyMode' | 'createdAt' | 'color' | 'iconHash'
         >
         views: ShareView[]
+        filter?: Filters
       }>(`${site(id)}/shared`).then((shared) => ({
         // The link shows no settings, so the fields only an admin sees are filled with plain defaults.
         site: {
@@ -435,6 +441,7 @@ export function createApiClient(api: string, fetcher: Fetcher = (input, init) =>
           allowLocalhost: false,
           paused: false,
           ignoredIps: [],
+          blockedCountries: [],
           ignoreAdmins: false,
           pathRules: [],
           channelRules: [],
@@ -446,6 +453,7 @@ export function createApiClient(api: string, fetcher: Fetcher = (input, init) =>
           ...shared.site,
         },
         views: shared.views,
+        ...(shared.filter && { filter: shared.filter }),
       })),
     shareLinks: (id) => get(`${site(id)}/share-links`),
     createShareLink: (id, input = {}) => write('POST', `${site(id)}/share-links`, input),

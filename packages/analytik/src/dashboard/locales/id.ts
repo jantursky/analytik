@@ -1256,4 +1256,12 @@ export default {
   'Save funnel': 'Simpan corong',
   'Strict order: each step must be the very next page view or goal':
     'Urutan ketat: setiap langkah harus tampilan halaman atau tujuan yang tepat berikutnya',
+  'Excluded countries': 'Negara yang dikecualikan',
+  'Limit to a filter': 'Batasi ke filter',
+  'Limited to: {filter}': 'Terbatas pada: {filter}',
+  'Sign in to {name}': 'Masuk ke {name}',
+  'Two-letter codes such as SK, CZ. Visits from these countries are not stored; a visit whose country is unknown is.':
+    'Kode dua huruf seperti SK, CZ. Kunjungan dari negara ini tidak disimpan; kunjungan dengan negara tak dikenal tetap disimpan.',
+  'Whoever opens the link sees only the matching visits and can only narrow them further. It cannot be changed later.':
+    'Siapa pun yang membuka tautan hanya melihat kunjungan yang cocok dan hanya bisa mempersempitnya lagi. Ini tidak bisa diubah nanti.',
 } satisfies Messages

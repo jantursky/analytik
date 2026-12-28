@@ -69,6 +69,8 @@ function FilterForm({
   }
   const submit = (event: SubmitEvent<HTMLFormElement>): void => {
     event.preventDefault()
+    // The popover may sit inside another form, which React would submit along with this one.
+    event.stopPropagation()
     if (chosen.length > 0) onApply(withFilter(filters, edited, dimension, formatFilter(operator, chosen)))
   }
   // Properties are only offered when one is being edited; they are added from the properties of a goal.

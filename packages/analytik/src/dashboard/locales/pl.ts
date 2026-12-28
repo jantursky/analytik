@@ -1271,4 +1271,12 @@ export default {
   'Save funnel': 'Zapisz lejek',
   'Strict order: each step must be the very next page view or goal':
     'Ścisła kolejność: każdy krok musi być bezpośrednio następną odsłoną lub celem',
+  'Excluded countries': 'Wykluczone kraje',
+  'Limit to a filter': 'Ogranicz do filtra',
+  'Limited to: {filter}': 'Ograniczone do: {filter}',
+  'Sign in to {name}': 'Zaloguj się do {name}',
+  'Two-letter codes such as SK, CZ. Visits from these countries are not stored; a visit whose country is unknown is.':
+    'Dwuliterowe kody, np. SK, CZ. Wizyty z tych krajów nie są zapisywane; wizyta z nieznanego kraju jest zapisywana.',
+  'Whoever opens the link sees only the matching visits and can only narrow them further. It cannot be changed later.':
+    'Kto otworzy link, widzi tylko pasujące wizyty i może je jedynie dalej zawężać. Później nie można tego zmienić.',
 } satisfies Messages

@@ -1267,4 +1267,12 @@ export default {
   'Save funnel': 'Trichter speichern',
   'Strict order: each step must be the very next page view or goal':
     'Strikte Reihenfolge: Jeder Schritt muss der direkt nächste Seitenaufruf oder das nächste Ziel sein',
+  'Excluded countries': 'Ausgeschlossene Länder',
+  'Limit to a filter': 'Auf einen Filter beschränken',
+  'Limited to: {filter}': 'Beschränkt auf: {filter}',
+  'Sign in to {name}': 'Bei {name} anmelden',
+  'Two-letter codes such as SK, CZ. Visits from these countries are not stored; a visit whose country is unknown is.':
+    'Ländercodes mit zwei Buchstaben, z. B. SK, CZ. Besuche aus diesen Ländern werden nicht gespeichert; Besuche mit unbekanntem Land schon.',
+  'Whoever opens the link sees only the matching visits and can only narrow them further. It cannot be changed later.':
+    'Wer den Link öffnet, sieht nur die passenden Besuche und kann sie nur weiter eingrenzen. Das lässt sich später nicht ändern.',
 } satisfies Messages

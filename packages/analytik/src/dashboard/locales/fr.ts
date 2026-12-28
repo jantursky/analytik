@@ -1272,4 +1272,12 @@ export default {
   'Save funnel': 'Enregistrer l’entonnoir',
   'Strict order: each step must be the very next page view or goal':
     'Ordre strict : chaque étape doit être la page vue ou l’objectif qui suit immédiatement',
+  'Excluded countries': 'Pays exclus',
+  'Limit to a filter': 'Limiter à un filtre',
+  'Limited to: {filter}': 'Limité à : {filter}',
+  'Sign in to {name}': 'Se connecter à {name}',
+  'Two-letter codes such as SK, CZ. Visits from these countries are not stored; a visit whose country is unknown is.':
+    'Codes à deux lettres comme SK, CZ. Les visites de ces pays ne sont pas enregistrées ; celles dont le pays est inconnu le sont.',
+  'Whoever opens the link sees only the matching visits and can only narrow them further. It cannot be changed later.':
+    'La personne qui ouvre le lien ne voit que les visites correspondantes et peut seulement les restreindre davantage. Ce n’est plus modifiable ensuite.',
 } satisfies Messages

@@ -1,10 +1,14 @@
+import { AnimatePresence } from 'motion/react'
 import { type SubmitEvent, useEffect, useState } from 'react'
 
-import { SHARE_VIEWS, type ShareLink, type ShareView } from '../../shared/types'
+import { type Filters, SHARE_VIEWS, type ShareLink, type ShareView } from '../../shared/types'
 import { useDashboard } from '../context'
 import { useResource } from '../data'
+import { AddFilter } from '../filter-editor'
+import { describeFilters } from '../filters'
 import { formatDateTime } from '../format'
 import { msg, t } from '../i18n'
+import { FilterChip } from '../Toolbar'
 import { Actions, Card, ConfirmButton, CopyButton, Field, Status, useOutcome } from '../ui'
 import { MultiSelect } from '../ui/multi-select'
 import { Select } from '../ui/select'
@@ -103,6 +107,8 @@ function NewLink({ onCreated }: { onCreated: () => void }) {
   const { client, site, apiUrl } = useDashboard()
   const [label, setLabel] = useState('')
   const [views, setViews] = useState<ShareView[]>([])
+  const [filter, setFilter] = useState<Filters>({})
+  const [adding, setAdding] = useState(false)
   const [purpose, setPurpose] = useState<LinkPurpose>('general')
   const [expires, setExpires] = useState('')
   const [created, setCreated] = useState<{ address: string; mac: string; purpose: LinkPurpose }>()
@@ -114,11 +120,13 @@ function NewLink({ onCreated }: { onCreated: () => void }) {
         .createShareLink(site.id, {
           label: label.trim(),
           views: purpose === 'mac' ? [...MAC_APP_VIEWS] : views,
+          ...(Object.keys(filter).length > 0 && { filter }),
           ...(expires && { expiresInDays: Number(expires) }),
         })
         .then(({ token }) => {
           setCreated({ address: shareAddress(site.id, token), mac: macAppLink(apiUrl, site, token), purpose })
           setLabel('')
+          setFilter({})
           onCreated()
         }),
       t('Link created'),
@@ -146,6 +154,31 @@ function NewLink({ onCreated }: { onCreated: () => void }) {
         />
         {purpose === 'general' && <ViewsSelect views={views} onChange={setViews} />}
       </div>
+      <fieldset className="analytik-locked-filter">
+        <legend className="analytik-field-label">{t('Limit to a filter')}</legend>
+        <p className="analytik-field-hint">
+          {t(
+            'Whoever opens the link sees only the matching visits and can only narrow them further. It cannot be changed later.',
+          )}
+        </p>
+        <div className="analytik-filters">
+          <AnimatePresence initial={false} mode="popLayout">
+            {Object.entries(filter).map(([dimension, value]) => (
+              <FilterChip
+                key={dimension}
+                dimension={dimension}
+                value={value ?? ''}
+                filters={filter}
+                onChange={setFilter}
+                onRemove={() =>
+                  setFilter(Object.fromEntries(Object.entries(filter).filter(([key]) => key !== dimension)))
+                }
+              />
+            ))}
+          </AnimatePresence>
+          <AddFilter filters={filter} onApply={setFilter} open={adding} onOpenChange={setAdding} />
+        </div>
+      </fieldset>
       <Actions outcome={outcome}>
         <button type="submit" className="analytik-button" data-variant="primary">
           {t('Create link')}
@@ -209,6 +242,7 @@ function LinkList({ links, onChange }: { links: ShareLink[]; onChange: () => voi
                 <strong>{link.label || t('Untitled link')}</strong>
                 <span className="analytik-muted">
                   {link.views.length ? link.views.map((v) => t(VIEW_LABELS[v])).join(', ') : t('All views')}
+                  {link.filter && ` · ${t('Limited to: {filter}', { filter: describeFilters(link.filter) })}`}
                   {' · '}
                   {t('Created {date}', { date: formatDateTime(link.createdAt, site.timezone) })}
                   {' · '}

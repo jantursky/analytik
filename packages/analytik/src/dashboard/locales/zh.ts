@@ -1220,4 +1220,12 @@ export default {
   'Save funnel': '保存漏斗',
   'Strict order: each step must be the very next page view or goal':
     '严格顺序：每一步必须是紧接着的下一次页面浏览或目标',
+  'Excluded countries': '排除的国家/地区',
+  'Limit to a filter': '限定为某个筛选条件',
+  'Limited to: {filter}': '限定为：{filter}',
+  'Sign in to {name}': '登录 {name}',
+  'Two-letter codes such as SK, CZ. Visits from these countries are not stored; a visit whose country is unknown is.':
+    '两个字母的代码，如 SK、CZ。来自这些国家/地区的访问不会被存储；国家/地区未知的访问会被存储。',
+  'Whoever opens the link sees only the matching visits and can only narrow them further. It cannot be changed later.':
+    '打开链接的人只能看到匹配的访问，且只能进一步缩小范围。之后无法更改。',
 } satisfies Messages

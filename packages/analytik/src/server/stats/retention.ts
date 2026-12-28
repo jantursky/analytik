@@ -3,7 +3,7 @@ import { DAY } from '../../shared/time'
 import type { RetentionCohort, RetentionResult } from '../../shared/types'
 import type { Context } from '../context'
 import type { SiteRecord } from '../sites'
-import { type StatsQuery, filterSql } from './query'
+import { type StatsQuery, queryFilterSql } from './query'
 
 export { RETENTION_COHORTS, RETENTION_WEEKS }
 const WEEK = 7 * DAY
@@ -29,7 +29,7 @@ export function retentionStatement(
   firstWeek: number,
   lastWeek: number,
 ): { sql: string; params: unknown[] } {
-  const filters = filterSql(query.filters, query.dialect, query.channelRules, query.pageGoals)
+  const filters = queryFilterSql(query)
   // Week numbers are computed from constants written into the SQL, so every database types them as integers.
   const week = (column: string): string => `((${column} + ${MONDAY_SHIFT}) / ${WEEK})`
   return {

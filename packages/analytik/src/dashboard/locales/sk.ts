@@ -1265,4 +1265,12 @@ export default {
   'Save funnel': 'Uložiť lievik',
   'Strict order: each step must be the very next page view or goal':
     'Prísne poradie: každý krok musí byť hneď nasledujúce zobrazenie stránky alebo cieľ',
+  'Excluded countries': 'Vylúčené krajiny',
+  'Limit to a filter': 'Obmedziť na filter',
+  'Limited to: {filter}': 'Obmedzené na: {filter}',
+  'Sign in to {name}': 'Prihlásenie do {name}',
+  'Two-letter codes such as SK, CZ. Visits from these countries are not stored; a visit whose country is unknown is.':
+    'Dvojpísmenové kódy, napríklad SK, CZ. Návštevy z týchto krajín sa neukladajú; návšteva s neznámou krajinou sa uloží.',
+  'Whoever opens the link sees only the matching visits and can only narrow them further. It cannot be changed later.':
+    'Kto odkaz otvorí, uvidí len zodpovedajúce návštevy a môže ich iba ďalej zužovať. Neskôr sa to nedá zmeniť.',
 } satisfies Messages

@@ -42,8 +42,9 @@ describe.each(storageKinds())('%s storage', (kind) => {
       '0023_domain_rating',
       '0024_subscription_starts',
       '0025_page_goals',
+      '0026_locked_links',
     ])
-    expect(first.version).toBe('0025_page_goals')
+    expect(first.version).toBe('0026_locked_links')
     const second = await storage.migrate()
     expect(second.applied).toEqual([])
     const rows = await storage.query<{ version: string }>('SELECT version FROM schema_migrations')
@@ -73,6 +74,7 @@ describe.each(storageKinds())('%s storage', (kind) => {
       '0023_domain_rating',
       '0024_subscription_starts',
       '0025_page_goals',
+      '0026_locked_links',
     ])
   })
 
@@ -165,9 +167,27 @@ describe('0002_imported', () => {
       '0023_domain_rating',
       '0024_subscription_starts',
       '0025_page_goals',
+      '0026_locked_links',
     ])
     expect(await storage.query('SELECT id, imported FROM sessions')).toEqual([{ id: 'a', imported: null }])
     expect(await storage.query('SELECT id, imported FROM events')).toEqual([{ id: 'e', imported: null }])
+    await storage.close?.()
+  })
+})
+
+describe('0026_locked_links', () => {
+  it('leaves existing links without a filter and sites without blocked countries', async () => {
+    const storage = memoryStorage()
+    await applyMigrations(storage, migrations.slice(0, 25))
+    await storage.run(
+      `INSERT INTO sites (id, name, domain, api_key_hash, created_at) VALUES ('s', 'S', 's.com', 'x', 1)`,
+    )
+    await storage.run(
+      `INSERT INTO share_links (id, site_id, token_hash, label, views, created_at) VALUES ('l', 's', 'h', '', '[]', 1)`,
+    )
+    await applyMigrations(storage, migrations)
+    expect(await storage.query('SELECT blocked_countries FROM sites')).toEqual([{ blocked_countries: '[]' }])
+    expect(await storage.query('SELECT filter FROM share_links')).toEqual([{ filter: null }])
     await storage.close?.()
   })
 })

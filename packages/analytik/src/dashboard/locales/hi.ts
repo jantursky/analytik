@@ -1254,4 +1254,12 @@ export default {
   'Save funnel': 'फ़नल सहेजें',
   'Strict order: each step must be the very next page view or goal':
     'सख्त क्रम: हर चरण ठीक अगला पेज व्यू या लक्ष्य होना चाहिए',
+  'Excluded countries': 'बाहर रखे गए देश',
+  'Limit to a filter': 'किसी फ़िल्टर तक सीमित करें',
+  'Limited to: {filter}': 'इस तक सीमित: {filter}',
+  'Sign in to {name}': '{name} में साइन इन करें',
+  'Two-letter codes such as SK, CZ. Visits from these countries are not stored; a visit whose country is unknown is.':
+    'SK, CZ जैसे दो अक्षरों के कोड। इन देशों की विज़िट सहेजी नहीं जातीं; जिस विज़िट का देश अज्ञात हो, वह सहेजी जाती है।',
+  'Whoever opens the link sees only the matching visits and can only narrow them further. It cannot be changed later.':
+    'लिंक खोलने वाला केवल मिलती विज़िट देखता है और उन्हें सिर्फ़ और संकुचित कर सकता है। इसे बाद में बदला नहीं जा सकता।',
 } satisfies Messages

@@ -8,7 +8,7 @@ import {
   sessionColumn,
   type StatsQuery,
   comparisonWindow,
-  filterSql,
+  queryFilterSql,
   pageLimit,
   ratio,
   sessionWhere,
@@ -74,7 +74,7 @@ async function bySession(
   offset: number,
 ) {
   const where = sessionWhere(site.id, query)
-  const filters = filterSql(query.filters, query.dialect, query.channelRules, query.pageGoals)
+  const filters = queryFilterSql(query)
   const [traffic, money] = await Promise.all([
     ctx.storage.query<TrafficRow>(
       `SELECT ${column} AS key, COUNT(DISTINCT s.visitor_id) AS visitors, COUNT(*) AS sessions,
@@ -131,7 +131,7 @@ async function byEvent(
   offset: number,
 ) {
   const { type, column } = EVENT_DIMENSIONS[dimension] as { type: string; column: string }
-  const filters = filterSql(query.filters, query.dialect, query.channelRules, query.pageGoals)
+  const filters = queryFilterSql(query)
   const { sql: withRows, params, base } = eventSource(site, dimension, type, query, filters)
   const [traffic, money] = await Promise.all([
     ctx.storage.query<TrafficRow>(
@@ -169,7 +169,7 @@ async function pageEngagement(
   query: StatsQuery,
   paths: string[],
 ): Promise<Map<string, { avgTimeOnPage?: number; avgScrollDepth?: number }>> {
-  const filters = filterSql(query.filters, query.dialect, query.channelRules, query.pageGoals)
+  const filters = queryFilterSql(query)
   const depth = jsonText('e.props', 'depth', query.dialect)
   // The scroll query binds the most besides the paths: site, range, filters and the depth expression twice.
   const room = Math.max(1, MAX_BOUND_VALUES - 3 - filters.params.length - 2 * depth.params.length)
@@ -270,7 +270,7 @@ export async function breakdownTotal(
   query: StatsQuery,
 ): Promise<number> {
   const column = sessionColumn(dimension, query)
-  const filters = filterSql(query.filters, query.dialect, query.channelRules, query.pageGoals)
+  const filters = queryFilterSql(query)
   let sql: string
   let params: unknown[]
   if (column) {

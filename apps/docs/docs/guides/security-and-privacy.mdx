@@ -20,6 +20,10 @@ This page has two parts: a checklist to harden an install, and a summary of the 
 11. **Erasure.** Know how you answer an erasure request: export and then erase by visitor or by email, from the dashboard, `npx analytik erase` or the [API](/reference/http-api). Erasing cannot be undone.
 12. **Debug and exports.** Leave `debug` off in production, since it can show error detail to callers, and treat an export file like the database itself.
 
+## Leave out countries
+
+A site can refuse the traffic of chosen countries: **Settings → Privacy → Excluded countries**, or `blockedCountries` with two-letter codes when you update the site. Their events are not stored and are answered with `filtered: 'country'` to `analytik.ingest()`. A visit whose country is unknown is stored, so the setting needs a host or a `geo` option that tells the country, and it is not a legal block: a VPN shows the country of its exit.
+
 ## Settings on this page
 
 Each name below is checked against the code by `bun run check`, so this list cannot drift from the library.
@@ -36,6 +40,7 @@ Each name below is checked against the code by `bun run check`, so this list can
 | `retentionDays`     | site setting                   |
 | `allowLocalhost`    | site setting                   |
 | `ignoredIps`        | site setting                   |
+| `blockedCountries`  | site setting                   |
 | `ipAllowlist`       | API key and share link setting |
 | `expiresInDays`     | share link setting             |
 

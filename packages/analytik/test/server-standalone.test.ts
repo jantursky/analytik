@@ -110,3 +110,28 @@ describe('the dashboard served in front of the app', () => {
     expect(html).toContain('<title>A &lt;b> site</title>')
   })
 })
+
+describe('a branded standalone dashboard', () => {
+  const app = { fetch: () => new Response('api') }
+  const pageOf = async (brand: { name: string; logoUrl?: string }) =>
+    (await withDashboard(app, { brand }).fetch(new Request('https://x.test/'))).text()
+
+  it('carries the name and logo on the page, and names the tab', async () => {
+    const html = await pageOf({ name: 'Acme "Stats"', logoUrl: '/logo.svg' })
+    expect(html).toContain('data-brand-name="Acme &quot;Stats&quot;" data-brand-logo="/logo.svg"')
+    expect(html).toContain('<title>Acme &quot;Stats&quot;</title>')
+    expect(await pageOf({ name: 'Acme', logoUrl: 'data:image/svg+xml,<svg/>' })).toContain(
+      'data-brand-logo="data:image',
+    )
+  })
+
+  it.each([
+    'https://cdn.example.com/logo.png',
+    '//cdn.example.com/logo.png',
+    '/\\cdn.example.com',
+    'logo.png',
+    'data:text/html,x',
+  ])('refuses the logo address %s', (logoUrl) => {
+    expect(() => withDashboard(app, { brand: { name: 'Acme', logoUrl } })).toThrow(/path on this origin.*data:image/)
+  })
+})
