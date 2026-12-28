@@ -10,7 +10,7 @@ import { properties } from './properties'
 import { EXPORT_TABLES, exportCsv, exportJson } from './export'
 import { funnelResult, getFunnel } from './funnels'
 import { overview, timeseries } from './overview'
-import { purgeBefore } from './purge'
+import { purgeChunked } from './purge'
 import { retention } from './retention'
 import { targetProgress } from './targets'
 import { heatmap } from './heatmap'
@@ -112,7 +112,8 @@ export function createStatsApi(ctx: Context, ready: () => Promise<unknown>): Sta
     async purge(siteId, before) {
       await load(siteId)
       if (!Number.isFinite(before)) throw new AnalytikError('before must be a timestamp')
-      return purgeBefore(ctx, siteId, before)
+      // No time budget: server code has no response to hurry, and every statement stays bounded.
+      return purgeChunked(ctx, siteId, before)
     },
   }
 }

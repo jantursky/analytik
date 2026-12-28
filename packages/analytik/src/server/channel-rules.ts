@@ -47,9 +47,10 @@ export function channelSql(rules: readonly ChannelRule[] | undefined): string {
     (rule) => CHANNELS.includes(rule.channel) && (rule.type === 'host' ? HOST : TAG).test(rule.value),
   )
   if (valid.length === 0) return 's.channel'
+  // A subdomain ends in `.host`: compared with `substr`, because D1 limits a LIKE pattern to 50 bytes.
   const branches = valid.map(({ type, value, channel }) =>
     type === 'host'
-      ? `WHEN s.referrer_domain = '${value}' OR s.referrer_domain LIKE '%.${value}' THEN '${channel}'`
+      ? `WHEN s.referrer_domain = '${value}' OR substr(s.referrer_domain, length(s.referrer_domain) - ${value.length}) = '.${value}' THEN '${channel}'`
       : `WHEN LOWER(s.utm_source) = '${value}' OR LOWER(s.ref) = '${value}' THEN '${channel}'`,
   )
   return `(CASE ${branches.join(' ')} ELSE s.channel END)`

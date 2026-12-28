@@ -101,7 +101,7 @@ export function scaffold(
   } else if (target === 'docker') {
     writeFileSync(
       join(dir, '.env'),
-      `${secrets}POSTGRES_PASSWORD=${io.random(16)}\n# Uncomment behind a reverse proxy that sets X-Forwarded-For (see README.md).\n# TRUST_PROXY=forwarded\n`,
+      `${secrets}POSTGRES_PASSWORD=${io.random(16)}\n# Uncomment behind a reverse proxy that sets X-Forwarded-For (see README.md).\n# TRUST_PROXY=forwarded\n# Optional, see README.md: emails, Google search keywords, Domain Rating, your own scheduler.\n# RESEND_API_KEY=\n# EMAIL_FROM=\n# EMAIL_TO=\n# CRON_SECRET=\n# SCHEDULE=off\n# GOOGLE_CLIENT_ID=\n# GOOGLE_CLIENT_SECRET=\n# AHREFS_API_KEY=\n`,
     )
     writeFileSync(join(dir, '.gitignore'), 'node_modules\n.env\ndata\n')
   } else {

@@ -17,6 +17,8 @@ interface Env {
   // Optional: set both to show Google search keywords under Acquisition (Settings → Search Console).
   GOOGLE_CLIENT_ID?: string
   GOOGLE_CLIENT_SECRET?: string
+  // Optional: an Ahrefs API key shows each site's Domain Rating.
+  AHREFS_API_KEY?: string
 }
 
 function create(env: Env) {
@@ -24,6 +26,7 @@ function create(env: Env) {
     storage: d1Storage(env.DB),
     admin: { password: env.ADMIN_PASSWORD, secret: env.SESSION_SECRET },
     cronSecret: env.CRON_SECRET,
+    ahrefs: env.AHREFS_API_KEY ? { apiKey: env.AHREFS_API_KEY } : undefined,
     searchConsole:
       env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
         ? { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET }

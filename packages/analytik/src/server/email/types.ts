@@ -44,4 +44,6 @@ export interface ScheduledResult {
   alerts?: string[]
   /** What the retention run removed, when it ran: `scheduled()` and `/v1/cron` run it. */
   retention?: RetentionRun
+  /** How many sites were asked for their Domain Rating, when some were: `scheduled()` and `/v1/cron` refresh them. */
+  ratings?: number
 }

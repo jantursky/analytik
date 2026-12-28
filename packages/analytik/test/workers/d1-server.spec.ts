@@ -77,5 +77,18 @@ describe('server on workerd with D1', () => {
     const body = (await overview.json()) as { visitors: { value: number }; pageviews: { value: number } }
     expect(body.pageviews.value).toBe(1)
     expect(body.visitors.value).toBe(1)
+
+    // D1 refuses LIKE patterns over 50 bytes: neither a long search nor a long channel rule host may build one.
+    const range = `from=${day(-1)}&to=${day(1)}&tz=UTC`
+    const searched = await call(`/sites/${site.id}/events?${range}&search=${'a'.repeat(80)}`, { headers: auth })
+    expect(searched.status).toBe(200)
+    const ruled = await call(`/sites/${site.id}`, {
+      method: 'PATCH',
+      headers: auth,
+      body: JSON.stringify({ channelRules: [{ type: 'host', value: `${'h'.repeat(56)}.com`, channel: 'Email' }] }),
+    })
+    expect(ruled.status).toBe(200)
+    const channels = await call(`/sites/${site.id}/breakdown?${range}&dimension=channel`, { headers: auth })
+    expect(channels.status).toBe(200)
   })
 })

@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { createAnalytik } from '../src/server'
 import { alertFires, alertWindows } from '../src/server/alerts'
 import type { EmailMessage } from '../src/server/email/types'
 import type { AlertRule, Site } from '../src/shared/types'
 import { DAY, HOUR } from '../src/shared/time'
 import { storageKinds } from './helpers/databases'
-import { START, type TestServer, testServer } from './helpers/server'
+import { PASSWORD, SECRET, START, type TestServer, testServer } from './helpers/server'
 
 const RULE: AlertRule = { metric: 'visitors', window: 'hour', direction: 'up', percent: 100, minimum: 3 }
 const HOOK = 'https://hooks.example.com/alerts'
@@ -109,6 +110,34 @@ describe.each(storageKinds())('alert rules on %s', (kind) => {
     expect(hooked[0]).toMatchObject({ type: 'alert', metric: 'visitors', current: 10, previous: 4, change: 150 })
     server.now += 60_000
     expect(await server.analytik.scheduled()).not.toHaveProperty('alerts')
+    expect([inbox.length, hooked.length]).toEqual([1, 1])
+  })
+
+  it('sends a spike once when two servers on one database run at the same time', async () => {
+    await open([RULE])
+    await hook()
+    await spike()
+    // A second container: the same database and settings, nothing shared in memory.
+    const other = createAnalytik({
+      storage: server.storage,
+      admin: { password: PASSWORD, secret: SECRET },
+      now: () => server.now,
+      email: {
+        from: 'analytik@example.com',
+        to: 'owner@example.com',
+        send: (message: EmailMessage) => {
+          inbox.push(message)
+          return Promise.resolve()
+        },
+      },
+      webhooks: {
+        fetch: ((_url: string, init: { body: string }) => {
+          hooked.push(JSON.parse(init.body) as Record<string, unknown>)
+          return Promise.resolve(new Response(null, { status: 200 }))
+        }) as unknown as typeof fetch,
+      },
+    })
+    await Promise.all([server.analytik.scheduled(), other.scheduled()])
     expect([inbox.length, hooked.length]).toEqual([1, 1])
   })
 

@@ -21,14 +21,29 @@ window.matchMedia = (query: string) =>
     : matchMedia(query)
 
 // happy-dom has no layout, so every box measures 0 and Recharts would draw nothing; give chart containers a size.
+// Recharts up to 3.10 reads getBoundingClientRect, 3.11 and later clientWidth and clientHeight.
+const isChart = (el: Element): boolean => el.classList.contains('recharts-responsive-container')
+const chartHeight = (el: Element): number => parseFloat((el as HTMLElement).style.height) || 200
 const measure = Object.getOwnPropertyDescriptor(Element.prototype, 'getBoundingClientRect')?.value as (
   this: Element,
 ) => DOMRect
 HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
-  if (!this.classList.contains('recharts-responsive-container')) return measure.call(this)
-  const height = parseFloat(this.style.height) || 200
-  return DOMRect.fromRect({ width: 640, height })
+  return isChart(this) ? DOMRect.fromRect({ width: 640, height: chartHeight(this) }) : measure.call(this)
 }
+Object.defineProperties(HTMLElement.prototype, {
+  clientWidth: {
+    configurable: true,
+    get(this: HTMLElement) {
+      return isChart(this) ? 640 : 0
+    },
+  },
+  clientHeight: {
+    configurable: true,
+    get(this: HTMLElement) {
+      return isChart(this) ? chartHeight(this) : 0
+    },
+  },
+})
 
 /** Waits until `find` returns something (see `waitFor` in react-render); a number is a poll budget of 10 ms each. */
 export { waitFor } from './react-render'

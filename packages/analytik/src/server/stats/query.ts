@@ -283,14 +283,16 @@ export function decodeCursor(cursor: string | null | undefined): { ts: number; i
   throw new AnalytikError('cursor is invalid')
 }
 
-/** ` AND (...)`: any of `columns` contains `search`, ignoring case. LIKE wildcards in the search are literal. */
+/**
+ * ` AND (...)`: any of `columns` contains `search`, ignoring case, as literal text. `replace()` instead of LIKE,
+ * whose pattern D1 limits to 50 bytes.
+ */
 export function searchSql(columns: readonly string[], search: string | undefined): Fragment {
   const term = search?.trim().toLowerCase()
   if (!term) return { sql: '', params: [] }
-  const pattern = `%${term.replace(/[\\%_]/g, (char) => `\\${char}`)}%`
   return {
-    sql: ` AND (${columns.map((column) => `LOWER(${column}) LIKE ? ESCAPE '\\'`).join(' OR ')})`,
-    params: columns.map(() => pattern),
+    sql: ` AND (${columns.map((column) => `replace(LOWER(${column}), ?, '') <> LOWER(${column})`).join(' OR ')})`,
+    params: columns.map(() => term),
   }
 }
 

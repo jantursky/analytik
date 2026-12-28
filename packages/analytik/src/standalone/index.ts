@@ -7,6 +7,11 @@ export interface StandaloneOptions {
   api?: string
   /** The browser tab's title. */
   title?: string
+  /**
+   * Gzips the page, scripts and styles for browsers that accept it, once per process. Off by default: Cloudflare and
+   * Vercel compress by themselves. Turn it on for a server with nothing in front that does.
+   */
+  compress?: boolean
 }
 
 type Fetch<A extends unknown[]> = (request: Request, ...args: A) => Response | Promise<Response>
@@ -18,6 +23,16 @@ async function fingerprint(text: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
   return [...new Uint8Array(digest).slice(0, 6)].map((byte) => byte.toString(16).padStart(2, '0')).join('')
 }
+
+/** Whether `Accept-Encoding` takes gzip: named, and not turned off with `q=0`. */
+const acceptsGzip = (header: string | null): boolean =>
+  (header ?? '').split(',').some((part) => {
+    const [name, ...params] = part.split(';').map((piece) => piece.trim().toLowerCase())
+    return name === 'gzip' && !params.some((param) => /^q=0(\.0*)?$/.test(param))
+  })
+
+const gzip = async (body: string): Promise<ArrayBuffer> =>
+  new Response(new Blob([body]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()
 
 const SECURITY = {
   'x-content-type-options': 'nosniff',
@@ -44,7 +59,22 @@ export function withDashboard<A extends unknown[]>(
   const title = options.title ?? 'Analytik - privacy-first analytics'
   const names = Promise.all([fingerprint(assets.js), fingerprint(assets.css)])
 
-  const page = async (): Promise<Response> => {
+  // Each body is compressed when first asked for and kept: the content of a name never changes while the process runs.
+  const compressed = new Map<string, Promise<ArrayBuffer>>()
+  const respond = async (request: Request, name: string, body: string, headers: Record<string, string>) => {
+    if (!options.compress) return new Response(body, { headers })
+    const varied = { ...headers, vary: 'accept-encoding' }
+    if (!acceptsGzip(request.headers.get('accept-encoding'))) return new Response(body, { headers: varied })
+    let zipped = compressed.get(name)
+    if (!zipped) compressed.set(name, (zipped = gzip(body)))
+    return new Response(await zipped, {
+      headers: { ...varied, 'content-encoding': 'gzip' },
+      // Workers would otherwise compress the compressed body again; other runtimes ignore this.
+      encodeBody: 'manual',
+    } as ResponseInit)
+  }
+
+  const page = async (request: Request): Promise<Response> => {
     const [js, css] = await names
     const html = `<!doctype html>
 <html lang="en">
@@ -63,40 +93,41 @@ export function withDashboard<A extends unknown[]>(
 <script type="module" src="/_analytik/${js}.js"></script>
 </body>
 </html>`
-    return new Response(html, {
-      headers: { ...SECURITY, 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' },
+    return respond(request, 'page', html, {
+      ...SECURITY,
+      'content-type': 'text/html; charset=utf-8',
+      'cache-control': 'no-cache',
     })
   }
 
-  const asset = (body: string, type: string, cache: string): Response =>
-    new Response(body, { headers: { ...SECURITY, 'content-type': type, 'cache-control': cache } })
-
   return {
     async fetch(request, ...args) {
+      const asset = (name: string, body: string, type: string, cache: string) =>
+        respond(request, name, body, { ...SECURITY, 'content-type': type, 'cache-control': cache })
       if (request.method === 'GET' || request.method === 'HEAD') {
         const { pathname } = new URL(request.url)
-        if (pathname === '/' || pathname === '/index.html') return page()
-        if (pathname === '/favicon.svg') return asset(icon, 'image/svg+xml', 'public, max-age=86400')
+        if (pathname === '/' || pathname === '/index.html') return page(request)
+        if (pathname === '/favicon.svg') return asset('icon', icon, 'image/svg+xml', 'public, max-age=86400')
         // The old path keeps working for snippets pasted before the tracker moved under /js.
         if (pathname === '/js/analytik.js' || pathname === '/analytik.js') {
-          return asset(assets.tracker, 'text/javascript; charset=utf-8', 'public, max-age=86400')
+          return asset('tracker', assets.tracker, 'text/javascript; charset=utf-8', 'public, max-age=86400')
         }
         // Loaded by the tracker only for sites that turned on Core Web Vitals.
         if (pathname === '/js/analytik-vitals.js') {
-          return asset(assets.vitals, 'text/javascript; charset=utf-8', 'public, max-age=86400')
+          return asset('vitals', assets.vitals, 'text/javascript; charset=utf-8', 'public, max-age=86400')
         }
         // Loaded by the page itself, only on sites that turned on downloads, 404 pages, scroll depth or forms.
         if (pathname === '/js/analytik-extras.js') {
-          return asset(assets.extras, 'text/javascript; charset=utf-8', 'public, max-age=86400')
+          return asset('extras', assets.extras, 'text/javascript; charset=utf-8', 'public, max-age=86400')
         }
         const match = /^\/_analytik\/([0-9a-f]{12})\.(js|css)$/.exec(pathname)
         if (match) {
           const [js, css] = await names
           if (match[2] === 'js' && match[1] === js) {
-            return asset(assets.js, 'text/javascript; charset=utf-8', 'public, max-age=31536000, immutable')
+            return asset('js', assets.js, 'text/javascript; charset=utf-8', 'public, max-age=31536000, immutable')
           }
           if (match[2] === 'css' && match[1] === css) {
-            return asset(assets.css, 'text/css; charset=utf-8', 'public, max-age=31536000, immutable')
+            return asset('css', assets.css, 'text/css; charset=utf-8', 'public, max-age=31536000, immutable')
           }
         }
       }

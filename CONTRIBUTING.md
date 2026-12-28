@@ -73,6 +73,7 @@ Bump `version` in `packages/analytik/package.json`, move the `## [Unreleased]` e
 changelog, commit and push, then:
 
 - `bun run release:check` verifies the state (clean `main`, changelog section, version not on npm) and runs every check.
+- The release workflow publishes only when CI succeeded for the tagged commit. If that commit has no run (for example it changed only ignored paths), start one with `gh workflow run ci.yml --ref <tag>` and run the release workflow again.
 - `bun run release` does the same, then tags the version and pushes it. CI publishes to npm with provenance and creates the GitHub release.
 - `bun run release:npm` publishes to npm from this machine instead (needs `npm login`; no provenance). Tag the version afterwards.
 - `bun run release:menubar 0.1.0` tags `menubar-v0.1.0`; CI builds the Mac app and creates its GitHub release.

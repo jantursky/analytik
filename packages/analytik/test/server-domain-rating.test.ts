@@ -61,6 +61,17 @@ describe('Domain Rating', () => {
     expect(calls[0]?.authorization).toBe('Bearer key-123')
   })
 
+  it('is refreshed by scheduled(), like by /v1/cron', async () => {
+    const { calls, server: s } = await withAhrefs(() => answer(33))
+    await s.createSite({ domain: 'shop.example.com' })
+    expect(await s.analytik.scheduled()).toMatchObject({ ratings: 1 })
+    expect(calls).toHaveLength(1)
+    expect(await s.rows('SELECT domain_rating FROM sites')).toEqual([{ domain_rating: 33 }])
+    // A second run within the day asks nothing.
+    expect(await s.analytik.scheduled()).not.toHaveProperty('ratings')
+    expect(calls).toHaveLength(1)
+  })
+
   it('reads each site once a day, and waits an hour after a failed ask before it asks again', async () => {
     let answering = false
     const { calls, server: s } = await withAhrefs(() => (answering ? answer(10) : new Response('no', { status: 503 })))

@@ -512,7 +512,14 @@ export function createApiClient(api: string, fetcher: Fetcher = (input, init) =>
     funnel: (id, funnelId, query) => get(`${site(id)}/funnels/${encodeURIComponent(funnelId)}`, queryParams(query)),
     payments: (id, query) => get(`${site(id)}/payments`, queryParams(query)),
     rematch: (id) => write('POST', `${site(id)}/rematch`, {}),
-    purge: (id, before) => write('DELETE', `${site(id)}/data`, undefined, new URLSearchParams({ before: iso(before) })),
+    // The server deletes in bounded steps and answers `done: false` when more is left.
+    purge: async (id, before) => {
+      const params = new URLSearchParams({ before: iso(before) })
+      let result: unknown
+      do result = await write('DELETE', `${site(id)}/data`, undefined, params)
+      while ((result as { done?: boolean } | undefined)?.done === false)
+      return result
+    },
     eraseVisitor: (id, selector) => write('DELETE', `${site(id)}/visitors`, undefined, new URLSearchParams(selector)),
     visitorExportUrl: (id, visitor) => `${base}${site(id)}/visitors/export?visitor=${encodeURIComponent(visitor)}`,
     imports: (id) => get(`${site(id)}/imports`, undefined, true),

@@ -13,14 +13,23 @@ ghcr.io/jantursky/analytik:1.36.0     one exact release
 
 ## Settings
 
-| Variable         | Meaning                                                                                                                                                              |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ADMIN_PASSWORD` | The dashboard password. Required.                                                                                                                                    |
-| `SESSION_SECRET` | At least 32 random characters (`openssl rand -hex 32`). Required.                                                                                                    |
-| `DATABASE_URL`   | A Postgres connection string. Without it the data goes to a SQLite file.                                                                                             |
-| `DATABASE_PATH`  | The SQLite file, `/data/analytik.db` by default. Keep `/data` on a volume.                                                                                           |
-| `PORT`           | The port in the container, 3000 by default.                                                                                                                          |
-| `TRUST_PROXY`    | Set to `forwarded` behind a proxy that sets `X-Forwarded-For`, so visitors get their own address. See [Bun, Node and SQLite](/deploy/bun-node-sqlite#reverse-proxy). |
+| Variable                                   | Meaning                                                                                                                                                              |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ADMIN_PASSWORD`                           | The dashboard password. Required.                                                                                                                                    |
+| `SESSION_SECRET`                           | At least 32 random characters (`openssl rand -hex 32`). Required.                                                                                                    |
+| `DATABASE_URL`                             | A Postgres connection string. Without it the data goes to a SQLite file.                                                                                             |
+| `DATABASE_PATH`                            | The SQLite file, `/data/analytik.db` by default. Keep `/data` on a volume.                                                                                           |
+| `PORT`                                     | The port in the container, 3000 by default.                                                                                                                          |
+| `SCHEDULE`                                 | `off` stops the container's own hourly run. Retention, alerts, summaries and Domain Ratings then need `/api/v1/cron`.                                                |
+| `CRON_SECRET`                              | Secret for `POST /api/v1/cron`. With it set, events no longer start a purge themselves.                                                                              |
+| `RESEND_API_KEY`                           | A [Resend](https://resend.com) key for email. Needs `EMAIL_FROM`; turn the emails on in Settings.                                                                    |
+| `EMAIL_FROM`                               | The sender address.                                                                                                                                                  |
+| `EMAIL_TO`                                 | Who gets the emails.                                                                                                                                                 |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google search keywords, see [Search Console](/guides/search-console).                                                                                                |
+| `AHREFS_API_KEY`                           | An Ahrefs API key shows each site's Domain Rating.                                                                                                                   |
+| `TRUST_PROXY`                              | Set to `forwarded` behind a proxy that sets `X-Forwarded-For`, so visitors get their own address. See [Bun, Node and SQLite](/deploy/bun-node-sqlite#reverse-proxy). |
+
+The container runs retention, alerts, summaries and rating checks itself, at start and every hour. Several containers on one database send each alert and summary once.
 
 The container runs as an unprivileged user and checks `/api/health` itself, so `docker ps` shows whether it is healthy.
 

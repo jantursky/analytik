@@ -1,6 +1,8 @@
 name: CI
 
 on:
+  # To give a commit the CI run a release needs, when it has none: `gh workflow run ci.yml --ref <tag>`.
+  workflow_dispatch:
   push:
     branches: [main]
     paths-ignore:
@@ -9,9 +11,10 @@ on:
     paths-ignore:
       ['apps/menubar/**', '.github/workflows/menubar.yml', '.github/dependabot.yml', '.github/ISSUE_TEMPLATE/**']
 
+# A newer push cancels a pull request's run only. A run of main has a group of its own: the release needs its result.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:

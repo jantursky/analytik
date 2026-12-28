@@ -71,6 +71,39 @@ describe('the dashboard served in front of the app', () => {
     expect((await get(handler, '/index.html')).status).toBe(200)
   })
 
+  it('gzips its own files for a client that accepts it, when asked to', async () => {
+    const handler = withDashboard(app(), { compress: true })
+    const ask = (path: string, encoding?: string) =>
+      handler.fetch(
+        new Request(`https://analytics.example.com${path}`, {
+          headers: encoding ? { 'accept-encoding': encoding } : {},
+        }),
+      )
+    const unzip = (response: Response) =>
+      new Response(response.body!.pipeThrough(new DecompressionStream('gzip'))).text()
+    const html = await (await ask('/')).text()
+    const js = /src="(\/_analytik\/[0-9a-f]{12}\.js)"/.exec(html)?.[1] ?? ''
+    const css = /href="(\/_analytik\/[0-9a-f]{12}\.css)"/.exec(html)?.[1] ?? ''
+    for (const path of ['/', js, css, '/js/analytik.js']) {
+      const plain = await ask(path)
+      expect(plain.headers.get('content-encoding')).toBeNull()
+      expect(plain.headers.get('vary')).toBe('accept-encoding')
+      const content = await plain.text()
+      // Twice: the second answer comes from the kept copy.
+      for (let i = 0; i < 2; i++) {
+        const zipped = await ask(path, 'br, gzip;q=0.8')
+        expect(zipped.headers.get('content-encoding')).toBe('gzip')
+        expect(zipped.headers.get('vary')).toBe('accept-encoding')
+        expect(await unzip(zipped)).toBe(content)
+      }
+    }
+    expect((await ask(js, 'gzip;q=0')).headers.get('content-encoding')).toBeNull()
+    const off = await withDashboard(app()).fetch(
+      new Request('https://analytics.example.com/', { headers: { 'accept-encoding': 'gzip' } }),
+    )
+    expect([off.headers.get('content-encoding'), off.headers.get('vary')]).toEqual([null, null])
+  })
+
   it('takes the API location and the title from the options, escaped', async () => {
     const html = await (await get(withDashboard(app(), { api: '/s/api"><x', title: 'A <b> site' }), '/')).text()
     expect(html).toContain('data-api="/s/api&quot;>&lt;x"')

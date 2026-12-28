@@ -11,7 +11,7 @@ import { claimStatements } from './attribution'
 import { applyPathRules } from './path-rules'
 import { recordPayment } from './payments'
 import { effectiveMode, strictVisitorId } from './privacy'
-import { purgeBefore } from './stats/purge'
+import { purgeChunked } from './stats/purge'
 import { getSite, type SiteRecord } from './sites'
 import { after, eventStored, runHook } from './hooks'
 import type { Geo, HookEvent, IngestInput, IngestResult } from './types'
@@ -337,7 +337,13 @@ function eventStatement(
   }
 }
 
-/** Enforces the site's retention setting, at most once an hour per instance. */
+/** How long the purge one event starts may run, after its response and before it. */
+const INGEST_PURGE_MS = 10_000
+const AWAITED_PURGE_MS = 1000
+
+/**
+ * Enforces the site's retention setting: at most once an hour per instance, sooner while a run left something behind.
+ */
 async function enforceRetention(
   ctx: Context,
   site: SiteRecord,
@@ -346,8 +352,14 @@ async function enforceRetention(
 ): Promise<void> {
   // With a cron secret the schedule enforces retention (`/v1/cron`, `scheduled()`), so an event never starts a purge.
   if (ctx.cronSecret || !site.retentionDays || now - (ctx.retentionRuns.get(site.id) ?? 0) < HOUR) return
+  // Recorded before the run, so events that arrive meanwhile don't start another one.
   ctx.retentionRuns.set(site.id, now)
-  const purge = purgeBefore(ctx, site.id, now - site.retentionDays * DAY)
+  // An event that waits for the purge gets a shorter run than one that hands it over.
+  const budget = Math.min(ctx.retentionBudgetMs, defer ? INGEST_PURGE_MS : AWAITED_PURGE_MS)
+  const purge = purgeChunked(ctx, site.id, now - site.retentionDays * DAY, budget).then(({ done }) => {
+    // Something is left: the next event carries on instead of waiting an hour.
+    if (!done) ctx.retentionRuns.delete(site.id)
+  })
   if (!defer) {
     await purge
     return

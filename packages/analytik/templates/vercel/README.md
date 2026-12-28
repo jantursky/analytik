@@ -25,3 +25,7 @@ The `vercel.json` rewrite sends every path to the one function, which answers `/
 ## Search Console
 
 To show the Google searches that led to your pages, create a Google OAuth client, add `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` as environment variables, redeploy and connect the site in Settings → Search Console. [The guide](https://analytik-docs.vercel.app/guides/search-console) has the steps and the redirect URI to register.
+
+## Domain Rating
+
+Add `AHREFS_API_KEY` (an Ahrefs API key) as an environment variable to show each site's Domain Rating.

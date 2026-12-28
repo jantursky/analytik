@@ -1,38 +1,10 @@
 import type { Context } from '../context'
 import type { PurgeResult } from '../types'
 
-/**
- * Deletes events, sessions and return-page claims before `before`, then visitors left without sessions.
- * Older payments stay for the revenue numbers, but lose everything that points at a person.
- */
-export async function purgeBefore(ctx: Context, siteId: string, before: number): Promise<PurgeResult> {
-  const { storage } = ctx
-  const events = await storage.run('DELETE FROM events WHERE site_id = ? AND ts < ?', [siteId, before])
-  const sessions = await storage.run('DELETE FROM sessions WHERE site_id = ? AND started_at < ?', [siteId, before])
-  await storage.run('DELETE FROM bot_counts WHERE site_id = ? AND slot < ?', [siteId, before])
-  await storage.run('DELETE FROM vitals WHERE site_id = ? AND ts < ?', [siteId, before])
-  await storage.run('DELETE FROM payment_claims WHERE site_id = ? AND ts < ?', [siteId, before])
-  await storage.run('DELETE FROM subscription_starts WHERE site_id = ? AND ts < ?', [siteId, before])
-  await storage.run(
-    `UPDATE payments SET email = NULL, name = NULL, customer_id = NULL, visitor_id = NULL, session_id = NULL
-     WHERE site_id = ? AND ts < ?`,
-    [siteId, before],
-  )
-  const visitors = await storage.run(
-    `DELETE FROM visitors WHERE site_id = ? AND first_seen < ?
-       AND NOT EXISTS (SELECT 1 FROM sessions s WHERE s.site_id = visitors.site_id AND s.visitor_id = visitors.id)`,
-    [siteId, before],
-  )
-  return { events: events.changes, sessions: sessions.changes, visitors: visitors.changes }
-}
-
 /** Rows one chunk removes at the least; a run does as many chunks as its time budget allows. */
 export const PURGE_CHUNK = 5000
 
-export interface ChunkedPurge extends PurgeResult {
-  /** False when the time budget ran out first: the next run carries on from where this one stopped. */
-  done: boolean
-}
+export type ChunkedPurge = PurgeResult
 
 /** A table the purge empties of old rows, by the time column that dates them. */
 const DELETES = [
@@ -50,7 +22,10 @@ const NOT_SCRUBBED =
 const NO_SESSION = `NOT EXISTS (SELECT 1 FROM sessions s WHERE s.site_id = visitors.site_id AND s.visitor_id = visitors.id)`
 
 /**
- * The same purge as `purgeBefore`, in bounded steps: each statement touches about `chunk` rows, and the run stops
+ * Deletes events, sessions, return-page claims and trial starts before `before`, then visitors left without sessions.
+ * Older payments stay for the revenue numbers, but lose everything that points at a person.
+ *
+ * It works in bounded steps: each statement touches about `chunk` rows, and the run stops
  * between statements once `budgetMs` has passed, with `done: false`. Tables without an `id` column are cut by their
  * time column: the chunk ends at the time of its `chunk`-th oldest row, so a statement never covers the whole backlog.
  * Running it again continues, because the rows already removed or cleaned no longer match.

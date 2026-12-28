@@ -32,3 +32,7 @@ The schema is created on the first request, so after a package upgrade you only 
 ## Search Console
 
 To show the Google searches that led to your pages, create a Google OAuth client, add `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` as secrets (`npx wrangler secret put …`), redeploy and connect the site in Settings → Search Console. [The guide](https://analytik-docs.vercel.app/guides/search-console) has the steps and the redirect URI to register.
+
+## Domain Rating
+
+Add `AHREFS_API_KEY` (an Ahrefs API key) as a secret (`npx wrangler secret put AHREFS_API_KEY`) to show each site's Domain Rating.

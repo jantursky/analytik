@@ -6,6 +6,22 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- The Docker template runs scheduled work, reads email, cron, Search Console and Ahrefs variables and sends the dashboard compressed (`withDashboard(app, { compress })`).
+
+### Changed
+
+- `analytik purge --before` reads a plain date in the site's time zone.
+- Server, storage and demo data size limits are slightly higher.
+
+### Fixed
+
+- A long search or channel host no longer fails on D1.
+- Old data is purged in bounded steps, so a large site no longer times out.
+- Two servers can run migrations at the same time.
+- `scheduled()` also refreshes Domain Ratings.
+
 ## [1.51.0]
 
 ### Added

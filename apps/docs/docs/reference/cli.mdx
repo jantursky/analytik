@@ -114,7 +114,7 @@ Deletes a site's data older than a date, the same as the purge route and the aut
 npx analytik purge --db "$DATABASE_URL" --site SITE_ID --before 2025-01-01
 ```
 
-`--before` is a date such as `2025-01-01` or a full ISO 8601 time. It removes events, sessions, payment claims and visitors without a session, and clears the personal fields of older payments, which stay for revenue. It deletes in chunks, so it also suits a large database, and prints how many rows it removed. Running it again finds nothing left. D1 cannot be reached from the command line; use the purge route or the scheduled retention.
+`--before` is a date such as `2025-01-01`, which means the start of that day in the site's time zone, or a full ISO 8601 time. It removes events, sessions, payment claims and visitors without a session, and clears the personal fields of older payments, which stay for revenue. It deletes in chunks, so it also suits a large database, and prints how many rows it removed. Running it again finds nothing left. D1 cannot be reached from the command line; use the purge route or the scheduled retention.
 
 ### export
 

@@ -93,7 +93,7 @@
     "path": "dist/standalone.js",
     "ignore": ["hono"],
     "gzip": true,
-    "limit": "1046 kB"
+    "limit": "1047 kB"
   },
   {
     "name": "Server (the test data generator is a lazy chunk, counted here)",
@@ -106,13 +106,13 @@
     "name": "D1 storage",
     "path": "dist/storage/d1.js",
     "gzip": true,
-    "limit": "3.1 kB"
+    "limit": "3.15 kB"
   },
   {
     "name": "Postgres storage",
     "path": "dist/storage/postgres.js",
     "gzip": true,
-    "limit": "3.6 kB"
+    "limit": "3.65 kB"
   },
   {
     "name": "Payment adapters",
@@ -134,6 +134,6 @@
     "path": "dist/migrate.js",
     "ignore": ["postgres"],
     "gzip": true,
-    "limit": "9.6 kB"
+    "limit": "9.7 kB"
   }
 ]

@@ -63,7 +63,7 @@ import { overview, siteSummaries, timeseries } from '../stats/overview'
 import { rollup } from '../stats/rollup'
 import { searchConsoleRoutes } from './search-console'
 import { eraseVisitor, exportVisitor } from '../stats/erase'
-import { purgeBefore } from '../stats/purge'
+import { purgeChunked } from '../stats/purge'
 import { targetProgress } from '../stats/targets'
 import { journeys } from '../stats/journeys'
 import { heatmap } from '../stats/heatmap'
@@ -671,6 +671,6 @@ export function adminRoutes(
     const raw = c.req.query('before') ?? ''
     const before = /^\d+$/.test(raw) ? Number(raw) : parseDate(raw, site.timezone)
     if (before === null) throw new AnalytikError('before must be an ISO 8601 date or unix ms')
-    return c.json(await purgeBefore(ctx, site.id, before))
+    return c.json(await purgeChunked(ctx, site.id, before, ctx.retentionBudgetMs))
   })
 }

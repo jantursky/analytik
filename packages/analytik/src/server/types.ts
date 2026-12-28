@@ -348,6 +348,8 @@ export interface PurgeResult {
   events: number
   sessions: number
   visitors: number
+  /** False when the time budget ran out first: calling again carries on from where this run stopped. */
+  done: boolean
 }
 
 export type { EraseResult, VisitorExport, VisitorSelector } from '../shared/types'
@@ -410,8 +412,8 @@ export interface Analytik {
   recordPayment(input: RecordPaymentInput): Promise<RecordPaymentResult>
   stats: StatsApi
   /**
-   * Sends the summary if it is due and the tracker-down alerts. Safe to call every hour, or more often: each email
-   * goes out once. Call it from a Worker's `scheduled` handler.
+   * Runs retention and the daily Domain Ratings, and sends the summary if it is due and the alerts. Safe to call every
+   * hour, or more often: each email goes out once. Call it from a Worker's `scheduled` handler.
    */
   scheduled(options?: { url?: string }): Promise<ScheduledResult>
 }

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { purgeBefore, purgeChunked } from '../src/server/stats/purge'
+import { purgeChunked } from '../src/server/stats/purge'
 import { DAY, HOUR } from '../src/shared/time'
 import type { Site } from '../src/shared/types'
 import { storageKinds } from './helpers/databases'
@@ -34,7 +34,7 @@ describe.each(storageKinds())('scheduled retention on %s', (kind) => {
   describe('purgeChunked', () => {
     const cut = () => START - 6.5 * DAY
 
-    it('removes what purgeBefore removes, in chunks of a few rows', async () => {
+    it('removes everything older, in chunks of a few rows', async () => {
       await open()
       await seed(12)
       await server.storage.run(
@@ -76,8 +76,13 @@ describe.each(storageKinds())('scheduled retention on %s', (kind) => {
         'SELECT amount, email, visitor_id FROM payments',
       )
       expect([Number(payment?.amount), payment?.email, payment?.visitor_id]).toEqual([500, null, null])
-      // Nothing is left to do, and the whole purge in one go agrees.
-      expect(await purgeBefore(server.context, site.id, cut())).toEqual({ events: 0, sessions: 0, visitors: 0 })
+      // Nothing is left to do.
+      expect(await purgeChunked(server.context, site.id, cut())).toEqual({
+        events: 0,
+        sessions: 0,
+        visitors: 0,
+        done: true,
+      })
     })
 
     it('stops after the time budget and continues on the next run', async () => {
@@ -172,6 +177,50 @@ describe.each(storageKinds())('scheduled retention on %s', (kind) => {
       const body = (await (await cron('cron-secret-123')).json()) as { retention: { done: boolean } }
       expect(body.retention.done).toBe(true)
       expect(await count(server, 'events')).toBe(23)
+    })
+  })
+
+  // 12,000 rows on Postgres under coverage take longer than the default 5 s on a busy machine.
+  describe('a backlog larger than one chunk', { timeout: 60_000 }, () => {
+    const ROWS = 12_000
+    const backlog = async () => {
+      for (let start = 0; start < ROWS; start += 500) {
+        await server.storage.batch(
+          Array.from({ length: 500 }, (_, index) => ({
+            sql: `INSERT INTO events (id, site_id, session_id, visitor_id, ts, type) VALUES (?, ?, 's', 'v', ?, 'pageview')`,
+            params: [`old-${start + index}`, site.id, START - 60 * DAY + start + index],
+          })),
+        )
+      }
+    }
+    const send = () =>
+      server.event({
+        w: site.id,
+        t: 'pageview',
+        u: 'https://example.com/',
+        m: 'persistent',
+        vid: 'late',
+        sid: 'late-s',
+      })
+
+    it('is deleted over several events when each run has little time, without waiting an hour', async () => {
+      await open({ retentionBudgetMs: 0 })
+      await server.admin(`/sites/${site.id}`, { method: 'PATCH', json: { retentionDays: 30 } })
+      await backlog()
+      // One chunk of 5,000 an event, plus the event itself.
+      for (const left of [7001, 2002, 3]) {
+        await send()
+        await vi.waitFor(async () => expect(await count(server, 'events')).toBe(left), { timeout: 15_000 })
+      }
+    })
+
+    it('says done: false through the route until a repeated call finishes', async () => {
+      await open({ retentionBudgetMs: 0 })
+      await backlog()
+      const purge = () => server.adminJson(`/sites/${site.id}/data?before=2026-03-01`, { method: 'DELETE' })
+      expect(await purge()).toMatchObject({ events: 5000, done: false })
+      expect(await purge()).toMatchObject({ events: 5000, done: false })
+      expect(await purge()).toMatchObject({ events: 2000, done: true })
     })
   })
 

@@ -482,6 +482,14 @@ describe.each(storageKinds())('stats on %s', (kind) => {
     // Wildcards in the search are literal characters.
     expect((await get<Page<EventRow>>(`/events?${RANGE}&search=%25`)).total).toBe(0)
     expect((await get<Page<EventRow>>(`/events?${RANGE}&search=_`)).total).toBe(0)
+    // Longer than the 50 byte pattern D1 takes for LIKE.
+    expect((await get<Page<EventRow>>(`/events?${RANGE}&search=${'x'.repeat(80)}`)).total).toBe(0)
+    await server.storage.run("UPDATE events SET path = ? WHERE type = 'goal' AND name = 'signup'", [
+      `/50%_Off/${'long-'.repeat(16)}`,
+    ])
+    for (const term of ['50%25_off', 'LONG-'.repeat(16)]) {
+      expect((await get<Page<EventRow>>(`/events?${RANGE}&search=${term}`)).total).toBe(1)
+    }
     const named = (await get<Page<EventRow>>(`/events?${RANGE}&sort=name&order=asc`)).items
     expect(named[0]?.name).not.toBeNull()
     expect(named.at(-1)?.name).toBeNull()
@@ -657,13 +665,15 @@ describe.each(storageKinds())('stats on %s', (kind) => {
   it('purge: deletes data before a date and keeps payments', async () => {
     expect((await server.admin(`/sites/${site.id}/data?before=soon`, { method: 'DELETE' })).status).toBe(400)
     const result = await server.adminJson(`/sites/${site.id}/data?before=2026-03-16`, { method: 'DELETE' })
-    expect(result).toEqual({ events: 1, sessions: 1, visitors: 1 })
+    expect(result).toEqual({ events: 1, sessions: 1, visitors: 1, done: true })
     expect(await server.adminJson(`/sites/${site.id}/data?before=${DAY_START}`, { method: 'DELETE' })).toEqual({
       events: 0,
       sessions: 0,
       visitors: 0,
+      done: true,
     })
-    expect(await server.analytik.stats.purge(site.id, START - 2 * DAY)).toEqual({ events: 0, sessions: 0, visitors: 0 })
+    const again = await server.analytik.stats.purge(site.id, START - 2 * DAY)
+    expect(again).toEqual({ events: 0, sessions: 0, visitors: 0, done: true })
     expect(await server.rows('SELECT COUNT(*) AS n FROM payments')).toEqual([{ n: 3 }])
   })
 })

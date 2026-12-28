@@ -11,6 +11,7 @@ import { openStorage, seedDemo } from '../migrate'
 import { eraseVisitor } from '../server/stats/erase'
 import { EXPORT_TABLES, exportCsvStream, exportNdjson } from '../server/stats/export'
 import { purgeChunked } from '../server/stats/purge'
+import { parseDate } from '../shared/time'
 import { requireSite } from '../server/sites'
 import type { ExportTable, VisitorSelector } from '../server/types'
 import { importFiles } from '../migrate/import'
@@ -419,11 +420,17 @@ async function main(argv: string[], io: CliIo): Promise<number> {
     }
     case 'purge': {
       const siteId = required(values.site, '--site')
-      const before = Date.parse(required(values.before, '--before'))
-      if (Number.isNaN(before)) throw new UsageError('--before must be a date such as 2026-01-31')
+      const raw = required(values.before, '--before')
+      const before = (timeZone: string): number => {
+        const ms = parseDate(raw, timeZone)
+        if (ms === null) throw new UsageError('--before must be a date such as 2026-01-31')
+        return ms
+      }
+      // Checked before the database is opened; the day itself is read in the site's zone below.
+      before('UTC')
       const result = await withStorage(required(values.db, '--db'), async (storage) => {
-        await requireSite({ storage }, siteId)
-        return purgeChunked({ storage }, siteId, before)
+        const site = await requireSite({ storage }, siteId)
+        return purgeChunked({ storage }, siteId, before(site.timezone))
       })
       io.out(`Deleted from ${siteId}:`)
       for (const [table, rows] of Object.entries(result)) if (typeof rows === 'number') io.out(`  ${table}: ${rows}`)

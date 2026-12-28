@@ -14,9 +14,23 @@ import { sqliteStorage } from '../../src/storage/sqlite'
 import { type SqliteConnection, openSqlite } from '../../src/storage/sqlite-driver'
 import type { Storage } from '../../src/storage/types'
 
+/** The longest LIKE or GLOB pattern D1 takes, in bytes. */
+const D1_PATTERN_BYTES = 50
+
+/** Throws what D1 throws for a LIKE or GLOB pattern, bound or written into the SQL, over its limit. */
+function checkPatterns(sql: string, values: unknown[]): void {
+  for (const match of sql.matchAll(/\b(?:LIKE|GLOB)\s+(?:(\?)|'((?:[^']|'')*)')/gi)) {
+    // A bound pattern is the value of its placeholder: the number of placeholders before it.
+    const pattern = match[1] ? values[sql.slice(0, match.index).split('?').length - 1] : match[2]
+    if (typeof pattern === 'string' && new TextEncoder().encode(pattern).length > D1_PATTERN_BYTES) {
+      throw new Error('D1_ERROR: LIKE or GLOB pattern too complex')
+    }
+  }
+}
+
 /**
  * A D1 binding backed by the runtime's SQLite (`bun:sqlite` on Bun, `node:sqlite` on Node), with D1's
- * batch-as-transaction semantics and its limit of 100 bound values per statement.
+ * batch-as-transaction semantics, its limit of 100 bound values per statement and of 50 bytes per LIKE or GLOB pattern.
  */
 export function fakeD1(connection: Promise<SqliteConnection> = openSqlite(':memory:')): D1Like {
   const statement = (sql: string, values: unknown[] = []): D1StatementLike => ({
@@ -24,8 +38,14 @@ export function fakeD1(connection: Promise<SqliteConnection> = openSqlite(':memo
       if (next.length > 100) throw new Error(`D1_ERROR: too many SQL variables (${next.length})`)
       return statement(sql, next)
     },
-    all: async () => ({ results: (await connection).all(sql, values) }),
-    run: async () => ({ meta: { changes: (await connection).run(sql, values) } }),
+    all: async () => {
+      checkPatterns(sql, values)
+      return { results: (await connection).all(sql, values) }
+    },
+    run: async () => {
+      checkPatterns(sql, values)
+      return { meta: { changes: (await connection).run(sql, values) } }
+    },
   })
   return {
     prepare: (sql) => statement(sql),
@@ -68,7 +88,7 @@ export function postgresOptions(url: string): {
 }
 
 /** A fresh, empty Postgres database on the test cluster. */
-async function freshPostgresUrl(): Promise<string> {
+export async function freshPostgresUrl(): Promise<string> {
   const base = postgresUrl()!
   const name = `analytik_${process.pid}_${Date.now()}_${++databaseCounter}`
   const admin = postgres({ ...postgresOptions(base), max: 1, onnotice: () => {} })

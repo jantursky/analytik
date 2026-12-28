@@ -226,6 +226,29 @@ describe('analytik CLI', { timeout: 30_000 }, () => {
       expect(await events(db)).toBe(0)
     })
 
+    it('reads the date in the site’s time zone', async () => {
+      const db = await seeded()
+      const storage = sqliteStorage(db)
+      await storage.run("UPDATE sites SET timezone = 'Asia/Tokyo' WHERE id = 'demo'")
+      // 31 January starts at 15:00 UTC on the 30th in Tokyo.
+      for (const [id, ts] of [
+        ['older', Date.UTC(2020, 0, 30, 14, 59)],
+        ['on-the-day', Date.UTC(2020, 0, 30, 15, 1)],
+      ] as const) {
+        await storage.run(
+          "INSERT INTO events (id, site_id, session_id, visitor_id, ts, type) VALUES (?, 'demo', 's', 'v', ?, 'pageview')",
+          [id, ts],
+        )
+      }
+      expect((await cli('purge', '--db', db, '--site', 'demo', '--before', '2020-01-31')).stdout).toContain(
+        'events: 1\n',
+      )
+      expect(await storage.query("SELECT id FROM events WHERE id IN ('older', 'on-the-day')")).toEqual([
+        { id: 'on-the-day' },
+      ])
+      await storage.close?.()
+    })
+
     it('refuses bad input', async () => {
       const db = await seeded()
       expect((await cli('purge', '--db', db, '--site', 'demo', '--before', 'soon')).code).toBe(2)

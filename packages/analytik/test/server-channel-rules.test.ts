@@ -70,6 +70,22 @@ describe.each(storageKinds())('channel rules on %s', (kind) => {
     return { siteId, channels, patch }
   }
 
+  it('matches a host longer than the pattern D1 takes, and its subdomains', async () => {
+    const { siteId, channels, patch } = await setup()
+    const host = `${'h'.repeat(56)}.com`
+    await server.event({
+      w: siteId,
+      t: 'pageview',
+      u: 'https://example.com/',
+      r: `https://mail.${host}/`,
+      m: 'persistent',
+      vid: 'visitor-long',
+      sid: 'session-long',
+    })
+    await patch([{ type: 'host', value: host, channel: 'Email' }])
+    expect(await channels()).toContain('Email:1')
+  })
+
   it('counts past visits under the rule, in breakdowns, filters and totals, and restores them when it goes', async () => {
     const { siteId, channels, patch } = await setup()
     expect(await channels()).toEqual(['Organic Search:1', 'Referral:3'])

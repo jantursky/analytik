@@ -49,17 +49,17 @@ From a terminal, `npx analytik export --db "$DATABASE_URL" --site SITE_ID --out 
 
 ## Retention
 
-Data is kept until it is deleted. Each site has a `retentionDays` setting (a whole number of days, or empty to keep everything). When it is set, Analytik purges older data by itself, in one of two ways. Without a cron secret, the ingest path checks it at most once an hour per server instance, which needs no setup but only runs while events arrive. With a `cronSecret` option (the `CRON_SECRET` variable in the Cloudflare and Vercel templates), the scheduled call to `/api/v1/cron` runs the purge for every site that has a retention period, also on a quiet site, and events no longer start a purge themselves. The Cloudflare template calls it hourly through a Workers cron trigger (`scheduled()`), the Vercel template daily through Vercel Cron. The purge deletes in chunks within a time budget (20 seconds by default, `retentionBudgetMs`); a large backlog is finished over the next calls, and the response says `done: false` while work is left. You can also purge by hand, for one site and any date, with the purge route:
+Data is kept until it is deleted. Each site has a `retentionDays` setting (a whole number of days, or empty to keep everything). When it is set, Analytik purges older data by itself, in one of two ways. Without a cron secret, the ingest path checks it at most once an hour per server instance, which needs no setup but only runs while events arrive. With a `cronSecret` option (the `CRON_SECRET` variable in the Cloudflare and Vercel templates), the scheduled call to `/api/v1/cron` runs the purge for every site that has a retention period, also on a quiet site, and events no longer start a purge themselves. The Cloudflare template calls it hourly through a Workers cron trigger (`scheduled()`), the Vercel template daily through Vercel Cron. Every purge deletes in bounded steps. The scheduled call and the purge route stop after a time budget (20 seconds by default, `retentionBudgetMs`) and answer `done: false` while work is left, so call them again. A purge started by an event runs for at most 10 seconds, and the next event carries on while something is left. You can also purge by hand, for one site and any date, with the purge route:
 
 ```bash
 curl -b cookies.txt -X DELETE \
   "https://analytics.example.com/api/sites/SITE_ID/data?before=2025-01-01"
 ```
 
-`before` is an ISO 8601 date or Unix milliseconds. The same works from a terminal: `npx analytik purge --db "$DATABASE_URL" --site SITE_ID --before 2025-01-01`. The purge, automatic or manual, removes:
+`before` is an ISO 8601 date or Unix milliseconds. A large purge answers `done: false`; repeat the same call until it says `true`. The same works from a terminal: `npx analytik purge --db "$DATABASE_URL" --site SITE_ID --before 2025-01-01`. The purge, automatic or manual, removes:
 
 - events and sessions older than the date;
-- payment claims (the payment ids seen on return pages) older than the date;
+- payment claims (the payment ids seen on return pages) and trial starts older than the date;
 - visitors that are left without any session.
 
 Payments are not deleted, because the revenue numbers depend on them. Payments older than the date keep their amount, currency, provider and dates, but their email, name, customer id, visitor id and session id are cleared. Such a payment still counts in revenue and no longer points at a person or a source.
@@ -93,7 +93,7 @@ Analytik follows semantic versioning, and the [changelog](/changelog) lists ever
 1. Read the changelog entries between your version and the new one.
 2. Take a backup.
 3. Install the new version: `bun add analytik@latest`.
-4. Run the migrations before the new code starts serving traffic: `npx analytik migrate --db "$DATABASE_URL"` or `npx analytik migrate --db ./data/analytik.db`. `storage.migrate()` does the same from code and is safe to call repeatedly. D1 cannot be reached from the command line; there the Worker applies pending migrations on its first request (`autoMigrate`, on by default). To create the schema of a new D1 database yourself, use `npx analytik migrate --print-sql sqlite > analytik-schema.sql` and `npx wrangler d1 execute <db> --remote --file analytik-schema.sql`, see the [CLI reference](/reference/cli#migrate).
+4. Run the migrations before the new code starts serving traffic: `npx analytik migrate --db "$DATABASE_URL"` or `npx analytik migrate --db ./data/analytik.db`. `storage.migrate()` does the same from code and is safe to call repeatedly, also from several servers at once. D1 cannot be reached from the command line; there the Worker applies pending migrations on its first request (`autoMigrate`, on by default). To create the schema of a new D1 database yourself, use `npx analytik migrate --print-sql sqlite > analytik-schema.sql` and `npx wrangler d1 execute <db> --remote --file analytik-schema.sql`, see the [CLI reference](/reference/cli#migrate).
 5. Copy the new `analytik.js` to where you serve it, if the changelog notes a tracker change.
 6. Deploy.
 

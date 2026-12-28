@@ -22,6 +22,7 @@ check() {
   echo "$health" | grep -q '"ok":true'
   curl -fsS "$base/" | grep -qi '<title>'
   curl -fsS "$base/js/analytik.js" | grep -q .
+  curl -fsS -D - -o /dev/null -H 'accept-encoding: gzip' "$base/" | grep -qi '^content-encoding: gzip'
   login=$(curl -sS -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' \
     -d '{"password":"wrong"}' "$base/api/auth/login")
   echo "$label wrong password: $login"
@@ -31,6 +32,12 @@ check() {
 ANALYTIK_TARBALL=$tarball docker compose --project-directory "$work" up -d --build --wait --wait-timeout 180
 check http://127.0.0.1:3000 postgres
 grep -q postgres <(curl -fsS http://127.0.0.1:3000/api/health)
+# The container starts its scheduled work by itself.
+for _ in $(seq 1 30); do
+  docker compose --project-directory "$work" logs analytik | grep -q 'scheduled work done' && break
+  sleep 2
+done
+docker compose --project-directory "$work" logs analytik | grep 'scheduled work done'
 docker compose --project-directory "$work" down -v
 
 docker build -q --build-arg "ANALYTIK_TARBALL=$tarball" -t analytik-smoke "$work"

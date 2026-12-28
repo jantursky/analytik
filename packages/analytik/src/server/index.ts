@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 
 import { adminMethod } from './auth'
 import { AnalytikError, type Context, createContext } from './context'
+import { refreshDueRatings } from './domain-rating'
 import { runScheduled } from './email/notify'
 import { ingest } from './ingest'
 import { recordPayment } from './payments'
@@ -10,7 +11,7 @@ import { type AdminEnv, adminRoutes } from './routes/admin'
 import { cronRoute } from './routes/cron'
 import { publicRoutes } from './routes/public'
 import { doNotTrack } from './request'
-import { requireSite } from './sites'
+import { listSites, requireSite } from './sites'
 import { createStatsApi } from './stats'
 import type { Analytik, CreateAnalytikOptions, IngestInput, TrackOptions } from './types'
 
@@ -115,7 +116,8 @@ export function createAnalytik(options: CreateAnalytikOptions): Analytik {
     async scheduled(options) {
       await ready()
       const retention = await runRetention(ctx)
-      return { ...(await runScheduled(ctx, options?.url)), retention }
+      const ratings = await refreshDueRatings(ctx, await listSites(ctx)).catch(() => 0)
+      return { ...(await runScheduled(ctx, options?.url)), retention, ...(ratings > 0 && { ratings }) }
     },
   }
 }
