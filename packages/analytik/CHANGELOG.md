@@ -6,6 +6,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.52.0]
+
 ### Added
 
 - The Docker template runs scheduled work, reads email, cron, Search Console and Ahrefs variables and sends the dashboard compressed (`withDashboard(app, { compress })`).
