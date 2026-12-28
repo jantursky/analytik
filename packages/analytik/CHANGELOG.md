@@ -6,6 +6,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.54.0]
+
 ### Added
 
 - Funnels can require properties and strict order, compare periods and be edited in place.
