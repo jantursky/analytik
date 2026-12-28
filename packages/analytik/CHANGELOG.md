@@ -6,6 +6,13 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.56.1]
+
+### Fixed
+
+- The toolbar joins Live and Refresh into one control, shows the last update time in the Refresh tooltip (as text only when offline) and centres its controls vertically.
+- Tooltips show above site cards, and the Domain Rating has one tooltip and is no longer repeated in the site switcher.
+
 ## [1.56.0]
 
 ### Added

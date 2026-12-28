@@ -9,7 +9,7 @@ import { Brand, BrandContext, type DashboardBrand } from './brand'
 import { DashboardProvider, requestKey } from './context'
 import { Credits } from './credits'
 import { canRefresh, useResource } from './data'
-import { dateKey } from './format'
+import { dateKey, formatTime } from './format'
 import { loadMessages, type Messages, msg, resolveLanguage, setLanguage, t } from './i18n'
 import { Icon } from './icons'
 import { LanguageSwitch } from './language-switch'
@@ -802,7 +802,7 @@ export function Dashboard({
                     .map((s) => ({
                       value: s.id,
                       label: s.name,
-                      description: s.domainRating != null ? `${s.domain} · DR ${Math.round(s.domainRating)}` : s.domain,
+                      description: s.domain,
                       icon: <SiteTile site={s} />,
                     })),
                   {
@@ -848,26 +848,34 @@ export function Dashboard({
                   onOpenChange={setAddingFilter}
                 />
                 <ComparePicker compare={compare} onChange={chooseCompare} />
-                <Switch
-                  className="analytik-pill analytik-live-toggle"
-                  checked={liveOn}
-                  disabled={range.preset === 'custom'}
-                  onChange={setLive}
-                >
-                  <span className="analytik-live-dot" data-idle={liveOn ? undefined : ''} aria-hidden="true" />
-                  {t('Live')}
-                </Switch>
-                {liveOn && <LastUpdated at={refreshedAt} />}
-                <Tooltip label={t('Refresh')}>
-                  <button
-                    type="button"
-                    className="analytik-pill-icon analytik-pill"
-                    aria-label={t('Refresh')}
-                    onClick={refresh}
+                <div className="analytik-live-group">
+                  <Switch
+                    className="analytik-pill analytik-live-toggle"
+                    checked={liveOn}
+                    disabled={range.preset === 'custom'}
+                    onChange={setLive}
                   >
-                    <Icon name="refresh" />
-                  </button>
-                </Tooltip>
+                    <span className="analytik-live-dot" data-idle={liveOn ? undefined : ''} aria-hidden="true" />
+                    {t('Live')}
+                  </Switch>
+                  <Tooltip
+                    label={
+                      liveOn
+                        ? `${t('Refresh')} · ${t('Last updated {time}', { time: formatTime(refreshedAt) })}`
+                        : t('Refresh')
+                    }
+                  >
+                    <button
+                      type="button"
+                      className="analytik-pill-icon analytik-pill"
+                      aria-label={t('Refresh')}
+                      onClick={refresh}
+                    >
+                      <Icon name="refresh" />
+                    </button>
+                  </Tooltip>
+                </div>
+                {liveOn && <LastUpdated at={refreshedAt} quiet />}
               </>
             )}
           </div>

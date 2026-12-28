@@ -450,12 +450,29 @@
 .analytik-action-right {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
 }
 
 .analytik-row {
   align-items: flex-start;
   gap: 12px;
+}
+
+/* Live and Refresh read as one control. */
+.analytik-live-group {
+  display: flex;
+}
+
+.analytik-live-group > :first-child {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.analytik-live-group > :last-child {
+  margin-inline-start: -1px;
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
 }
 
 .analytik-row > .analytik-field {

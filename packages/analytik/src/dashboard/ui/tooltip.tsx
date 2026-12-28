@@ -36,7 +36,7 @@ export function Tooltip({
         delay={300}
       />
       <BaseTooltip.Portal container={layer.container} className={layer.className}>
-        <BaseTooltip.Positioner sideOffset={8}>
+        <BaseTooltip.Positioner className="analytik-positioner" sideOffset={8}>
           <BaseTooltip.Popup className="analytik-tooltip" data-rich={rich ? '' : undefined}>
             {label}
           </BaseTooltip.Popup>

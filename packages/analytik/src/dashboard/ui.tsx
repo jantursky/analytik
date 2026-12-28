@@ -234,17 +234,18 @@ function RatingCircle({
     Date.now() - changedAt < RATING_CHANGE_SHOWN_MS
       ? { from: Math.round(previous), at: changedAt }
       : undefined
-  const circle = (
-    <span className="analytik-tile-rating" title={t('Domain Rating by Ahrefs')}>
-      {now}
-    </span>
-  )
-  if (!recent || recent.from === now) return circle
+  const credit = t('Domain Rating by Ahrefs')
+  // One tooltip at a time: a native title would open on top of the one that explains the change.
+  if (!recent || recent.from === now)
+    return (
+      <span className="analytik-tile-rating" title={credit}>
+        {now}
+      </span>
+    )
+  const change = t('Changed from {from} on {when}', { from: recent.from, when: formatDateTime(recent.at, timeZone) })
   return (
-    <Tooltip
-      label={t('Changed from {from} on {when}', { from: recent.from, when: formatDateTime(recent.at, timeZone) })}
-    >
-      {circle}
+    <Tooltip label={`${credit} · ${change}`}>
+      <span className="analytik-tile-rating">{now}</span>
     </Tooltip>
   )
 }
@@ -391,13 +392,16 @@ export function ErrorNote({
   )
 }
 
-/** How old a polled view is, and why it is not being refreshed. */
-export function LastUpdated({ at, failed }: { at: number | undefined; failed?: boolean }) {
+/** How old a polled view is, and why it is not being refreshed. `quiet` shows it only when something is wrong. */
+export function LastUpdated({ at, failed, quiet }: { at: number | undefined; failed?: boolean; quiet?: boolean }) {
   const online = useOnline()
   if (at === undefined) return null
   const time = formatTime(at)
   return (
-    <p className="analytik-updated" data-stale={!online || failed ? '' : undefined}>
+    <p
+      className={quiet && online && !failed ? 'analytik-updated analytik-sr-only' : 'analytik-updated'}
+      data-stale={!online || failed ? '' : undefined}
+    >
       {!online
         ? t('Offline. Last updated {time}', { time })
         : failed
