@@ -6,6 +6,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.53.0]
+
 ### Added
 
 - A filter editor in the dashboard, and a switch for single-key shortcuts.
