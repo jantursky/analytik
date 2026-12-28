@@ -6,6 +6,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.56.0]
+
 ### Added
 
 - `seedDemo` records browser and OS versions.
