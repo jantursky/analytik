@@ -78,7 +78,7 @@ function standaloneAssets(): Plugin {
           target: 'es2022',
           minify: true,
           cssCodeSplit: false,
-          rollupOptions: { input: root('src/standalone/main.tsx'), output: { inlineDynamicImports: true } },
+          rolldownOptions: { input: root('src/standalone/main.tsx'), output: { codeSplitting: false } },
         },
       })
       const scripts = await output({
@@ -162,7 +162,7 @@ export default defineConfig({
       formats: ['es'],
       fileName: (_format, name) => `${name}.js`,
     },
-    rollupOptions: {
+    rolldownOptions: {
       external: isExternal,
       output: {
         // The 'use client' directives of the react and dashboard entries are kept from their sources.

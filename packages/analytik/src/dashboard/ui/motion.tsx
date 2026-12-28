@@ -1,4 +1,4 @@
-import { animate, motion, useReducedMotionConfig, type Variants } from 'motion/react'
+import { animate, motion, stagger as staggerDelay, useReducedMotionConfig, type Variants } from 'motion/react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 
 /** A soft ease-out used by every entrance. */
@@ -7,7 +7,7 @@ export const EASE = [0.22, 1, 0.36, 1] as const
 /** Children with `variants={rise}` fade up one after another when their parent enters. */
 export const stagger: Variants = {
   hidden: {},
-  show: { transition: { staggerChildren: 0.05 } },
+  show: { transition: { delayChildren: staggerDelay(0.05) } },
   exit: { opacity: 0, transition: { duration: 0.12 } },
 }
 
