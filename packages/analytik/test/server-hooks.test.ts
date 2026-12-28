@@ -227,3 +227,54 @@ describe('onPayment', () => {
     expect(calls).toHaveBeenCalledOnce()
   })
 })
+
+describe('POST /v1/goals', () => {
+  const post = (apiKey: string, body: Record<string, unknown>) =>
+    server!.request('/v1/goals', {
+      method: 'POST',
+      headers: { authorization: `Bearer ${apiKey}` },
+      body: JSON.stringify({ name: 'signup', ...body }),
+    })
+  /** A persistent visit, so the goal has a visitor to name. */
+  const visit = async (hooks: AnalytikHooks) => {
+    server = await testServer('memory', { hooks })
+    const { site, apiKey } = await server.createSite({ privacyMode: 'persistent' })
+    await send(site.id, { t: 'pageview', m: 'persistent', vid: 'visitor-0001', sid: 'session-0001' })
+    return { site, apiKey }
+  }
+
+  it('passes the goal to beforeIngest, which can drop it', async () => {
+    const { apiKey } = await visit({
+      beforeIngest: (event) => (event.type === 'goal' ? null : undefined),
+    })
+    const response = await post(apiKey, { visitorId: 'visitor-0001', email: 'a@b.co' })
+    expect(response.status).toBe(202)
+    expect(await response.json()).toEqual({ ok: true, filtered: 'hook' })
+    expect(await server!.rows("SELECT name FROM events WHERE type = 'goal'")).toEqual([])
+    expect(await server!.rows('SELECT goals FROM sessions')).toEqual([{ goals: 0 }])
+    expect(await server!.rows('SELECT email FROM visitors WHERE email IS NOT NULL')).toEqual([])
+  })
+
+  it('stores what beforeIngest changed and hands it to onEvent', async () => {
+    const stored: StoredHookEvent[] = []
+    const { site, apiKey } = await visit({
+      beforeIngest: (event) => (event.type === 'goal' ? { ...event, name: 'renamed', props: { a: 1 } } : undefined),
+      onEvent: (event) => void stored.push(event),
+    })
+    expect((await post(apiKey, { visitorId: 'visitor-0001', props: { plan: 'pro' } })).status).toBe(200)
+    expect(await server!.rows("SELECT name, path, props FROM events WHERE type = 'goal'")).toEqual([
+      { name: 'renamed', path: '/pricing', props: '{"a":1}' },
+    ])
+    await vi.waitFor(() => expect(stored.filter((event) => event.type === 'goal')).toHaveLength(1))
+    expect(stored.at(-1)).toEqual({
+      siteId: site.id,
+      type: 'goal',
+      name: 'renamed',
+      path: '/pricing',
+      props: { a: 1 },
+      ts: server!.now,
+      visitorId: 'visitor-0001',
+      sessionId: 'session-0001',
+    })
+  })
+})

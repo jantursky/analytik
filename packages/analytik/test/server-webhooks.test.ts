@@ -108,6 +108,34 @@ describe.each(storageKinds())('outbound webhooks on %s', (kind) => {
     await Promise.all(deferred)
   }
 
+  it('delivers a goal a backend posts to /v1/goals once', async () => {
+    calls = []
+    const fake = vi.fn((url: string, init: Call['init']) => {
+      calls.push({ url, init, body: JSON.parse(init.body) as Record<string, unknown> })
+      return Promise.resolve(new Response(null, { status: 200 }))
+    })
+    server = await testServer(kind, { webhooks: { fetch: fake as unknown as typeof fetch } })
+    const created = await server.createSite({ privacyMode: 'persistent' })
+    siteId = created.site.id
+    await add()
+    await server.event({
+      w: siteId,
+      t: 'pageview',
+      u: 'https://example.com/pricing',
+      m: 'persistent',
+      vid: 'visitor-0001',
+      sid: 'session-0001',
+    })
+    const response = await server.request('/v1/goals', {
+      method: 'POST',
+      headers: { authorization: `Bearer ${created.apiKey}` },
+      body: JSON.stringify({ name: 'signup', visitorId: 'visitor-0001' }),
+    })
+    expect(response.status).toBe(200)
+    await vi.waitFor(() => expect(calls).toHaveLength(1))
+    expect(calls[0]?.body).toMatchObject({ type: 'goal', name: 'signup', path: '/pricing' })
+  })
+
   it('shows the secret once and only the host afterwards', async () => {
     await open()
     const { webhook, secret } = await add({ format: 'chat', events: ['goal'] })

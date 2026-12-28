@@ -40,6 +40,10 @@ Then point the tracker at it: `data-api="/s"`.
 
 In `strict` and `enriched` mode the visitor id comes from the address and browser. A plain rewrite shows the analytics server your own proxy's address, so every visitor looks like one. The handler reads the visitor's address from the platform it runs on (`trustProxy`, default `auto`: Cloudflare, or Vercel when deployed there) and sends it in `X-Forwarded-For`. On the analytics server set `trustProxy: 'forwarded'`, so it reads that header. Behind your own load balancer, pass `trustProxy: 'forwarded'` to the handler as well, or a `clientIp` function that reads your own header.
 
+### Keep the visitor's location
+
+The handler also reads the visitor's location from its own platform (Cloudflare or Vercel) and sends it in `x-analytik-geo`. A server with `trustProxy: 'forwarded'` stores that location instead of the one its own platform sees, which is the proxy's. When the proxy runs where no location is known, the visit has no country. A `geo` option of your own on the server still wins. A plain rewrite sends no such header.
+
 | Option       | Meaning                                                                                   |
 | ------------ | ----------------------------------------------------------------------------------------- |
 | `target`     | The analytics API with its base path. Required.                                           |

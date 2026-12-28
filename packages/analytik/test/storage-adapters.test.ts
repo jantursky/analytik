@@ -40,8 +40,9 @@ describe.each(storageKinds())('%s storage', (kind) => {
       '0021_alert_rules',
       '0022_search_console',
       '0023_domain_rating',
+      '0024_subscription_starts',
     ])
-    expect(first.version).toBe('0023_domain_rating')
+    expect(first.version).toBe('0024_subscription_starts')
     const second = await storage.migrate()
     expect(second.applied).toEqual([])
     const rows = await storage.query<{ version: string }>('SELECT version FROM schema_migrations')
@@ -69,6 +70,7 @@ describe.each(storageKinds())('%s storage', (kind) => {
       '0021_alert_rules',
       '0022_search_console',
       '0023_domain_rating',
+      '0024_subscription_starts',
     ])
   })
 
@@ -159,6 +161,7 @@ describe('0002_imported', () => {
       '0021_alert_rules',
       '0022_search_console',
       '0023_domain_rating',
+      '0024_subscription_starts',
     ])
     expect(await storage.query('SELECT id, imported FROM sessions')).toEqual([{ id: 'a', imported: null }])
     expect(await storage.query('SELECT id, imported FROM events')).toEqual([{ id: 'e', imported: null }])
@@ -202,6 +205,20 @@ describe('0003_ignore_admins', () => {
     )
     await applyMigrations(storage, migrations)
     expect(await storage.query('SELECT ignore_admins FROM sites')).toEqual([{ ignore_admins: 0 }])
+    await storage.close?.()
+  })
+})
+
+describe('0024_subscription_starts', () => {
+  it('adds an empty table that holds one start per subscription', async () => {
+    const storage = memoryStorage()
+    await applyMigrations(storage, migrations)
+    const insert = 'INSERT INTO subscription_starts (site_id, subscription_id, ts) VALUES (?, ?, ?)'
+    await storage.run(insert, ['s', 'sub_1', 1])
+    await expect(storage.run(insert, ['s', 'sub_1', 2])).rejects.toThrow()
+    expect(await storage.query('SELECT * FROM subscription_starts')).toEqual([
+      { site_id: 's', subscription_id: 'sub_1', visitor_id: null, session_id: null, ts: 1 },
+    ])
     await storage.close?.()
   })
 })

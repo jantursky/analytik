@@ -1,5 +1,5 @@
 import { hmacSha256, timingSafeEqual, toHex } from '../shared/crypto'
-import type { PaymentInput } from '../shared/types'
+import type { PaymentInput, SubscriptionStart } from '../shared/types'
 import { type WebhookRequest, attributionFrom, compact, number, object, string, timestamp } from './shared'
 
 export type { WebhookRequest } from './shared'
@@ -77,4 +77,17 @@ export function toPayment(event: unknown): PaymentInput | null {
     })
   }
   return null
+}
+
+/** A subscription that started a trial (`subscription.trialing`). */
+export function toSubscriptionStart(event: unknown): SubscriptionStart | null {
+  const { eventType: type, created_at: sentAt, object: rawObject } = object(event)
+  const data = object(rawObject)
+  const subscriptionId = string(data.id)
+  if (type !== 'subscription.trialing' || !subscriptionId) return null
+  return compact({
+    subscriptionId,
+    ...attributionFrom(object(data.metadata)),
+    ts: timestamp(data.created_at) ?? timestamp(sentAt),
+  })
 }

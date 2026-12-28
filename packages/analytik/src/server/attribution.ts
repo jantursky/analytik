@@ -101,6 +101,32 @@ interface Evidence {
 
 type Rule = (ctx: Context, evidence: Evidence) => Promise<string | null>
 
+interface Trial {
+  visitorId: string | null
+  sessionId: string | null
+  ts: number
+}
+
+/** The start of the payment's subscription, when nothing was paid for it before: this is the trial's first payment. */
+async function unpaidStart(ctx: Context, siteId: string, facts: PaymentFacts): Promise<Trial | undefined> {
+  if (facts.kind !== 'payment' || !facts.subscriptionId) return undefined
+  const [start] = await ctx.storage.query<{
+    visitor_id: string | null
+    session_id: string | null
+    ts: number | string
+  }>('SELECT visitor_id, session_id, ts FROM subscription_starts WHERE site_id = ? AND subscription_id = ?', [
+    siteId,
+    facts.subscriptionId,
+  ])
+  if (!start) return undefined
+  const [paid] = await ctx.storage.query<{ id: string }>(
+    `SELECT id FROM payments WHERE site_id = ? AND kind = 'payment' AND subscription_id = ? AND id <> ? AND ts <= ?
+     LIMIT 1`,
+    [siteId, facts.subscriptionId, facts.id, facts.ts],
+  )
+  return paid ? undefined : { visitorId: start.visitor_id, sessionId: start.session_id, ts: Number(start.ts) }
+}
+
 const firstValue = async (ctx: Context, sql: string, params: unknown[]): Promise<string | null> => {
   const [row] = await ctx.storage.query<{ value: string | null }>(sql, params)
   return row?.value ?? null
@@ -199,21 +225,29 @@ async function earlierPayment(ctx: Context, siteId: string, facts: PaymentFacts)
 /** Finds the visitor behind a payment, how they were found, the visit to credit, and whether it is a renewal. */
 export async function attribute(ctx: Context, site: SiteRecord, facts: PaymentFacts): Promise<VisitMatch> {
   const earlier = await earlierPayment(ctx, site.id, facts)
+  const trial = await unpaidStart(ctx, site.id, facts)
   const evidence: Evidence = {
     site,
     facts,
     earlier,
-    renewal: facts.renewal === true || (facts.kind === 'payment' && earlier !== undefined),
+    renewal: !trial && (facts.renewal === true || (facts.kind === 'payment' && earlier !== undefined)),
   }
-  for (const [matchedBy, rule] of RULES) {
+  // The visitor named when the trial started comes first; an invoice is sent on a schedule, so no click explains it.
+  const named: Rule = () => Promise.resolve(trial?.visitorId ?? null)
+  const rules: [PaymentMatch, Rule][] = trial
+    ? [['metadata', named], ...RULES.filter(([match]) => match !== 'timing')]
+    : RULES
+  for (const [matchedBy, rule] of rules) {
     const visitorId = await rule(ctx, evidence)
     if (!visitorId) continue
     const [credited] = await ctx.storage.query<{ id: string }>(CREDITED_SESSION_SQL, [
       site.id,
       visitorId,
-      facts.ts + MINUTE,
+      // A trial's first payment belongs to the visit that started the trial, not to one made during it.
+      (trial?.ts ?? facts.ts) + MINUTE,
     ])
-    return { visitorId, sessionId: credited?.id ?? facts.sessionId ?? null, matchedBy, renewal: evidence.renewal }
+    const sessionId = credited?.id ?? facts.sessionId ?? trial?.sessionId ?? null
+    return { visitorId, sessionId, matchedBy, renewal: evidence.renewal }
   }
   return { visitorId: null, sessionId: null, matchedBy: null, renewal: evidence.renewal }
 }

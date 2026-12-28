@@ -35,7 +35,7 @@ async function visitorIds(ctx: Erasing, siteId: string, selector: VisitorSelecto
 }
 
 /**
- * Deletes everything held about one person of a site: their events, sessions, payment claims and visitor rows, and
+ * Deletes everything held about one person of a site: their events, sessions, payment claims, trial starts and visitor rows, and
  * clears what points at them on their payments (email, name, customer, visitor and session), which keep their
  * amounts so revenue stays right. Core Web Vitals hold no visitor id, so there is nothing of them to remove. The
  * statements are independent and safe to repeat, so a failure half way is finished by running it again.
@@ -50,6 +50,7 @@ export async function eraseVisitor(ctx: Erasing, siteId: string, selector: Visit
     result.events += (await storage.run(`DELETE FROM events WHERE ${where}`, params)).changes
     result.sessions += (await storage.run(`DELETE FROM sessions WHERE ${where}`, params)).changes
     result.claims += (await storage.run(`DELETE FROM payment_claims WHERE ${where}`, params)).changes
+    await storage.run(`DELETE FROM subscription_starts WHERE ${where}`, params)
     result.payments += (
       await storage.run(
         `UPDATE payments SET email = NULL, name = NULL, customer_id = NULL, visitor_id = NULL, session_id = NULL

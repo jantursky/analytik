@@ -333,6 +333,16 @@ export interface TrackerPayload {
   v?: Vitals
 }
 
+/** A subscription that started without a payment, such as a free trial. */
+export interface SubscriptionStart {
+  subscriptionId: string
+  visitorId?: string
+  sessionId?: string
+  /** The site the checkout named, when one did. */
+  siteId?: string
+  ts?: number
+}
+
 export interface PaymentInput {
   id: string
   /** Minor units (cents). */

@@ -156,20 +156,33 @@ const sessionOf = (row: SessionRow): NonNullable<Visit['session']> => ({
   events: Number(row.pageviews) + Number(row.goals),
 })
 
+/** An input as the server itself builds it: `backend` marks an event of `POST /v1/events`, which has no request. */
+export type ServerInput = IngestInput & { backend?: boolean }
+
+const MAX_VISITOR_KEY = 200
+
 /** Finds or opens the visit an event belongs to. */
 async function resolveVisit(
   ctx: Context,
   site: SiteRecord,
   mode: PrivacyMode,
   payload: Payload,
-  input: IngestInput,
+  input: ServerInput,
   now: number,
 ): Promise<Visit | string> {
   if (mode === 'persistent') {
     if (!isId(payload.vid) || !isId(payload.sid)) return 'vid and sid are required in persistent mode'
     return continueSession(ctx, site.id, payload.vid, payload.sid)
   }
-  const visitorId = await strictVisitorId(ctx, site.id, input.ip ?? '', input.userAgent ?? '', now)
+  const key = clip(input.visitorKey, MAX_VISITOR_KEY)
+  // A backend that names nobody: hashing the empty address would make all such events one visitor.
+  if (!key && !input.ip && (input.server || input.backend)) {
+    return { visitorId: randomId(32, ctx.random), sessionId: randomId(20, ctx.random), known: false }
+  }
+  // The newline keeps a key apart from every address: a header value cannot hold one.
+  const visitorId = key
+    ? await strictVisitorId(ctx, site.id, `key\n${key}`, '', now)
+    : await strictVisitorId(ctx, site.id, input.ip ?? '', input.userAgent ?? '', now)
   if (mode === 'enriched' && isId(payload.sid)) {
     return continueSession(ctx, site.id, visitorId, payload.sid)
   }
@@ -377,6 +390,23 @@ function applyHookChanges(payload: Payload, changed: Partial<HookEvent>, path: s
     payload.n = typeof changed.name === 'string' ? changed.name : undefined
   if ('props' in changed) payload.p = changed.props ?? undefined
   return typeof changed.path === 'string' && changed.path.startsWith('/') ? changed.path.slice(0, 500) : path
+}
+
+/**
+ * `beforeIngest` for a goal that does not come through `ingest()`: the event to store, cleaned like client input, or
+ * null to drop it.
+ */
+export async function hookGoal(ctx: Context, event: HookEvent): Promise<HookEvent | null> {
+  if (!ctx.hooks.beforeIngest) return event
+  const changed = await runHook('beforeIngest', ctx.hooks.beforeIngest, { ...event })
+  if (changed === null) return null
+  if (!changed || typeof changed !== 'object') return event
+  return {
+    ...event,
+    name: ('name' in changed ? clip(changed.name, 100) : null) ?? event.name,
+    path: typeof changed.path === 'string' && changed.path.startsWith('/') ? changed.path.slice(0, 500) : event.path,
+    props: 'props' in changed ? cleanProps(changed.props) : event.props,
+  }
 }
 
 /** Validates and stores one tracker event. Shared by `POST /event` and `analytik.ingest()`. */

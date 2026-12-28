@@ -100,19 +100,19 @@
     "path": "dist/server.js",
     "ignore": ["hono"],
     "gzip": true,
-    "limit": "77.1 kB"
+    "limit": "78.2 kB"
   },
   {
     "name": "D1 storage",
     "path": "dist/storage/d1.js",
     "gzip": true,
-    "limit": "3.05 kB"
+    "limit": "3.1 kB"
   },
   {
     "name": "Postgres storage",
     "path": "dist/storage/postgres.js",
     "gzip": true,
-    "limit": "3.55 kB"
+    "limit": "3.6 kB"
   },
   {
     "name": "Payment adapters",
@@ -134,6 +134,6 @@
     "path": "dist/migrate.js",
     "ignore": ["postgres"],
     "gzip": true,
-    "limit": "9.55 kB"
+    "limit": "9.6 kB"
   }
 ]

@@ -1,5 +1,5 @@
 import { fromBase64, hmacSha256, timingSafeEqual, toBase64 } from '../shared/crypto'
-import type { PaymentInput } from '../shared/types'
+import type { PaymentInput, SubscriptionStart } from '../shared/types'
 import {
   type WebhookRequest,
   attributionFrom,
@@ -73,4 +73,18 @@ export function toPayment(event: unknown): PaymentInput | null {
     })
   }
   return null
+}
+
+/** A subscription's payment of nothing, which is how Dodo records the start of a free trial. */
+export function toSubscriptionStart(event: unknown): SubscriptionStart | null {
+  const { type, data: rawData, timestamp: sentAt } = object(event)
+  const data = object(rawData)
+  const subscriptions = Array.isArray(data.subscription_ids) ? (data.subscription_ids as unknown[]) : []
+  const subscriptionId = string(data.subscription_id) ?? string(subscriptions[0])
+  if (type !== 'payment.succeeded' || number(data.total_amount) !== 0 || !subscriptionId) return null
+  return compact({
+    subscriptionId,
+    ...attributionFrom({ ...object(object(data.customer).metadata), ...object(data.metadata) }),
+    ts: timestamp(data.created_at) ?? timestamp(sentAt),
+  })
 }

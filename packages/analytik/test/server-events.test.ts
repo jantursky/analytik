@@ -62,6 +62,33 @@ describe.each(storageKinds())('POST /v1/events on %s', (kind) => {
     ])
   })
 
+  it('keeps events without an address or key apart and groups them by key', async () => {
+    await setup()
+    const goal = { type: 'goal', name: 'signup', url: 'https://example.com/' }
+    for (let batch = 0; batch < 6; batch++) {
+      const response = await post(Array.from({ length: 100 }, () => goal))
+      expect(await response.json()).toMatchObject({ accepted: 100 })
+    }
+    const counted = async () => {
+      const [row] = await server.rows<{ goals: number | string; visitors: number | string }>(
+        "SELECT COUNT(*) AS goals, COUNT(DISTINCT visitor_id) AS visitors FROM events WHERE type = 'goal'",
+      )
+      return [Number(row?.goals), Number(row?.visitors)]
+    }
+    expect(await counted()).toEqual([600, 600])
+    // A user agent alone names nobody either.
+    await post([
+      { ...goal, userAgent: CHROME },
+      { ...goal, userAgent: CHROME },
+    ])
+    expect(await counted()).toEqual([602, 602])
+    await post([
+      { ...goal, visitorKey: 'user-1' },
+      { ...goal, visitorKey: 'user-1' },
+    ])
+    expect(await counted()).toEqual([604, 603])
+  }, 60_000)
+
   it('takes a batch, reports each event and rejects too many', async () => {
     await setup()
     const response = await post([

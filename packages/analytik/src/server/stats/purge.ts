@@ -12,6 +12,7 @@ export async function purgeBefore(ctx: Context, siteId: string, before: number):
   await storage.run('DELETE FROM bot_counts WHERE site_id = ? AND slot < ?', [siteId, before])
   await storage.run('DELETE FROM vitals WHERE site_id = ? AND ts < ?', [siteId, before])
   await storage.run('DELETE FROM payment_claims WHERE site_id = ? AND ts < ?', [siteId, before])
+  await storage.run('DELETE FROM subscription_starts WHERE site_id = ? AND ts < ?', [siteId, before])
   await storage.run(
     `UPDATE payments SET email = NULL, name = NULL, customer_id = NULL, visitor_id = NULL, session_id = NULL
      WHERE site_id = ? AND ts < ?`,
@@ -40,6 +41,7 @@ const DELETES = [
   { table: 'bot_counts', column: 'slot' },
   { table: 'vitals', column: 'ts' },
   { table: 'payment_claims', column: 'ts' },
+  { table: 'subscription_starts', column: 'ts' },
 ] as const
 
 const SCRUBBED = 'email = NULL, name = NULL, customer_id = NULL, visitor_id = NULL, session_id = NULL'

@@ -50,6 +50,37 @@ export function geoFromRequest(request: Request): Geo | null {
   }
 }
 
+/** The header `createProxyHandler` states the visitor's location in: URL-encoded JSON, `null` when it knows none. */
+export const PROXY_GEO = 'x-analytik-geo'
+
+function proxyGeo(value: string): Geo | null {
+  let geo: unknown
+  try {
+    geo = JSON.parse(decodeURIComponent(value))
+  } catch {
+    return null
+  }
+  const { country, region, city, lat, lon } = (geo ?? {}) as Record<string, unknown>
+  const text = (field: unknown) => (typeof field === 'string' && field ? field.slice(0, 100) : null)
+  if (!text(country)) return null
+  return {
+    country: text(country),
+    region: text(region),
+    city: text(city),
+    lat: coordinate(lat, 90),
+    lon: coordinate(lon, 180),
+  }
+}
+
+/**
+ * The visitor's location as the server reads it. A trusted proxy (`trustProxy: 'forwarded'`) that states one wins
+ * over the edge headers, which then describe the proxy: also when it states that it knows none.
+ */
+export function visitorGeo(request: Request, trust: TrustProxy): Geo | null {
+  const stated = trust === 'forwarded' ? request.headers.get(PROXY_GEO) : null
+  return stated === null ? geoFromRequest(request) : proxyGeo(stated)
+}
+
 const IP = /^[\da-f:.]{2,45}$/i
 const PRIVATE_IP = /^(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|::1$|f[cd]|fe80:)/i
 

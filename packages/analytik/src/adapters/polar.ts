@@ -1,4 +1,4 @@
-import type { PaymentInput } from '../shared/types'
+import type { PaymentInput, SubscriptionStart } from '../shared/types'
 import { verify as verifyStandardWebhook } from './dodo'
 import { type WebhookRequest, attributionFrom, compact, number, object, string, timestamp } from './shared'
 
@@ -59,4 +59,13 @@ export function toPayment(event: unknown): PaymentInput | null {
     })
   }
   return null
+}
+
+/** A subscription created on a trial (`subscription.created` with the status `trialing`). */
+export function toSubscriptionStart(event: unknown): SubscriptionStart | null {
+  const { type, data: rawData } = object(event)
+  const data = object(rawData)
+  const subscriptionId = string(data.id)
+  if (type !== 'subscription.created' || data.status !== 'trialing' || !subscriptionId) return null
+  return compact({ subscriptionId, ...attributionFrom(object(data.metadata)), ts: timestamp(data.created_at) })
 }

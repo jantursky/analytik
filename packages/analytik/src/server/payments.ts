@@ -1,5 +1,5 @@
 import { isId } from '../shared/ids'
-import type { Payment, PaymentInput, PaymentKind, PaymentMatch } from '../shared/types'
+import type { Payment, PaymentInput, PaymentKind, PaymentMatch, SubscriptionStart } from '../shared/types'
 import { clip } from '../shared/url'
 import type { Statement } from '../storage/types'
 import { type VisitMatch, attribute } from './attribution'
@@ -166,7 +166,7 @@ async function unrecordedRefund(
  * known elsewhere: a visitor seen only on another site, or a renewal of a customer or subscription that another site
  * sold. Unclear payments stay, so a single-site setup is unchanged.
  */
-export async function belongsElsewhere(ctx: Context, site: SiteRecord, input: PaymentInput): Promise<boolean> {
+export async function belongsElsewhere(ctx: Context, site: SiteRecord, input: Partial<PaymentInput>): Promise<boolean> {
   if (typeof input.siteId === 'string' && input.siteId) return input.siteId !== site.id
   const { storage } = ctx
   if (isId(input.visitorId)) {
@@ -185,9 +185,41 @@ export async function belongsElsewhere(ctx: Context, site: SiteRecord, input: Pa
       `SELECT DISTINCT site_id FROM payments WHERE kind = 'payment' AND (${keys.map(([column]) => `${column} = ?`).join(' OR ')}) LIMIT 50`,
       keys.map(([, value]) => value),
     )
+    // A trial another site started has no payment yet: its first one is that site's.
+    if (subscriptionId) {
+      rows.push(
+        ...(await storage.query<{ site_id: string }>(
+          'SELECT site_id FROM subscription_starts WHERE subscription_id = ? LIMIT 50',
+          [subscriptionId],
+        )),
+      )
+    }
     if (rows.length > 0 && !rows.some((row) => row.site_id === site.id)) return true
   }
   return false
+}
+
+/**
+ * Remembers a subscription that started without a payment. The visitor is taken from the session when only that was
+ * named, so erasing the visitor removes the start too.
+ */
+export async function recordSubscriptionStart(ctx: Context, site: SiteRecord, start: SubscriptionStart): Promise<void> {
+  const subscriptionId = clip(start.subscriptionId, 200)
+  if (!subscriptionId) return
+  const sessionId = isId(start.sessionId) ? start.sessionId : null
+  let visitorId = isId(start.visitorId) ? start.visitorId : null
+  if (!visitorId && sessionId) {
+    const [session] = await ctx.storage.query<{ visitor_id: string }>(
+      'SELECT visitor_id FROM sessions WHERE site_id = ? AND id = ?',
+      [site.id, sessionId],
+    )
+    visitorId = session?.visitor_id ?? null
+  }
+  await ctx.storage.run(
+    `INSERT INTO subscription_starts (site_id, subscription_id, visitor_id, session_id, ts) VALUES (?, ?, ?, ?, ?)
+     ON CONFLICT DO NOTHING`,
+    [site.id, subscriptionId, visitorId, sessionId, start.ts ?? ctx.now()],
+  )
 }
 
 /**

@@ -140,7 +140,7 @@ if (result.status !== 202) console.warn(result.error)
 
 ### trackPageview and trackGoal
 
-Typed calls for backends, so you do not build the tracker's payload by hand. Both take `site` (the site id), `url` (the page as a full URL), optional `props`, and optional `request`: with it, its address, user agent, location and Do Not Track decide who the visitor is and whether the event is dropped, exactly as for the tracker. Without it the call counts as your own backend and skips the crawler check. `trackPageview` also takes `referrer`, `trackGoal` takes the goal `name`. For a `persistent` site pass `visitorId` and `sessionId` from the browser's cookies; without both the event counts as `strict`. The result is an `IngestResult`; a rejected one has a stable `code`.
+Typed calls for backends, so you do not build the tracker's payload by hand. Both take `site` (the site id), `url` (the page as a full URL), optional `props`, and optional `request`: with it, its address, user agent, location and Do Not Track decide who the visitor is and whether the event is dropped, exactly as for the tracker. Without it the call counts as your own backend and skips the crawler check. `visitorKey`, any stable text such as a user id, makes events with the same key one visitor within the visitor window and is stored only as a salted hash; a call with no request, key or ids counts as a visitor of its own. `trackPageview` also takes `referrer`, `trackGoal` takes the goal `name`. For a `persistent` site pass `visitorId` and `sessionId` from the browser's cookies; without both the event counts as `strict`. The result is an `IngestResult`; a rejected one has a stable `code`.
 
 ```ts
 export async function POST(request: Request) {

@@ -33,6 +33,7 @@ curl -X POST https://stats.example.com/api/v1/events \
 | `referrer`               | Where the visitor came from, for the source of a new visit.                                                                                                          |
 | `ip`, `userAgent`        | The visitor's address and browser. They tell visitors apart in `strict` and `enriched` mode and are never stored. Without a user agent the crawler check is skipped. |
 | `doNotTrack`             | `true` when the visitor sent Do Not Track or Global Privacy Control; the event is then counted in `strict` mode.                                                     |
+| `visitorKey`             | Any stable text you know the person by, such as a user id, up to 200 characters. See [Who the visitor is](#who-the-visitor-is).                                      |
 | `visitorId`, `sessionId` | For a `persistent` site, the ids the browser holds. Send both or neither.                                                                                            |
 | `timestamp`              | When it happened, in milliseconds or ISO 8601. Not more than a day old and not in the future. Default now.                                                           |
 | `idempotencyKey`         | Up to 128 characters. An event sent again with the same key within a day is recorded once, so a retry is safe. A refused event does not use up its key.              |
@@ -46,6 +47,20 @@ The site's rules apply as they do to the tracker: a paused site, ignored address
 `status` is `accepted`, `duplicate`, `filtered` (with `filtered` naming the reason, such as `paused` or `path-rule`) or `error` (with `error` and `code`). A single event that is refused answers with its own status, such as 400 or 403. In a batch the request succeeds and each result carries its own error.
 
 The key is trusted to name the visitor's address and browser, so keep it on your server.
+
+## Who the visitor is
+
+An event is matched to a visitor by the first of these it carries:
+
+- `visitorId` and `sessionId`, on a `persistent` site.
+- `visitorKey`: events of one site with the same key are one visitor within the visitor window, whatever address they come from. Only a salted hash of the key is kept, never its text.
+- `ip` and `userAgent`, or the `request` of a call from code.
+
+An event with none of them, such as a webhook that only says a sign-up happened, counts as a visitor and session of its own. Send a `visitorKey` to tie the events of one person together.
+
+```ts
+await analytik.trackGoal({ site: 'SITE_ID', url: 'https://example.com/', name: 'renewal', visitorKey: user.id })
+```
 
 ## From code
 

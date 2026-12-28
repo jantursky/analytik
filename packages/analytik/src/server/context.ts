@@ -1,7 +1,7 @@
 import { cryptoRandom, type RandomBytes } from '../shared/ids'
 import type { PrivacyMode } from '../shared/types'
 import type { Storage } from '../storage/types'
-import { clientIpFrom } from './request'
+import { clientIpFrom, visitorGeo } from './request'
 import type { EmailOptions } from './email/types'
 import { type AhrefsConfig, ahrefsConfig } from './ahrefs-config'
 import { type SearchConsoleConfig, searchConsoleConfig } from './search-console-config'
@@ -20,7 +20,7 @@ export interface Context {
   keepQuery: string[]
   respectDoNotTrack: boolean
   allowedOrigins: AllowedOrigins
-  geo: ((request: Request) => Geo | null | Promise<Geo | null>) | undefined
+  geo: (request: Request) => Geo | null | Promise<Geo | null>
   clientIp: (request: Request) => string | null
   debug: boolean
   /** Owner emails; undefined when no sender is configured. */
@@ -88,7 +88,7 @@ export function createContext(options: CreateAnalytikOptions): Context {
     keepQuery: (options.privacy?.keepQuery ?? []).map((key) => key.toLowerCase()),
     respectDoNotTrack: options.privacy?.respectDoNotTrack ?? true,
     allowedOrigins: options.allowedOrigins ?? 'site-domains',
-    geo: options.geo,
+    geo: options.geo ?? ((request) => visitorGeo(request, trustProxy)),
     clientIp: options.clientIp ?? ((request) => clientIpFrom(request, trustProxy)),
     debug: options.debug === true,
     email: options.email,

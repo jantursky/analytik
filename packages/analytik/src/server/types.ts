@@ -247,6 +247,11 @@ export interface IngestInput {
   /** When the event happened, in Unix milliseconds. Default now; only a backend replaying events passes it. */
   at?: number
   /**
+   * Any stable text a backend knows one person by, such as a user id. It stands for the address and user agent in
+   * the visitor hash, so events with the same key are one visitor within the visitor window. Never stored.
+   */
+  visitorKey?: string
+  /**
    * Takes work that may finish after the response (the hourly retention purge), such as `waitUntil` on Workers.
    * Without it, `ingest()` waits for the work.
    */
@@ -275,6 +280,12 @@ export interface TrackOptions {
   /** For a `persistent` site: the ids the browser holds in its cookies. Without both, the event counts as `strict`. */
   visitorId?: string
   sessionId?: string
+  /**
+   * Any stable text you know the person by, such as a user id. Events of one site with the same key are one visitor
+   * within the visitor window, with or without `request`. Only its salted hash is stored. At most 200 characters.
+   * Without a key, a request or ids, each event counts as a visitor of its own.
+   */
+  visitorKey?: string
   /** Takes work that may finish after the response, such as `waitUntil` on Workers. */
   defer?: (work: Promise<unknown>) => void
 }

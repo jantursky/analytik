@@ -63,18 +63,33 @@ Server-side goals work the same way, with `POST /api/v1/goals` and `{ "name": "t
 
 Analytik verifies and maps provider webhooks itself. For each provider, create a webhook that points to your server and paste its signing secret into the site's settings (Webhooks). The URL has the form `https://analytics.example.com/api/webhooks/PROVIDER/SITE_ID`, where `PROVIDER` is `stripe`, `dodo`, `lemonsqueezy`, `paddle`, `polar`, `razorpay`, `creem` or `gumroad`. Requests that fail verification are rejected.
 
-| Provider      | Events used                                                       | Signature                       |
-| ------------- | ----------------------------------------------------------------- | ------------------------------- |
-| Stripe        | `checkout.session.completed`, `invoice.paid`, `charge.refunded`   | HMAC-SHA256, `Stripe-Signature` |
-| Dodo Payments | `payment.succeeded`, `refund.succeeded`                           | Standard Webhooks               |
-| Lemon Squeezy | `order_created`, `subscription_payment_success`, `order_refunded` | `X-Signature`                   |
-| Paddle        | `transaction.completed`, `adjustment.updated` (approved refunds)  | `Paddle-Signature`              |
-| Polar         | `order.paid`, `order.refunded`                                    | Standard Webhooks               |
-| Razorpay      | `payment.captured`, `refund.processed`                            | `X-Razorpay-Signature`          |
-| Creem         | `checkout.completed`, `subscription.paid`, `refund.created`       | `creem-signature`               |
-| Gumroad       | sale pings (`refunded=true` for refunds)                          | secret in the URL (`?token=`)   |
+| Provider      | Events used                                                                               | Signature                       |
+| ------------- | ----------------------------------------------------------------------------------------- | ------------------------------- |
+| Stripe        | `checkout.session.completed`, `invoice.paid`, `charge.refunded`                           | HMAC-SHA256, `Stripe-Signature` |
+| Dodo Payments | `payment.succeeded`, `refund.succeeded`                                                   | Standard Webhooks               |
+| Lemon Squeezy | `order_created`, `subscription_created`, `subscription_payment_success`, `order_refunded` | `X-Signature`                   |
+| Paddle        | `transaction.completed`, `subscription.trialing`, `adjustment.updated` (approved refunds) | `Paddle-Signature`              |
+| Polar         | `order.paid`, `subscription.created`, `order.refunded`                                    | Standard Webhooks               |
+| Razorpay      | `payment.captured`, `refund.processed`                                                    | `X-Razorpay-Signature`          |
+| Creem         | `checkout.completed`, `subscription.trialing`, `subscription.paid`, `refund.created`      | `creem-signature`               |
+| Gumroad       | sale pings (`refunded=true` for refunds)                                                  | secret in the URL (`?token=`)   |
 
 Subscribe only to those events. Others are ignored.
+
+### Free trials
+
+A subscription that starts with a free trial counts as a new customer when it first pays, credited to the visitor named when the trial started. The start itself is not a payment. A renewal whose start was never reported stays a renewal, so subscribers from before you added the webhook are not counted as new.
+
+| Provider      | How a trial is recognised                                                                                                                                                                                                                     |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Stripe        | A [Checkout Session](https://docs.stripe.com/api/checkout/sessions/object) that opens a subscription for nothing. Its metadata is kept.                                                                                                       |
+| Paddle        | [`subscription.trialing`](https://developer.paddle.com/webhooks/subscriptions/subscription-trialing), with its `custom_data`.                                                                                                                 |
+| Lemon Squeezy | `subscription_created` with the [status `on_trial`](https://docs.lemonsqueezy.com/api/subscriptions), with the checkout's custom data.                                                                                                        |
+| Polar         | [`subscription.created`](https://polar.sh/docs/integrate/webhooks/events) with the status `trialing`, with its `metadata`.                                                                                                                    |
+| Creem         | [`subscription.trialing`](https://docs.creem.io/code/webhooks), with its `metadata`.                                                                                                                                                          |
+| Dodo Payments | A [payment of zero](https://docs.dodopayments.com/features/subscription) for a subscription. Dodo does not say whether it sends a webhook for it; without one, the first paid payment still counts as a new customer.                         |
+| Razorpay      | Not needed. A [trial is a later start date](https://razorpay.com/docs/payments/subscriptions/create) and its payments are not marked as renewals, so the first captured payment counts as a new customer, matched by its own notes and email. |
+| Gumroad       | Not recognised: its webhook documentation states no trial event. If the first charge after a trial is marked as recurring, it counts as a renewal.                                                                                            |
 
 ### Stripe
 

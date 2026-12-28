@@ -2,7 +2,7 @@ import { isId } from '../shared/ids'
 import { DAY, HOUR, MINUTE } from '../shared/time'
 import { clip } from '../shared/url'
 import { AnalytikError, type Context, type ErrorCode } from './context'
-import { cleanProps, ingest } from './ingest'
+import { cleanProps, ingest, type ServerInput } from './ingest'
 import type { SiteRecord } from './sites'
 import type { IngestFiltered, IngestInput } from './types'
 
@@ -19,7 +19,7 @@ export type EventOutcome =
   | { status: 'error'; error: string; code: ErrorCode; http: number }
 
 interface ParsedEvent {
-  input: IngestInput
+  input: ServerInput
   key: string | null
 }
 
@@ -67,6 +67,8 @@ function parseEvent(raw: unknown, site: SiteRecord, now: number): ParsedEvent | 
       userAgent,
       // A call with no browser behind it has no user agent to take for a crawler.
       server: userAgent === null,
+      backend: true,
+      ...(typeof event.visitorKey === 'string' && { visitorKey: event.visitorKey }),
       doNotTrack: event.doNotTrack === true,
       ...(at !== null && { at }),
     },

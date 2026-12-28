@@ -12,17 +12,18 @@ import type { WebhookRequest } from '../../adapters/shared'
 import * as stripe from '../../adapters/stripe'
 import { isId, isSiteId, randomId } from '../../shared/ids'
 import { MINUTE } from '../../shared/time'
-import type { PaymentInput, PaymentProvider } from '../../shared/types'
+import type { PaymentInput, PaymentProvider, SubscriptionStart } from '../../shared/types'
 import { clip } from '../../shared/url'
 import { createAnnotation } from '../annotations'
 import { hasAdminSession } from '../auth'
 import { AnalytikError, type Context } from '../context'
-import { SESSION_WINDOW, cleanProps, ingest, sessionUpdate } from '../ingest'
-import { belongsElsewhere, recordPayment } from '../payments'
+import { after, eventStored } from '../hooks'
+import { SESSION_WINDOW, cleanProps, hookGoal, ingest, sessionUpdate } from '../ingest'
+import { belongsElsewhere, recordPayment, recordSubscriptionStart } from '../payments'
 import { recordBots } from '../stats/bots'
 import { hashedKey, strictVisitorId } from '../privacy'
 import { hit } from '../ratelimit'
-import { doNotTrack, geoFromRequest, readText } from '../request'
+import { doNotTrack, readText } from '../request'
 import { recordEvents } from '../server-events'
 import { getSite, siteByApiKey } from '../sites'
 
@@ -40,6 +41,7 @@ const ADAPTERS: Record<
   {
     verify(request: WebhookRequest): Promise<boolean>
     toPayment(event: unknown): PaymentInput | null
+    toSubscriptionStart?(event: unknown): SubscriptionStart | null
     /** For providers that do not send JSON. */
     parse?(body: string): unknown
   }
@@ -136,7 +138,7 @@ async function recordPixel(c: HonoContext, ctx: Context): Promise<void> {
     defer: deferrer(c),
     userAgent: c.req.header('user-agent') ?? null,
     origin: pageOrigin(request),
-    geo: await (ctx.geo ?? geoFromRequest)(request),
+    geo: await ctx.geo(request),
     doNotTrack: doNotTrack(request),
     admin: await hasAdminSession(ctx, c),
   })
@@ -183,7 +185,7 @@ export function publicRoutes(app: Hono, ctx: Context): void {
       defer: deferrer(c),
       userAgent: c.req.header('user-agent') ?? null,
       origin: c.req.header('origin') ?? null,
-      geo: await (ctx.geo ?? geoFromRequest)(request),
+      geo: await ctx.geo(request),
       doNotTrack: doNotTrack(request),
       admin: await hasAdminSession(ctx, c),
     })
@@ -270,10 +272,6 @@ export function publicRoutes(app: Hono, ctx: Context): void {
     const visitorId = body.visitorId
     const email = clip(body.email, 200)?.toLowerCase() ?? null
     if (!name || (!isId(visitorId) && !email)) throw new AnalytikError('name and visitorId or email are required')
-    // A server-supplied email identifies the visitor even in strict mode: it comes from the integrator, not the browser.
-    if (isId(visitorId) && email) {
-      await ctx.storage.run('UPDATE visitors SET email = ? WHERE site_id = ? AND id = ?', [email, site.id, visitorId])
-    }
     const [session] = await ctx.storage.query<{ id: string; visitor_id: string; exit_page: string | null }>(
       `SELECT s.id, s.visitor_id, s.exit_page FROM sessions s
        WHERE s.site_id = ? AND s.visitor_id = COALESCE(?, (SELECT v.id FROM visitors v WHERE v.site_id = ? AND v.email = ?
@@ -282,8 +280,21 @@ export function publicRoutes(app: Hono, ctx: Context): void {
       [site.id, isId(visitorId) ? visitorId : null, site.id, email ?? ''],
     )
     if (!session) throw new AnalytikError('visitor not found', 404)
-    const props = cleanProps(body.props)
     const now = ctx.now()
+    const page = session.exit_page ?? '/'
+    const event = await hookGoal(ctx, {
+      siteId: site.id,
+      type: 'goal',
+      name,
+      path: page,
+      props: cleanProps(body.props),
+      ts: now,
+    })
+    if (!event) return c.json({ ok: true, filtered: 'hook' }, 202)
+    // A server-supplied email identifies the visitor even in strict mode: it comes from the integrator, not the browser.
+    if (isId(visitorId) && email) {
+      await ctx.storage.run('UPDATE visitors SET email = ? WHERE site_id = ? AND id = ?', [email, site.id, visitorId])
+    }
     await ctx.storage.batch([
       sessionUpdate(site.id, session.id, { goals: 1 }),
       {
@@ -295,12 +306,15 @@ export function publicRoutes(app: Hono, ctx: Context): void {
           session.id,
           session.visitor_id,
           now,
-          name,
-          session.exit_page,
-          props ? JSON.stringify(props) : null,
+          event.name,
+          // A session without a page view has no page: it stays empty unless a hook named one.
+          event.path === page ? session.exit_page : event.path,
+          event.props ? JSON.stringify(event.props) : null,
         ],
       },
     ])
+    const stored = { ...event, visitorId: session.visitor_id, sessionId: session.id }
+    await after(deferrer(c), eventStored(ctx, site, stored))
     return c.json({ ok: true, visitorId: session.visitor_id, sessionId: session.id })
   })
 
@@ -323,9 +337,11 @@ export function publicRoutes(app: Hono, ctx: Context): void {
     } catch {
       throw new AnalytikError('body must be JSON')
     }
+    const start = adapter.toSubscriptionStart?.(event)
+    if (start && !(await belongsElsewhere(ctx, site, start))) await recordSubscriptionStart(ctx, site, start)
     const input = adapter.toPayment(event)
     // Every other event type is acknowledged so the provider doesn't retry it.
-    if (!input) return c.json({ ok: true, ignored: true })
+    if (!input) return c.json(start ? { ok: true } : { ok: true, ignored: true })
     // One provider account can feed several sites, each with its own webhook; a site keeps only its own payments.
     if (await belongsElsewhere(ctx, site, input)) return c.json({ ok: true, ignored: true })
     const { duplicate } = await recordPayment(ctx, site, input, provider, deferrer(c))

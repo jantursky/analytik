@@ -1,11 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
+import * as creem from '../src/adapters/creem'
 import * as dodo from '../src/adapters/dodo'
 import * as lemonsqueezy from '../src/adapters/lemonsqueezy'
+import * as paddle from '../src/adapters/paddle'
+import * as polar from '../src/adapters/polar'
 import * as stripe from '../src/adapters/stripe'
 import { hmacSha256, toBase64, toHex } from '../src/shared/crypto'
 import type { Site } from '../src/shared/types'
-import { START, type TestServer, testServer } from './helpers/server'
+import { PASSWORD, START, type TestServer, testServer } from './helpers/server'
 
 const seconds = Math.floor(START / 1000)
 
@@ -42,6 +45,34 @@ describe('stripe', () => {
     expect(await stripe.verify({ headers, body, secret, now: START + 301_000 })).toBe(false)
     expect(await stripe.verify({ headers: new Headers(), body, secret })).toBe(false)
     expect(await stripe.verify({ headers: new Headers({ 'stripe-signature': 'v1=abc' }), body, secret })).toBe(false)
+  })
+
+  it('recognises a checkout that started a subscription without charging', () => {
+    const session = {
+      id: 'cs_trial',
+      amount_total: 0,
+      payment_status: 'no_payment_required',
+      subscription: 'sub_1',
+      client_reference_id: 'visitor-0001',
+      metadata: { analytik_session_id: 'session-0001' },
+      created: seconds,
+    }
+    const event = (object: Record<string, unknown>, type = 'checkout.session.completed') => ({ type, data: { object } })
+    expect(stripe.toSubscriptionStart(event(session))).toEqual({
+      subscriptionId: 'sub_1',
+      visitorId: 'visitor-0001',
+      sessionId: 'session-0001',
+      ts: seconds * 1000,
+    })
+    expect(stripe.toPayment(event(session))).toBeNull()
+    for (const other of [
+      event({ ...session, amount_total: 4900, payment_status: 'paid' }),
+      event({ ...session, subscription: null }),
+      event({ ...session, payment_status: 'unpaid' }),
+      event(session, 'invoice.paid'),
+    ]) {
+      expect(stripe.toSubscriptionStart(other)).toBeNull()
+    }
   })
 
   it('maps completed checkouts', () => {
@@ -396,6 +427,95 @@ describe('POST /webhooks/:provider/:siteId', () => {
     return (await response.json()) as { duplicate?: boolean; ignored?: boolean }
   }
 
+  describe('a Stripe trial', () => {
+    const send = async (type: string, object: Record<string, unknown>, siteId = site.id) => {
+      const body = JSON.stringify({ type, data: { object } })
+      const response = await post(`/webhooks/stripe/${siteId}`, body, await stripeHeaders('whsec_stripe', body))
+      return (await response.json()) as Record<string, unknown>
+    }
+    const checkout = (metadata: Record<string, string> = {}) =>
+      send('checkout.session.completed', {
+        id: 'cs_trial',
+        amount_total: 0,
+        currency: 'usd',
+        payment_status: 'no_payment_required',
+        subscription: 'sub_1',
+        customer: 'cus_1',
+        metadata,
+        created: seconds,
+      })
+    const invoice = (id: string, days: number, siteId = site.id) =>
+      send(
+        'invoice.paid',
+        {
+          id,
+          amount_paid: 900,
+          currency: 'usd',
+          customer: 'cus_1',
+          subscription: 'sub_1',
+          billing_reason: 'subscription_cycle',
+          created: seconds + days * 86_400,
+        },
+        siteId,
+      )
+    const payments = () =>
+      server.rows<{ id: string; renewal: number; visitor_id: string | null; session_id: string | null }>(
+        'SELECT id, renewal, visitor_id, session_id FROM payments ORDER BY ts',
+      )
+    const visit = async (session: string, at: number) => {
+      server.now = at
+      await server.event({
+        w: site.id,
+        t: 'pageview',
+        u: 'https://example.com/',
+        m: 'persistent',
+        vid: 'visitor-0001',
+        sid: session,
+      })
+    }
+
+    it('counts the first paid invoice as a new customer of the visit that started it', async () => {
+      await visit('session-0001', START - 60_000)
+      expect(await checkout({ analytik_visitor_id: 'visitor-0001' })).toEqual({ ok: true })
+      expect(await payments()).toEqual([])
+      await visit('session-0002', START + 5 * 86_400_000)
+      server.now = START
+      await invoice('in_1', 0)
+      await invoice('in_2', 30)
+      expect(await payments()).toEqual([
+        { id: 'in_1', renewal: 0, visitor_id: 'visitor-0001', session_id: 'session-0001' },
+        // A renewal is credited as before: to the latest visit.
+        { id: 'in_2', renewal: 1, visitor_id: 'visitor-0001', session_id: 'session-0002' },
+      ])
+    })
+
+    it('is a new customer without a named visitor', async () => {
+      await checkout()
+      await invoice('in_1', 0)
+      expect(await payments()).toEqual([{ id: 'in_1', renewal: 0, visitor_id: null, session_id: null }])
+    })
+
+    it('leaves a renewal without a recorded start as a renewal', async () => {
+      await invoice('in_9', 0)
+      expect(await payments()).toEqual([{ id: 'in_9', renewal: 1, visitor_id: null, session_id: null }])
+    })
+
+    it('stays with the site it started on and goes with it', async () => {
+      const { site: other } = await server.createSite({ domain: 'other.example.org' })
+      await server.admin(`/sites/${other.id}`, {
+        method: 'PATCH',
+        json: { webhookSecrets: { stripe: 'whsec_stripe' } },
+      })
+      await checkout()
+      expect(await invoice('in_1', 0, other.id)).toEqual({ ok: true, ignored: true })
+      await server.admin(`/sites/${site.id}`, {
+        method: 'DELETE',
+        json: { confirm: 'example.com', password: PASSWORD },
+      })
+      expect(await server.rows('SELECT * FROM subscription_starts')).toEqual([])
+    })
+  })
+
   it("keeps a shared Stripe account's payments on the site they belong to", async () => {
     const { site: other } = await server.createSite({ privacyMode: 'persistent', domain: 'other.example.org' })
     await server.admin(`/sites/${other.id}`, { method: 'PATCH', json: { webhookSecrets: { stripe: 'whsec_stripe' } } })
@@ -578,5 +698,53 @@ describe('POST /webhooks/:provider/:siteId', () => {
     expect((await post(`/webhooks/stripe/${site.id}`, huge, headers)).status).toBe(413)
     await server.admin(`/sites/${site.id}`, { method: 'PATCH', json: { webhookSecrets: { stripe: null } } })
     expect((await post(`/webhooks/stripe/${site.id}`, body, headers)).status).toBe(400)
+  })
+})
+
+describe('trial starts of other providers', () => {
+  const created = '2026-03-16T12:00:00Z'
+  const ids = { analytik_visitor_id: 'visitor-0001' }
+  const start = { subscriptionId: 'sub_1', visitorId: 'visitor-0001', ts: START }
+
+  it.each([
+    [
+      'paddle',
+      paddle.toSubscriptionStart,
+      { event_type: 'subscription.trialing', data: { id: 'sub_1', custom_data: ids, started_at: created } },
+      { event_type: 'subscription.activated', data: { id: 'sub_1' } },
+    ],
+    [
+      'lemonsqueezy',
+      lemonsqueezy.toSubscriptionStart,
+      {
+        meta: { event_name: 'subscription_created', custom_data: ids },
+        data: { id: 'sub_1', attributes: { status: 'on_trial', created_at: created } },
+      },
+      { meta: { event_name: 'subscription_created' }, data: { id: 'sub_1', attributes: { status: 'active' } } },
+    ],
+    [
+      'polar',
+      polar.toSubscriptionStart,
+      { type: 'subscription.created', data: { id: 'sub_1', status: 'trialing', metadata: ids, created_at: created } },
+      { type: 'subscription.created', data: { id: 'sub_1', status: 'active' } },
+    ],
+    [
+      'creem',
+      creem.toSubscriptionStart,
+      { eventType: 'subscription.trialing', object: { id: 'sub_1', metadata: ids, created_at: created } },
+      { eventType: 'subscription.active', object: { id: 'sub_1' } },
+    ],
+    [
+      'dodo',
+      dodo.toSubscriptionStart,
+      {
+        type: 'payment.succeeded',
+        data: { total_amount: 0, subscription_id: 'sub_1', metadata: ids, created_at: created },
+      },
+      { type: 'payment.succeeded', data: { total_amount: 900, subscription_id: 'sub_1' } },
+    ],
+  ])('%s', (_, toSubscriptionStart, trial, other) => {
+    expect(toSubscriptionStart(trial)).toEqual(start)
+    expect(toSubscriptionStart(other)).toBeNull()
   })
 })

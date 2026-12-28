@@ -6,6 +6,22 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- `visitorKey` groups backend events of one person into one visitor.
+
+### Changed
+
+- Visitor, new customer and country numbers can change from this version, because some were recorded wrong.
+- Server and storage size limits are slightly higher (server 78.2 kB).
+
+### Fixed
+
+- Backend events that name no visitor no longer count as one visitor, and are no longer dropped after many of them.
+- Goals sent to `POST /v1/goals` now run hooks and goal webhooks.
+- The first payment after a free trial counts as a new customer, credited to the visit that started the trial.
+- The first-party proxy records the visitor's country instead of its own.
+
 ## [1.50.1]
 
 ### Fixed

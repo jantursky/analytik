@@ -40,6 +40,12 @@ describe.each(storageKinds())('erasing one visitor on %s', (kind) => {
       server.now,
     ])
 
+  const trial = (subscription: string, visitor: string) =>
+    server.storage.run(
+      'INSERT INTO subscription_starts (site_id, subscription_id, visitor_id, ts) VALUES (?, ?, ?, ?)',
+      [site.id, subscription, visitor, server.now],
+    )
+
   const erase = (query: string) =>
     server.adminJson<EraseResult>(`/sites/${site.id}/visitors?${query}`, { method: 'DELETE' })
 
@@ -57,11 +63,14 @@ describe.each(storageKinds())('erasing one visitor on %s', (kind) => {
     await payment('pay_a', 'visitor-a', 'ann@example.com')
     await claim('pay_a', 'visitor-a')
     await payment('pay_b', 'visitor-b', 'bob@example.com', 500)
+    await trial('sub_a', 'visitor-a')
+    await trial('sub_b', 'visitor-b')
 
     const result = await erase('visitor=visitor-a')
     expect(result).toEqual({ events: 2, sessions: 1, visitors: 1, payments: 1, claims: 1 })
     expect(await counts('visitor-a')).toEqual({ events: 0, sessions: 0, visitors: 0, claims: 0 })
     expect((await counts('visitor-b')).events).toBeGreaterThan(0)
+    expect(await server.rows('SELECT subscription_id FROM subscription_starts')).toEqual([{ subscription_id: 'sub_b' }])
 
     // The payment stays for the revenue numbers, with nothing that points at the person.
     const [paid] = await server.rows('SELECT * FROM payments WHERE id = ?', ['pay_a'])
@@ -177,9 +186,9 @@ describe('every table that points at a visitor is covered by erasure', () => {
         const columns = await server.rows<{ name: string }>(`PRAGMA table_info(${name})`)
         if (columns.some((column) => column.name === 'visitor_id')) withVisitor.push(name)
       }
-      // events, sessions, payments and payment_claims are handled in server/stats/erase.ts; a new table with a
+      // events, sessions, payments, payment_claims and subscription_starts are handled in server/stats/erase.ts; a new table with a
       // visitor_id column must be added there and to this list.
-      expect(withVisitor.sort()).toEqual(['events', 'payment_claims', 'payments', 'sessions'])
+      expect(withVisitor.sort()).toEqual(['events', 'payment_claims', 'payments', 'sessions', 'subscription_starts'])
     } finally {
       await server.close()
     }

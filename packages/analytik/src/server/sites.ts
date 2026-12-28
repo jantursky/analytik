@@ -409,6 +409,7 @@ export async function deleteSite(ctx: Context, id: string): Promise<void> {
       'visitors',
       'payments',
       'payment_claims',
+      'subscription_starts',
       'funnels',
       'bot_counts',
       'share_links',

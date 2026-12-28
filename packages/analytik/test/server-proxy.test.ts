@@ -48,6 +48,49 @@ describe('createProxyHandler', () => {
     expect(await server.rows('SELECT id FROM sessions')).toHaveLength(1)
   })
 
+  it('passes on the visitor’s location, which a server behind a trusted proxy stores', async () => {
+    server = await testServer('memory', { trustProxy: 'forwarded' })
+    const { site } = await server.createSite()
+    // The server sits on Cloudflare, so its own headers describe the proxy, in the United States.
+    const fromUnitedStates = async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = new Request(input, init)
+      request.headers.set('cf-ipcountry', 'US')
+      return await server.analytik.app.fetch(request)
+    }
+    const proxy = createProxyHandler({ target: TARGET, trustProxy: 'cloudflare', fetch: fromUnitedStates })
+    const visit = (ip: string, headers: Record<string, string>) =>
+      proxy(
+        new Request('https://example.com/stats/event', {
+          method: 'POST',
+          headers: { 'user-agent': CHROME, origin: 'https://example.com', 'cf-connecting-ip': ip, ...headers },
+          body: JSON.stringify({ w: site.id, t: 'pageview', u: 'https://example.com/' }),
+        }),
+      )
+    const countries = async () =>
+      (await server.rows<{ country: string | null }>('SELECT country FROM sessions ORDER BY visitor_id')).map(
+        (row) => row.country,
+      )
+    await visit('203.0.113.1', { 'cf-ipcountry': 'SK' })
+    expect(await countries()).toEqual(['SK'])
+    await server.storage.run('DELETE FROM sessions')
+    await visit('203.0.113.2', {})
+    expect(await countries()).toEqual([null])
+    await server.storage.run('DELETE FROM sessions')
+    // A location the browser states itself is replaced.
+    await visit('203.0.113.3', { 'x-analytik-geo': encodeURIComponent('{"country":"DE"}'), 'cf-ipcountry': 'SK' })
+    expect(await countries()).toEqual(['SK'])
+  })
+
+  it('ignores a stated location when the server does not trust a proxy', async () => {
+    server = await testServer('memory', { trustProxy: 'cloudflare' })
+    const { site } = await server.createSite()
+    await server.event(
+      { w: site.id, t: 'pageview', u: 'https://example.com/' },
+      { 'x-analytik-geo': encodeURIComponent('{"country":"DE"}'), 'cf-ipcountry': 'SK' },
+    )
+    expect(await server.rows('SELECT country FROM sessions')).toEqual([{ country: 'SK' }])
+  })
+
   it('answers the preflight, keeps the server’s status and refuses other paths, methods and big bodies', async () => {
     server = await testServer('memory', { trustProxy: 'forwarded' })
     const { site } = await server.createSite()

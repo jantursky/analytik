@@ -1,4 +1,4 @@
-import { clientIpFrom } from './request'
+import { PROXY_GEO, clientIpFrom, geoFromRequest } from './request'
 import type { TrustProxy } from './types'
 
 export interface ProxyOptions {
@@ -46,7 +46,7 @@ const json = (status: number, error: string, code: string): Response =>
 /**
  * A handler for a route on your own domain (`/stats/event`, `/stats/attribution`) that passes tracker requests on to
  * the analytik server. Blockers match third-party hosts, so the tracker keeps working, and the visitor's address and
- * browser reach the server, so the visitor id is the visitor's and not the proxy's. Mount it in any framework that
+ * browser and location reach the server, so they are the visitor's and not the proxy's. Mount it in any framework that
  * hands you a `Request`.
  */
 export function createProxyHandler(options: ProxyOptions): (request: Request) => Promise<Response> {
@@ -68,6 +68,8 @@ export function createProxyHandler(options: ProxyOptions): (request: Request) =>
     // Replaces whatever the browser sent: the server reads the last address, and only this one is known to be real.
     const ip = addressOf(request)
     if (ip) headers.set('x-forwarded-for', ip)
+    // Always sent, so the server never takes the proxy's own location for the visitor's.
+    headers.set(PROXY_GEO, encodeURIComponent(JSON.stringify(geoFromRequest(request))))
 
     let body: ArrayBuffer | undefined
     if (request.method === 'POST') {

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { ERROR_CODES } from '../src/server/context'
+import { DAY, MINUTE } from '../src/shared/time'
 import type { BreakdownRow } from '../src/shared/types'
 import { storageKinds } from './helpers/databases'
 import { CHROME, type TestServer, testServer } from './helpers/server'
@@ -67,6 +68,38 @@ describe.each(storageKinds())('server-side tracking on %s', (kind) => {
       sessionId: 'session-0001',
     })
     expect(ok).toMatchObject({ status: 202, visitorId: 'visitor-0001' })
+  })
+
+  it('counts each call that names no visitor as a visitor of its own', async () => {
+    server = await testServer(kind)
+    const siteId = (await server.createSite()).site.id
+    for (let index = 0; index < 600; index++) {
+      const result = await server.analytik.trackGoal({ site: siteId, name: 'signup', url: 'https://example.com/' })
+      expect(result).not.toHaveProperty('filtered')
+    }
+    const [row] = await server.rows<{ goals: number | string; visitors: number | string }>(
+      "SELECT COUNT(*) AS goals, COUNT(DISTINCT visitor_id) AS visitors FROM events WHERE type = 'goal'",
+    )
+    expect([Number(row?.goals), Number(row?.visitors)]).toEqual([600, 600])
+  }, 60_000)
+
+  it('makes calls with one visitor key one visitor, without keeping the key', async () => {
+    server = await testServer(kind)
+    const siteId = (await server.createSite()).site.id
+    const call = { site: siteId, url: 'https://example.com/pricing', visitorKey: 'user-4711-secret' }
+    const view = await server.analytik.trackPageview(call)
+    server.advance(29 * MINUTE)
+    const goal = await server.analytik.trackGoal({ ...call, name: 'signup', request: visitor('198.51.100.4') })
+    expect(goal).toEqual(view)
+    const other = await server.analytik.trackGoal({ ...call, name: 'signup', visitorKey: 'user-4712' })
+    expect((other as { visitorId: string }).visitorId).not.toBe((view as { visitorId: string }).visitorId)
+    // The next month has a new salt, so the same key no longer leads to the same visitor.
+    server.advance(31 * DAY)
+    const later = await server.analytik.trackPageview(call)
+    expect((later as { visitorId: string }).visitorId).not.toBe((view as { visitorId: string }).visitorId)
+    for (const table of ['events', 'sessions', 'visitors', 'salts']) {
+      expect(JSON.stringify(await server.rows(`SELECT * FROM ${table}`))).not.toContain('user-4711')
+    }
   })
 
   it('answers an unknown site with the invalid_site code', async () => {

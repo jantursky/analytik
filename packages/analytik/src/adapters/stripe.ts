@@ -1,5 +1,5 @@
 import { hmacSha256, timingSafeEqual, toHex } from '../shared/crypto'
-import type { PaymentInput } from '../shared/types'
+import type { PaymentInput, SubscriptionStart } from '../shared/types'
 import {
   type Json,
   type WebhookRequest,
@@ -120,4 +120,24 @@ export function toPayment(event: unknown): PaymentInput | null {
     default:
       return null
   }
+}
+
+/**
+ * A checkout that started a subscription without charging, such as a free trial. Its first paid invoice is then a new
+ * customer. Every other event returns null.
+ */
+export function toSubscriptionStart(event: unknown): SubscriptionStart | null {
+  const { type, data } = object(event)
+  if (type !== 'checkout.session.completed') return null
+  const session = object(object(data).object)
+  const subscriptionId = string(session.subscription)
+  if (!subscriptionId || number(session.amount_total) !== 0 || session.payment_status === 'unpaid') return null
+  const attribution = attributionFrom(object(session.metadata))
+  return compact({
+    subscriptionId,
+    visitorId: attribution.visitorId ?? string(session.client_reference_id),
+    sessionId: attribution.sessionId,
+    siteId: attribution.siteId,
+    ts: timestamp(session.created),
+  })
 }

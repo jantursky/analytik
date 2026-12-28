@@ -9,7 +9,7 @@ import { runRetention } from './retention'
 import { type AdminEnv, adminRoutes } from './routes/admin'
 import { cronRoute } from './routes/cron'
 import { publicRoutes } from './routes/public'
-import { doNotTrack, geoFromRequest } from './request'
+import { doNotTrack } from './request'
 import { requireSite } from './sites'
 import { createStatsApi } from './stats'
 import type { Analytik, CreateAnalytikOptions, IngestInput, TrackOptions } from './types'
@@ -22,15 +22,16 @@ export type { Storage, Statement, MigrationResult, Dialect } from '../storage/ty
 
 /** The ingest input for an event a backend records: the tracker's payload, with the request it came from. */
 async function serverEvent(ctx: Context, options: TrackOptions, event: Record<string, unknown>): Promise<IngestInput> {
-  const { site, url, props, request, visitorId, sessionId, defer } = options
+  const { site, url, props, request, visitorId, sessionId, visitorKey, defer } = options
   const ids = visitorId && sessionId ? { m: 'persistent', vid: visitorId, sid: sessionId } : {}
   const payload = { w: site, u: url, p: props, ...ids, ...event }
-  if (!request) return { payload, defer, server: true }
+  if (!request) return { payload, visitorKey, defer, server: true }
   return {
     payload,
+    visitorKey,
     ip: ctx.clientIp(request),
     userAgent: request.headers.get('user-agent'),
-    geo: await (ctx.geo ?? geoFromRequest)(request),
+    geo: await ctx.geo(request),
     doNotTrack: doNotTrack(request),
     defer,
   }
