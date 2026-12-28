@@ -7,7 +7,7 @@ const pick = async (page: Page, select: string, option: string) => {
 
 test('a filter that excludes a channel is built, edited and removed in the dashboard', async ({ page }) => {
   await page.goto('/#full')
-  await expect(page.getByText('Visitors').first()).toBeVisible()
+  await expect(page.locator('.analytik').getByText('Visitors').first()).toBeVisible()
   await page.getByRole('button', { name: 'Add filter' }).click()
   const editor = page.getByRole('dialog', { name: 'Add filter' })
   await pick(page, 'Dimension', 'Channel')

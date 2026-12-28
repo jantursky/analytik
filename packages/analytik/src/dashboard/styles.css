@@ -5703,7 +5703,8 @@ table.analytik-sr-only {
 }
 
 @media (max-width: 640px) {
-  /* The dividers are the 1 px gap between cells, so they join without notches; an odd last cell spans the row. */
+  /* The dividers are the 1 px gap between cells, so they join without notches; an odd last cell spans the row. A tile
+     with a help button is a wrapper, which is the cell then. */
   .analytik-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1px;
@@ -5711,18 +5712,30 @@ table.analytik-sr-only {
     background: var(--analytik-border);
   }
 
-  .analytik-stats > .analytik-stat {
-    padding: 12px 12px 14px;
-    border-radius: 0;
+  .analytik-stats > :is(.analytik-stat, .analytik-stat-wrap) {
     background: var(--analytik-surface);
   }
 
-  .analytik-stat + .analytik-stat {
+  .analytik-stats > .analytik-stat,
+  .analytik-stat-wrap > .analytik-stat {
+    padding: 12px 12px 14px;
+    border-radius: 0;
+  }
+
+  .analytik-stat-wrap > .analytik-stat {
+    padding-right: 32px;
+  }
+
+  .analytik-stats > :is(.analytik-stat, .analytik-stat-wrap) + :is(.analytik-stat, .analytik-stat-wrap) {
     border-left: 0;
   }
 
+  .analytik-stat-help {
+    top: 8px;
+  }
+
   /* An odd last cell takes the whole row instead of leaving half of it empty. */
-  .analytik-stat:last-child:nth-child(odd) {
+  .analytik-stats > :is(.analytik-stat, .analytik-stat-wrap):last-child:nth-child(odd) {
     grid-column: 1 / -1;
   }
 

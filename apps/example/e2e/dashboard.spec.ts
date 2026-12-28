@@ -5,7 +5,7 @@ import { watchErrors } from './helpers'
 test('the dashboard loads seeded data without a login', async ({ page }) => {
   const errors = watchErrors(page)
   await page.goto('/#dashboard')
-  await expect(page.getByText('Visitors').first()).toBeVisible()
+  await expect(page.locator('.analytik').getByText('Visitors').first()).toBeVisible()
   await expect(page.getByLabel(/password/i)).toHaveCount(0)
   expect(errors).toEqual([])
 })

@@ -1,6 +1,6 @@
 ---
 title: Using the dashboard
-description: 'A tour of the Analytik dashboard for the people who read it: views, filters and segments, goals and funnels, retention, journeys, web vitals, notes, sharing and export.'
+description: 'A tour of the Analytik dashboard for the people who read it: views, all sites, filters and segments, goals and funnels, retention, journeys, web vitals, notes, sharing and export.'
 ---
 
 This is for the person who opens the dashboard to read it. If you mount it inside your own React app, see [embedding the dashboard](/guides/dashboard-embedding). Sign in with the admin password, pick a site in the toolbar and a date range next to it. Every view follows the same site, range, comparison and filters.
@@ -33,13 +33,31 @@ Drag across a chart to make those buckets the range (on a touch screen, rest a f
 
 **Live** can be paused, which freezes the map and the feed. Refreshing views show when they were last updated and wait while the tab is hidden or the browser is offline. On a phone, tables start with fewer columns (pick more under **Columns**) and keep the first one in place. Printing a view leaves out the navigation and toolbars.
 
+## All sites
+
+![The All sites view](/dashboard-sites.png)
+
+**All sites** shows one card per site with its visitors, revenue, who is online and a small chart for the chosen period. A card opens the site; its menu holds Settings.
+
+Totals of all the sites together can be shown above the cards: visitors and page views in the period. They are off by default; an admin turns on **Show totals of all sites** under **Settings → Appearance**, for every admin. Visitor ids are per site, so someone who visits two of your sites counts on each. The same numbers come from `GET /api/rollup`; see the [HTTP API](/reference/http-api#statistics).
+
+### Domain Rating
+
+With an [Ahrefs](https://ahrefs.com) API key, each site shows its Domain Rating, from 0 to 100, as a small circle on the corner of its icon, on the cards and in the site switcher. A change in the last two weeks is explained when you point at the circle: what it was and when it changed.
+
+Pass the key to the server as `ahrefs: { apiKey }` in `createAnalytik()`, or set `AHREFS_API_KEY` in a project made by `analytik create`. The server reads each site's rating at most once a day, from the hourly [scheduled run](/deploy/backups-retention-and-upgrades) or when the site list is opened, and **Settings → General → Domain rating** has a button to read it now. Only the site's domain is sent to Ahrefs, and generated test sites are skipped. Without a key nothing is sent and nothing is shown.
+
+### Site icons
+
+A site's icon is fetched by your server from the site and kept, so the viewer's browser never contacts the site. When the site offers a separate icon for dark themes, **Settings → General → Sync from website** takes it too, and a dark dashboard shows that one; other sites keep their one icon on both.
+
 ## Filters and segments
 
 Click a row in any list (a page, a country, a source) to filter every view by it, or build a filter with **Add filter** in the toolbar: pick what to filter on, a condition (is, is not, contains, does not contain) and one or more values, with the recorded ones suggested. Filters combine. The chips above the views read them out, such as "Channel is not Direct"; click a chip to change it, or its cross to remove it. When a combination is worth keeping, save it as a **segment** from the segment menu and apply it later in one click. Segments are kept with your other dashboard settings, so they follow you across browsers. Filter names are listed in the [HTTP API filters](/reference/http-api#filters).
 
 ## Goals and funnels
 
-A goal is a named event your site records, for example `signup`. The **Events** view lists them with counts and, when you send properties, a breakdown by each property. A funnel is an ordered list of steps (pages or goals); **Funnels** shows how many visitors reach each step and where they drop. Set a weekly, monthly or quarterly target for a goal in Settings → Goals and the Goals block on the Overview shows progress toward it. See [Funnels and goals](/guides/funnels-and-goals).
+A goal is a named event your site records, for example `signup`, or a [page goal](/guides/funnels-and-goals#page-goals), which counts a view of a page such as `/thank-you` without any code. The **Events** view lists them with counts and, when you send properties, a breakdown by each property. A funnel is an ordered list of steps (pages or goals); **Funnels** shows how many visitors reach each step and where they drop. A funnel can be edited in place, a step can require [event properties](/guides/funnels-and-goals#require-properties), [strict order](/guides/funnels-and-goals#strict-order) counts only the very next page view or goal, and with a comparison chosen each step shows the earlier period too. Set a weekly, monthly or quarterly target for a goal in Settings → Goals and the Goals block on the Overview shows progress toward it. See [Funnels and goals](/guides/funnels-and-goals).
 
 ![The Funnels view](/dashboard-funnels.png)
 

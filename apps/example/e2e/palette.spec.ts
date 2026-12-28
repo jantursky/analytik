@@ -5,7 +5,7 @@ import { watchErrors } from './helpers'
 test('the command palette opens with the shortcut, filters commands and opens a view', async ({ page }) => {
   const errors = watchErrors(page)
   await page.goto('/#full')
-  await expect(page.getByText('Visitors').first()).toBeVisible()
+  await expect(page.locator('.analytik').getByText('Visitors').first()).toBeVisible()
 
   await page.keyboard.press('ControlOrMeta+K')
   const palette = page.getByRole('dialog', { name: 'Command palette' })
@@ -22,7 +22,7 @@ test('the command palette opens with the shortcut, filters commands and opens a 
 
 test('the palette closes with Escape and says when nothing matches', async ({ page }) => {
   await page.goto('/#full')
-  await expect(page.getByText('Visitors').first()).toBeVisible()
+  await expect(page.locator('.analytik').getByText('Visitors').first()).toBeVisible()
   await page.keyboard.press('ControlOrMeta+K')
   const palette = page.getByRole('dialog', { name: 'Command palette' })
   await palette.getByRole('combobox', { name: 'Search commands' }).fill('zzzzqqq')

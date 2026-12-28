@@ -200,3 +200,13 @@ test('a vertical swipe over the chart scrolls the page and picks no range', asyn
   await expect(zoom.locator('.analytik-zoom-selection')).toHaveCount(0)
   expect(new URL(page.url()).searchParams.get('from')).toBeNull()
 })
+
+test('every headline number sits on the card, divided by the gaps between them', async ({ page }) => {
+  await page.goto('/?section=overview#full')
+  const cells = page.locator('.analytik-overview .analytik-stats > *')
+  await expect(cells.first()).toBeVisible()
+  const transparent = await cells.evaluateAll(
+    (nodes) => nodes.filter((node) => getComputedStyle(node).backgroundColor === 'rgba(0, 0, 0, 0)').length,
+  )
+  expect(transparent).toBe(0)
+})

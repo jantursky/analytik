@@ -85,38 +85,6 @@ export function App() {
                 the server restarts.
               </p>
               <HeroPills />
-              <section className="hints" aria-labelledby="hints-title">
-                <h2 id="hints-title">Try this</h2>
-                <ul>
-                  <li>
-                    Send events: buy a plan in the <a href="#site">Instrumented site tab</a>, then watch the Live view.
-                  </li>
-                  <li>
-                    Press <kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>K</kbd> in the <a href="#full">full-page view</a> for
-                    the command palette.
-                  </li>
-                  <li>Compare periods: choose a comparison in the toolbar next to the date range.</li>
-                  <li>
-                    Open the <a href={`/?site=${SITE_ID}&share=${DEMO_SHARE_TOKEN}#full`}>read-only share view</a>.
-                  </li>
-                  <li>Export a chart as PNG from the menu on its corner.</li>
-                  <li>
-                    Open the <a href="#full">full-page view</a> on your phone: it fits a narrow screen, with the toolbar
-                    and tables scrolling inside their own row.
-                  </li>
-                  <li>
-                    Prefer the menu bar? See the <a href={`${DOCS_URL}/guides/mac-menu-bar`}>Mac menu bar app</a>.
-                  </li>
-                </ul>
-                <h3 id="tour-title">Features, one by one</h3>
-                <ul aria-labelledby="tour-title" className="tour">
-                  {TOUR.map((prompt) => (
-                    <li key={prompt.id} data-feature={prompt.id}>
-                      <a href={prompt.href}>{prompt.feature}</a>: {prompt.text}
-                    </li>
-                  ))}
-                </ul>
-              </section>
             </div>
             <ExampleFrame
               title="Dashboard"
@@ -126,6 +94,38 @@ export function App() {
             >
               <DashboardExample />
             </ExampleFrame>
+            <section className="hints" aria-labelledby="hints-title">
+              <h2 id="hints-title">Try this</h2>
+              <ul>
+                <li>
+                  Send events: buy a plan in the <a href="#site">Instrumented site tab</a>, then watch the Live view.
+                </li>
+                <li>
+                  Press <kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>K</kbd> in the <a href="#full">full-page view</a> for the
+                  command palette; on a touch screen, the navigation and Add filter do the same.
+                </li>
+                <li>Compare periods: choose a comparison in the toolbar next to the date range.</li>
+                <li>
+                  Open the <a href={`/?site=${SITE_ID}&share=${DEMO_SHARE_TOKEN}#full`}>read-only share view</a>.
+                </li>
+                <li>Export a chart as PNG from the menu on its corner.</li>
+                <li>
+                  Open the <a href="#full">full-page view</a> on your phone: it fits a narrow screen, with the toolbar
+                  and tables scrolling inside their own row.
+                </li>
+                <li>
+                  Prefer the menu bar? See the <a href={`${DOCS_URL}/guides/mac-menu-bar`}>Mac menu bar app</a>.
+                </li>
+              </ul>
+              <h3 id="tour-title">Features, one by one</h3>
+              <ul aria-labelledby="tour-title" className="tour">
+                {TOUR.map((prompt) => (
+                  <li key={prompt.id} data-feature={prompt.id}>
+                    <a href={prompt.href}>{prompt.feature}</a>: {prompt.text}
+                  </li>
+                ))}
+              </ul>
+            </section>
           </>
         )}
 

@@ -11,6 +11,8 @@ test('the theme switch sets each choice and keeps it over a reload', async ({ pa
   for (const theme of ['dark', 'light']) {
     const button = page.getByRole('button', { name: `${theme === 'dark' ? 'Dark' : 'Light'} theme` })
     await button.click()
+    // Reloading while the dashboard still loads its chunks makes Firefox and WebKit report the aborted imports.
+    await page.waitForLoadState('networkidle')
     await page.reload()
     await expect(root).toHaveAttribute('data-theme', theme)
     await expect(button).toHaveAttribute('aria-pressed', 'true')

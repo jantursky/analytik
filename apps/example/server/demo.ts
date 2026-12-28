@@ -2,31 +2,16 @@ import { seedDemo } from 'analytik/migrate'
 import { createAnalytik } from 'analytik/server'
 import { memoryStorage } from 'analytik/storage/memory'
 
-import { API_BASE, DEMO_SHARE_TOKEN, SITE_ID } from '../src/config.js'
-import { readOnlyMessage, seedFeatures } from './features.js'
+import { API_BASE, SITE_ID } from '../src/config.js'
+import { ahrefsMock } from './ahrefs-mock.js'
+import { seedFeatures } from './features.js'
 import { googleMock } from './google-mock.js'
+import { isAllowed, readOnlyMessage } from './read-only.js'
 import { createSimulator, type Simulator } from './simulator.js'
 
 type Handle = (request: Request) => Promise<Response>
 
 const DOMAIN = 'demo.analytik.dev'
-
-const sha256Hex = async (text: string): Promise<string> =>
-  Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))), (byte) =>
-    byte.toString(16).padStart(2, '0'),
-  ).join('')
-
-// The demo is public, so the only writes visitors may make are the tracker's own.
-const WRITABLE = new Set([
-  `${API_BASE}/event`,
-  `${API_BASE}/attribution`,
-  `${API_BASE}/auth/login`,
-  `${API_BASE}/auth/logout`,
-])
-const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
-
-export const isAllowed = (method: string, pathname: string): boolean =>
-  SAFE_METHODS.has(method) || (method === 'POST' && WRITABLE.has(pathname.replace(/\/+$/, '')))
 
 /** Links the demo site the way an owner would, so its report has something to show. */
 const linkSearchConsole = async (app: { fetch: (request: Request) => Response | Promise<Response> }) => {
@@ -47,11 +32,6 @@ const boot = async (local: boolean): Promise<{ handle: Handle; simulator: Simula
   const now = Date.now()
   await seedDemo(storage, { siteId: SITE_ID, domain: DOMAIN, now })
   await seedFeatures(storage, now)
-  // A fixed share link, so the read-only dashboard can be opened in the demo (the demo's own API refuses to make one).
-  await storage.run(
-    'INSERT INTO share_links (id, site_id, token_hash, label, views, created_at) VALUES (?, ?, ?, ?, ?, ?)',
-    ['sl_demo', SITE_ID, await sha256Hex(DEMO_SHARE_TOKEN), 'Demo link', '[]', Date.now()],
-  )
   const analytik = createAnalytik({
     storage,
     admin: { verify: () => Promise.resolve(true) },
@@ -65,6 +45,7 @@ const boot = async (local: boolean): Promise<{ handle: Handle; simulator: Simula
       secret: 'the-public-demo-has-nothing-to-protect',
       fetch: googleMock,
     },
+    ahrefs: { apiKey: 'demo', fetch: ahrefsMock },
     // The demo is read-only and not meant to be updated.
     updateCheck: false,
   })

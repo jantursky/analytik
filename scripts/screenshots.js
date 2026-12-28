@@ -23,6 +23,8 @@ const views = [
   { name: 'funnels', tab: 'Funnels', ready: '.analytik-view .analytik-card', height: 800, docs: true },
   { name: 'journeys', tab: 'Journeys', ready: '.analytik-view .analytik-card', height: 800, docs: true },
   { name: 'retention', tab: 'Retention', ready: '.analytik-view .analytik-card', height: 800, docs: true },
+  // Last: All sites has no toolbar, which the next view would wait for.
+  { name: 'sites', tab: 'All sites', ready: '.analytik-view', height: 700, docs: true },
 ]
 
 const only = process.argv.slice(2)

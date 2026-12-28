@@ -100,7 +100,7 @@
     "path": "dist/server.js",
     "ignore": ["hono"],
     "gzip": true,
-    "limit": "80.6 kB"
+    "limit": "80.8 kB"
   },
   {
     "name": "D1 storage",
@@ -134,6 +134,6 @@
     "path": "dist/migrate.js",
     "ignore": ["postgres"],
     "gzip": true,
-    "limit": "9.75 kB"
+    "limit": "9.9 kB"
   }
 ]

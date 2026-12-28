@@ -91,6 +91,20 @@ const PLACES: Weighted<{ country: string; region: string; city: string; lat: num
 const LANGUAGES: Record<string, string> = { DE: 'de', FR: 'fr', SK: 'sk', BR: 'pt', JP: 'ja', IN: 'hi' }
 const SCREENS: Record<string, string> = { Desktop: 'xl', Mobile: 'xs', Tablet: 'md' }
 
+/** The major versions each seeded browser and system reports: the current one and the one before it. */
+const VERSIONS: Record<string, readonly [number, number]> = {
+  Chrome: [141, 140],
+  Safari: [26, 18],
+  Firefox: [144, 143],
+  Edge: [141, 140],
+  'Mobile Safari': [26, 18],
+  'Mac OS': [15, 14],
+  Windows: [11, 10],
+  iOS: [26, 18],
+  iPadOS: [26, 18],
+  Android: [15, 14],
+}
+
 const CLIENTS: Weighted<{ browser: string; os: string; device: string }> = [
   [{ browser: 'Chrome', os: 'Mac OS', device: 'Desktop' }, 22],
   [{ browser: 'Chrome', os: 'Windows', device: 'Desktop' }, 20],
@@ -223,6 +237,11 @@ export async function seedDemo(storage: Storage, options: SeedOptions = {}): Pro
       })
       const place = pick(PLACES)
       const client = pick(CLIENTS)
+      // From the serial, not `random()`, so seeded traffic stays what it was before versions were added.
+      const versioned = (name: string): string | null => {
+        const majors = VERSIONS[name]
+        return majors ? `${name} ${majors[serial % 3 === 0 ? 1 : 0]}` : null
+      }
       const pages = [pick(LANDING)]
       const depth = random() < 0.45 ? 1 : between(2, 6)
       while (pages.length < depth) pages.push(pick(NEXT))
@@ -253,8 +272,9 @@ export async function seedDemo(storage: Storage, options: SeedOptions = {}): Pro
       statements.push({
         sql: `INSERT INTO sessions (site_id, id, visitor_id, started_at, last_seen_at, duration, pageviews, goals,
                 hostname, entry_page, exit_page, referrer, referrer_domain, source, channel, utm_source, utm_medium,
-                utm_campaign, utm_term, utm_content, ref, country, region, city, browser, os, device, lat, lon, language, screen_bucket)
-              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                utm_campaign, utm_term, utm_content, ref, country, region, city, browser, os, device, lat, lon, language, screen_bucket,
+                browser_version, os_version)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
               ON CONFLICT DO NOTHING`,
         params: [
           siteId,
@@ -286,6 +306,8 @@ export async function seedDemo(storage: Storage, options: SeedOptions = {}): Pro
           place.lon,
           LANGUAGES[place.country] ?? 'en',
           SCREENS[client.device] ?? 'lg',
+          versioned(client.browser),
+          versioned(client.os),
         ],
       })
       for (const [type, name, path, at, props] of events) {

@@ -1,13 +1,53 @@
 ---
 title: Getting started
-description: Install Analytik, run the server locally with SQLite, create a site, add the script and see the first pageview.
+description: Set up Analytik with one command and its built-in dashboard, or write the server yourself and see the first pageview.
 sidebar:
   order: 2
 ---
 
-This page runs everything on your machine with Bun or Node and a SQLite file. The deploy guides cover [Cloudflare](/deploy/cloudflare-workers-d1), [Vercel](/deploy/vercel-supabase), [Railway](/deploy/railway-postgres) and [a VPS](/deploy/bun-node-sqlite).
+The shortest way to a running install is one command. It makes a project that serves the dashboard, the tracker script and the API, so there is no server code to write. It needs Node 22.19 or newer.
 
-## Install
+## One command
+
+```sh
+npx analytik@latest create my-stats
+```
+
+This writes a Cloudflare Worker with a D1 database into `my-stats`, installs its packages, signs you in to Cloudflare, creates the database, deploys and sets the two secrets. At the end you get the address and a dashboard password. A small site fits Cloudflare's free plan.
+
+1. Open the address and sign in with the password. It is also in `my-stats/.dev.vars`, which stays out of git.
+2. Add your website. The dashboard opens its **Tracking code** settings.
+3. Paste the snippet into your pages, then visit one. The visit shows up in **Live**.
+
+To look around before anything goes online, write the files only and run them on your machine. The dashboard is then on `http://localhost:8787`:
+
+```sh
+npx analytik@latest create my-stats --no-deploy
+cd my-stats && npm install && npm run dev
+```
+
+Prefer your own server? `--target docker` writes a [Docker](/deploy/docker) setup with Postgres or SQLite, and `--target vercel` a [Vercel](/deploy/vercel-supabase) project with Postgres.
+
+## Deploy guides
+
+- [Cloudflare Workers and D1](/deploy/cloudflare-workers-d1)
+- [Vercel and Supabase](/deploy/vercel-supabase)
+- [Netlify and Supabase](/deploy/netlify-supabase)
+- [Railway and Postgres](/deploy/railway-postgres)
+- [Render](/deploy/render)
+- [Fly.io](/deploy/fly-io)
+- [Docker](/deploy/docker)
+- [Bun, Node and SQLite on your own server](/deploy/bun-node-sqlite)
+
+## Moving from another tool
+
+Bring your history along: [Google Analytics 4](/guides/migrate-from-ga4), [Plausible](/guides/migrate-from-plausible), [Umami](/guides/migrate-from-umami), [Matomo](/guides/migrate-from-matomo), [GoatCounter](/guides/migrate-from-goatcounter) or [PostHog](/guides/migrate-from-posthog).
+
+## Set up by hand
+
+To add Analytik to a server you already have, write the few lines yourself. The example runs on your machine with Bun or Node and a SQLite file.
+
+### Install
 
 ```package-install
 analytik hono
@@ -15,7 +55,7 @@ analytik hono
 
 Analytik is ESM only and needs Node 22.19 or newer, or Bun 1.3 or newer. `hono` is a peer dependency of the server. `react` and `react-dom` (version 19) are needed only for the React bindings and the dashboard. Postgres needs `postgres` or `pg`, and you pass the connected client to `postgresStorage()`; see [Storage](/reference/storage). The tracker script and the browser client have no dependencies.
 
-## Write the server
+### Write the server
 
 ```ts server.ts
 import { createAnalytik } from 'analytik/server'
@@ -46,7 +86,7 @@ Run it with `ADMIN_PASSWORD=change-me SESSION_SECRET=$(openssl rand -hex 32) bun
 
 `migrate()` applies pending migrations and is safe to call on every start. The same call exists on every storage driver.
 
-## Create a site
+### Create a site
 
 A site is one website you track. Log in to the admin API with your password, then create it:
 
@@ -64,7 +104,7 @@ The domain must look like `example.com`: the server rejects `localhost` and othe
 
 The response is `{ "site": { ... }, "apiKey": "ak_..." }`. Take the site id from `site.id`. The `apiKey` is for server-to-server calls such as [payments](/guides/payments); it is shown only this once, and you can issue a new one with `POST /sites/:id/rotate-key`. You can also create sites from the dashboard (the Websites view, Add website) once it is embedded; see [Embedding the dashboard](/guides/dashboard-embedding).
 
-## Add the script
+### Add the script
 
 ```html index.html
 <script defer src="http://localhost:8787/js/analytik.js" data-site="SITE_ID" data-allow-localhost></script>
@@ -82,7 +122,7 @@ The server above serves that file at `/js/analytik.js`. Without `data-api` the t
 
 By default the first pageview is sent after the first interaction or three seconds of visibility, so open the page, wait, and scroll.
 
-## See the data
+### See the data
 
 ```bash
 curl -b cookies.txt "http://localhost:8787/api/sites/SITE_ID/realtime"
@@ -105,6 +145,5 @@ export function Admin() {
 - Record sign-ups and clicks: [tracker guide](/guides/tracker).
 - Credit payments to sources: [payments guide](/guides/payments).
 - Mount the server in Next.js, Express, Nuxt, SvelteKit, Astro or Cloudflare Pages: [framework guides](/guides/frameworks). Plain HTML with no build step: [plain HTML quickstart](/guides/plain-html).
-- Moving from another tool: [Plausible](/guides/migrate-from-plausible) or [Umami](/guides/migrate-from-umami).
 - Something not working? See [Troubleshooting](/troubleshooting).
 - Check the setup from the command line with `npx analytik doctor`; see the [CLI reference](/reference/cli).

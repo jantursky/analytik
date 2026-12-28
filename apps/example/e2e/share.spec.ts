@@ -8,7 +8,7 @@ const shared = `/?site=demo&share=${DEMO_SHARE_TOKEN}#full`
 test('a share link opens the dashboard read-only', async ({ page }) => {
   const errors = watchErrors(page)
   await page.goto(shared)
-  await expect(page.getByText('Visitors').first()).toBeVisible()
+  await expect(page.locator('.analytik').getByText('Visitors').first()).toBeVisible()
   const nav = page.getByRole('navigation', { name: 'Dashboard' })
   await expect(nav.getByRole('button', { name: 'Overview' })).toBeVisible()
   for (const name of ['Settings', 'Revenue', 'All sites']) {

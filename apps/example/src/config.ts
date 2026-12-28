@@ -8,6 +8,12 @@ export const API_BASE = '/api'
  */
 export const DEMO_SHARE_TOKEN = 'demo-share-link-0123456789abcdefghijklmnopqrstu'
 
+/** The second demo site, so "All sites" has something to compare and add up. */
+export const SHOP_SITE_ID = 'shop'
+
+/** A share link locked to visitors from the United States, to try what a locked link shows. */
+export const DEMO_LOCKED_TOKEN = 'demo-locked-link-0123456789abcdefghijklmnopqr'
+
 /** The saved segments the demo starts with. */
 export const DEMO_SEGMENTS = [
   { id: 'seg-us', name: 'Visitors from the US', filters: { country: 'US' } },

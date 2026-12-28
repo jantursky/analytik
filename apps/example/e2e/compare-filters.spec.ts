@@ -8,7 +8,7 @@ test.use({ reducedMotion: 'reduce' })
 test('comparing with the previous period puts the choice in the address and shows changes', async ({ page }) => {
   const errors = watchErrors(page)
   await page.goto('/#full')
-  await expect(page.getByText('Visitors').first()).toBeVisible()
+  await expect(page.locator('.analytik').getByText('Visitors').first()).toBeVisible()
 
   await page.getByRole('combobox', { name: 'Compare' }).click()
   await page.getByRole('option', { name: 'Previous period' }).click()

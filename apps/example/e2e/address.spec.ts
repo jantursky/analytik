@@ -5,7 +5,7 @@ test('an address with a view, range, comparison and filter opens the same state 
   page,
 }) => {
   await page.goto('/#full')
-  await expect(page.getByText('Visitors').first()).toBeVisible()
+  await expect(page.locator('.analytik').getByText('Visitors').first()).toBeVisible()
   await page.getByRole('combobox', { name: 'Compare' }).click()
   await page.getByRole('option', { name: 'Previous period' }).click()
   await page
@@ -43,7 +43,7 @@ test('an address with a negated filter opens with its chip and still loads the n
   await page.goto('/?f.channel=!Direct&f.page=*pricing*#full')
   await expect(page.getByRole('group', { name: 'Active filters' })).toContainText('Channel is not Direct')
   await expect(page.getByRole('group', { name: 'Active filters' })).toContainText('Page contains pricing')
-  await expect(page.getByText('Visitors').first()).toBeVisible()
+  await expect(page.locator('.analytik').getByText('Visitors').first()).toBeVisible()
   expect(errors).toEqual([])
   expect(failed).toEqual([])
 })

@@ -21,7 +21,7 @@ test('opens offline once the service worker has run', async ({ page, context, br
   await page.evaluate(() => navigator.serviceWorker.ready)
   // A second load goes through the worker, which keeps the page and its build files.
   await page.reload()
-  await expect(page.getByText('Visitors').first()).toBeVisible()
+  await expect(page.locator('.analytik').getByText('Visitors').first()).toBeVisible()
   await context.setOffline(true)
   await page.reload()
   await expect(page.locator('.header')).toBeVisible()

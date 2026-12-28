@@ -6,6 +6,15 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- `seedDemo` records browser and OS versions.
+- Getting started begins with `npx analytik@latest create`; the demo shows every newer feature.
+
+### Fixed
+
+- Headline numbers on a phone show their dividers instead of a grey block.
+
 ## [1.55.0]
 
 ### Added

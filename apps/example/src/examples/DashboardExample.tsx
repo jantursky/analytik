@@ -12,12 +12,27 @@ import { STEPS } from '../lib/steps'
 // choices stay in each visitor's browser instead of the shared database.
 const icon = () => '/icon.svg'
 
+// The default overview plus the busiest hours grid, which a new dashboard does not show.
+const LAYOUT = [
+  { id: 'summary', wide: true },
+  { id: 'sources', wide: false },
+  { id: 'locations', wide: false },
+  { id: 'pages', wide: false },
+  { id: 'technology', wide: false },
+  { id: 'goals', wide: false },
+  { id: 'heatmap', wide: true },
+]
+
 // Because those choices stay in the browser, the seeded segments have to start there too.
-function seedSegments(): void {
+function seedSegments(fullPage: boolean): void {
   try {
     const saved = JSON.parse(localStorage.getItem('analytik:preferences') ?? '{}') as Record<string, unknown>
-    if (saved.segments !== undefined) return
-    localStorage.setItem('analytik:preferences', JSON.stringify({ ...saved, segments: DEMO_SEGMENTS }))
+    // What a visitor chose wins over what the demo starts with.
+    localStorage.setItem(
+      'analytik:preferences',
+      // The grid only on the full page, which the prompts open; the framed example keeps the default overview.
+      JSON.stringify({ segments: DEMO_SEGMENTS, sitesTotals: true, ...(fullPage && { layout: LAYOUT }), ...saved }),
+    )
   } catch {
     // Private mode or a broken value: the demo just starts without segments.
   }
@@ -25,7 +40,9 @@ function seedSegments(): void {
 /** `urlState` keeps the view, range and filters in the address, so a link can open the dashboard on a view. */
 export function DashboardExample({ urlState = false }: { urlState?: boolean }) {
   // Before the dashboard first reads its settings.
-  useState(seedSegments)
+  useState(() => {
+    seedSegments(urlState)
+  })
   return (
     <div className="dashboard-host">
       {!urlState && (

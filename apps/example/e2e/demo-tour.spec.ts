@@ -1,5 +1,6 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 
+import { DEMO_LOCKED_TOKEN } from '../src/config'
 import { watchErrors } from './helpers'
 
 // The demo explains every feature it can show: a "Try this" prompt for each, seed data behind each, and write controls
@@ -22,7 +23,65 @@ const FEATURES = [
   'bots',
   'import',
   'changelog',
+  'busiest',
+  'zoom',
+  'pause',
+  'engagement',
+  'versions',
+  'channels',
+  'alerts',
+  'keywords',
+  'rating',
+  'totals',
+  'pagegoals',
+  'editor',
+  'locked',
 ] as const
+
+/** What following a newer prompt must bring on screen, by prompt. */
+const SHOWS: Record<string, (page: Page) => Locator> = {
+  busiest: (page) => page.getByRole('grid', { name: 'Visitors by weekday and hour' }),
+  zoom: (page) => page.locator('.analytik-zoom').first(),
+  pause: (page) => page.getByRole('button', { name: 'Pause updates' }),
+  engagement: (page) => page.getByText(/\d+% scrolled/).first(),
+  versions: (page) => page.getByRole('tab', { name: 'Browser version' }),
+  channels: (page) => page.getByRole('textbox', { name: 'Channel rules' }),
+  alerts: (page) => page.getByRole('heading', { name: 'Alerts' }).first(),
+  keywords: (page) => page.getByRole('cell', { name: 'privacy friendly analytics' }),
+  rating: (page) => page.getByRole('heading', { name: 'Domain rating' }),
+  totals: (page) => page.getByText('Demo shop').first(),
+  pagegoals: (page) => page.locator('input[value="Saw pricing"]'),
+  editor: (page) => page.getByRole('button', { name: 'Add filter' }),
+  locked: (page) => page.getByText(/^Limited to:/),
+}
+
+for (const [device, viewport] of [
+  ['desktop', { width: 1280, height: 800 }],
+  ['phone', { width: 390, height: 844 }],
+] as const) {
+  test.describe(`following a prompt on a ${device}`, () => {
+    test.use({ viewport })
+    for (const [feature, shows] of Object.entries(SHOWS)) {
+      test(`${feature} opens a view with its data`, async ({ page: demo, context }) => {
+        await demo.goto('/')
+        const href = await demo.locator(`[data-feature="${feature}"]`).getByRole('link').getAttribute('href')
+        // A tab of its own: leaving a page that is still loading its chunks reports them as errors in WebKit.
+        const page = await context.newPage()
+        await demo.close()
+        const errors = watchErrors(page)
+        await page.goto(href ?? '')
+        await expect(shows(page)).toBeVisible({ timeout: 20_000 })
+        expect(errors).toEqual([])
+      })
+    }
+  })
+}
+
+test('the prompts about zooming name a touch way', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('[data-feature="journeys"]')).toContainText('zoom buttons')
+  await expect(page.locator('[data-feature="zoom"]')).toContainText('press and hold')
+})
 
 const day = (offset: number): string => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10)
 const RANGE = () => `from=${day(-29)}&to=${day(0)}&tz=UTC`
@@ -69,10 +128,43 @@ test('the seed behind each prompt is not empty', async ({ page }) => {
   expect(vitals.ok()).toBe(true)
 })
 
+test('the newer features have data behind them too', async ({ page }) => {
+  await signIn(page)
+  const rows = <T>(path: string): Promise<T[]> => json<T[]>(page, path)
+  const breakdown = <T>(dimension: string): Promise<T[]> => rows<T>(`/breakdown?${RANGE()}&dimension=${dimension}`)
+
+  // Busiest hours and versions.
+  expect((await json<{ cells: unknown[] }>(page, `/heatmap?${RANGE()}`)).cells.length).toBeGreaterThan(0)
+  expect((await breakdown<{ key: string }>('browser_version')).map((row) => row.key)).toContain('Chrome 141')
+  expect((await breakdown('os_version')).length).toBeGreaterThan(3)
+  // Time on page and scroll depth.
+  const pages = await breakdown<{ avgTimeOnPage?: number; avgScrollDepth?: number }>('page')
+  expect(pages[0]?.avgTimeOnPage).toBeGreaterThan(0)
+  expect(pages[0]?.avgScrollDepth).toBeGreaterThan(0)
+  // Channel rules and the page goal.
+  const site = await json<{ channelRules: unknown[]; pageGoals: { name: string }[]; domainRating: number }>(page, '')
+  expect(site.channelRules.length).toBeGreaterThan(0)
+  expect((await breakdown<{ key: string }>('goal')).map((row) => row.key)).toContain(site.pageGoals[0]?.name)
+  // Domain Rating, and a second site for the totals of all sites.
+  expect(site.domainRating).toBe(34)
+  expect(await json(page, '/domain-rating')).toMatchObject({ enabled: true })
+  const sites = (await (await page.request.get('/api/sites')).json()) as { id: string }[]
+  expect(sites.map((entry) => entry.id)).toEqual(['demo', 'shop'])
+  const shop = await page.request.get(`/api/sites/shop/overview?${RANGE()}`)
+  expect(((await shop.json()) as { visitors: { value: number } }).visitors.value).toBeGreaterThan(0)
+  // The alert, the search keywords and the locked share link.
+  expect((await json<{ alertRules: unknown[] }>(page, '')).alertRules.length).toBeGreaterThan(0)
+  const search = await json<{ rows: unknown[] }>(page, `/search-console/report?${RANGE()}`)
+  expect(search.rows.length).toBeGreaterThan(0)
+  const locked = await page.request.get(`/api/sites/demo/shared?share=${DEMO_LOCKED_TOKEN}`)
+  expect(await locked.json()).toMatchObject({ filter: { country: 'US' } })
+})
+
 test('the retention view draws cohorts, not an explanation', async ({ page }) => {
   await page.goto('/?section=retention&range=30d#full')
   await expect(page.getByRole('heading', { level: 1, name: 'Retention' })).toBeAttached()
-  await expect(page.locator('.analytik-view table tbody tr').first()).toBeVisible()
+  // The cohorts are the demo's slowest read, seconds while the other tests keep the server busy.
+  await expect(page.locator('.analytik-view table tbody tr').first()).toBeVisible({ timeout: 20_000 })
   // Every cohort starts at 100% in its own week; the later weeks are shares of it, and each cohort has a size.
   const table = page.locator('.analytik-view table').first()
   await expect(table.getByRole('columnheader', { name: 'Week 0' })).toBeVisible()

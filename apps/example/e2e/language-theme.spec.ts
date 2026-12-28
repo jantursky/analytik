@@ -5,7 +5,7 @@ import { watchErrors } from './helpers'
 test('switching the language translates the dashboard and survives a reload', async ({ page }) => {
   const errors = watchErrors(page)
   await page.goto('/#full')
-  await expect(page.getByText('Visitors').first()).toBeVisible()
+  await expect(page.locator('.analytik').getByText('Visitors').first()).toBeVisible()
 
   await page.getByRole('button', { name: 'Language' }).click()
   await page.getByRole('menuitemradio', { name: 'Slovenčina' }).click()

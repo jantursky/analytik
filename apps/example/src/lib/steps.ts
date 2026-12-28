@@ -23,6 +23,6 @@ export const STEPS: readonly { id: string; title: string; text: string }[] = [
   {
     id: 'palette',
     title: 'Open the command palette',
-    text: 'With the focus still in the dashboard, press Ctrl+K (⌘K on a Mac) and type a view or a filter.',
+    text: 'With the focus still in the dashboard, press Ctrl+K (⌘K on a Mac) and type a view or a filter. On a touch screen, tap a view in the navigation or Add filter.',
   },
 ]
