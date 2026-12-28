@@ -13,6 +13,7 @@ import {
   ratio,
   sessionWhere,
 } from './query'
+import { goalRows } from './goal-rows'
 
 interface TrafficRow {
   key: string | null
@@ -73,7 +74,7 @@ async function bySession(
   offset: number,
 ) {
   const where = sessionWhere(site.id, query)
-  const filters = filterSql(query.filters, query.dialect, query.channelRules)
+  const filters = filterSql(query.filters, query.dialect, query.channelRules, query.pageGoals)
   const [traffic, money] = await Promise.all([
     ctx.storage.query<TrafficRow>(
       `SELECT ${column} AS key, COUNT(DISTINCT s.visitor_id) AS visitors, COUNT(*) AS sessions,
@@ -92,6 +93,34 @@ async function bySession(
   return merge(traffic, money, limit, offset)
 }
 
+/**
+ * Where the events of an event dimension come from, filtered: the events table, or, for the goals of a site with page
+ * goals, the goal rows that include their page views.
+ */
+function eventSource(
+  site: SiteRecord,
+  dimension: Dimension,
+  type: string,
+  query: StatsQuery,
+  filters: { sql: string; params: unknown[] },
+): { sql: string; base: string; params: unknown[] } {
+  if (dimension === 'goal' && query.pageGoals) {
+    const rows = goalRows(site.id, query.pageGoals, query.from, query.to)
+    return {
+      sql: rows.sql,
+      base: `FROM goal_rows e JOIN sessions s ON s.site_id = e.site_id AND s.id = e.session_id
+        WHERE e.site_id IS NOT NULL${filters.sql}`,
+      params: [...rows.params, ...filters.params],
+    }
+  }
+  return {
+    sql: '',
+    base: `FROM events e JOIN sessions s ON s.site_id = e.site_id AND s.id = e.session_id
+      WHERE e.site_id = ? AND e.type = ? AND e.ts >= ? AND e.ts < ?${filters.sql}`,
+    params: [site.id, type, query.from, query.to, ...filters.params],
+  }
+}
+
 /** Pages, goals and outbound links: traffic from events, revenue from visitors who had a matching event. */
 async function byEvent(
   ctx: Context,
@@ -102,19 +131,17 @@ async function byEvent(
   offset: number,
 ) {
   const { type, column } = EVENT_DIMENSIONS[dimension] as { type: string; column: string }
-  const filters = filterSql(query.filters, query.dialect, query.channelRules)
-  const base = `FROM events e JOIN sessions s ON s.site_id = e.site_id AND s.id = e.session_id
-    WHERE e.site_id = ? AND e.type = ? AND e.ts >= ? AND e.ts < ?${filters.sql}`
-  const params = [site.id, type, query.from, query.to, ...filters.params]
+  const filters = filterSql(query.filters, query.dialect, query.channelRules, query.pageGoals)
+  const { sql: withRows, params, base } = eventSource(site, dimension, type, query, filters)
   const [traffic, money] = await Promise.all([
     ctx.storage.query<TrafficRow>(
-      `SELECT e.${column} AS key, COUNT(DISTINCT e.visitor_id) AS visitors, COUNT(DISTINCT e.session_id) AS sessions,
+      `${withRows} SELECT e.${column} AS key, COUNT(DISTINCT e.visitor_id) AS visitors, COUNT(DISTINCT e.session_id) AS sessions,
          COUNT(*) AS pageviews
        ${base} GROUP BY e.${column} ${ORDER} LIMIT ${limit} OFFSET ${offset}`,
       params,
     ),
     ctx.storage.query<MoneyRow>(
-      `SELECT v.key, ${REVENUE_COLUMNS}
+      `${withRows} SELECT v.key, ${REVENUE_COLUMNS}
        FROM (SELECT DISTINCT e.${column} AS key, e.visitor_id ${base}) v
        JOIN payments p ON p.site_id = ? AND p.visitor_id = v.visitor_id AND p.ts >= ? AND p.ts < ? AND p.currency = ?
        GROUP BY v.key`,
@@ -142,7 +169,7 @@ async function pageEngagement(
   query: StatsQuery,
   paths: string[],
 ): Promise<Map<string, { avgTimeOnPage?: number; avgScrollDepth?: number }>> {
-  const filters = filterSql(query.filters, query.dialect, query.channelRules)
+  const filters = filterSql(query.filters, query.dialect, query.channelRules, query.pageGoals)
   const depth = jsonText('e.props', 'depth', query.dialect)
   // The scroll query binds the most besides the paths: site, range, filters and the depth expression twice.
   const room = Math.max(1, MAX_BOUND_VALUES - 3 - filters.params.length - 2 * depth.params.length)
@@ -243,7 +270,7 @@ export async function breakdownTotal(
   query: StatsQuery,
 ): Promise<number> {
   const column = sessionColumn(dimension, query)
-  const filters = filterSql(query.filters, query.dialect, query.channelRules)
+  const filters = filterSql(query.filters, query.dialect, query.channelRules, query.pageGoals)
   let sql: string
   let params: unknown[]
   if (column) {
@@ -252,9 +279,9 @@ export async function breakdownTotal(
     params = where.params
   } else {
     const { type, column: eventColumn } = EVENT_DIMENSIONS[dimension] as { type: string; column: string }
-    sql = `SELECT COUNT(*) AS total FROM (SELECT 1 FROM events e JOIN sessions s ON s.site_id = e.site_id AND s.id = e.session_id
-      WHERE e.site_id = ? AND e.type = ? AND e.ts >= ? AND e.ts < ?${filters.sql} GROUP BY e.${eventColumn}) t`
-    params = [site.id, type, query.from, query.to, ...filters.params]
+    const source = eventSource(site, dimension, type, query, filters)
+    sql = `${source.sql} SELECT COUNT(*) AS total FROM (SELECT 1 ${source.base} GROUP BY e.${eventColumn}) t`
+    params = source.params
   }
   const [row] = await ctx.storage.query<{ total: number }>(sql, params)
   return row?.total ?? 0

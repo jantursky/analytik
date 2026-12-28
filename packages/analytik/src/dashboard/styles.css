@@ -2044,6 +2044,42 @@ button.analytik-stat[aria-pressed='true'] {
   gap: 4px;
 }
 
+.analytik-funnel-step {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* Under the step they narrow. */
+.analytik-funnel-condition,
+.analytik-funnel-add-condition {
+  margin-inline-start: 20px;
+}
+
+.analytik-funnel-add-condition {
+  align-self: flex-start;
+}
+
+/* Level with the inputs, not their labels. */
+.analytik-funnel-condition > button {
+  align-self: flex-end;
+}
+
+.analytik-funnel-previous {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: 10px;
+}
+
+.analytik-suggestions[data-empty] {
+  display: none;
+}
+
 .analytik-tab-panel {
   padding-top: 14px;
 }

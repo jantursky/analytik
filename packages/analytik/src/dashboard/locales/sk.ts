@@ -1250,4 +1250,19 @@ export default {
   'Changed from {from} on {when}': 'Zmenené z {from} dňa {when}',
   'Show totals of all sites': 'Zobraziť súčty všetkých webov',
   'What the Sites page shows. Saved for every admin.': 'Čo sa zobrazuje na stránke Weby. Uložené pre každého správcu.',
+  'A view of a matching page counts as the goal, past visits included, and removing the rule takes it back. A trailing * matches a prefix.':
+    'Zobrazenie zodpovedajúcej stránky sa počíta ako cieľ, vrátane minulých návštev, a odstránením pravidla sa to vráti späť. Koncová * zodpovedá predpone.',
+  'Add condition to step {number}': 'Pridať podmienku ku kroku {number}',
+  'Add a page goal': 'Pridať stránkový cieľ',
+  'Add condition': 'Pridať podmienku',
+  'before: {count} · {percent}': 'predtým: {count} · {percent}',
+  'No page goals yet': 'Zatiaľ žiadne stránkové ciele',
+  'Page goal {number}': 'Stránkový cieľ {number}',
+  'Page goals': 'Stránkové ciele',
+  'Page path': 'Cesta stránky',
+  'Remove condition {number} of step {step}': 'Odstrániť podmienku {number} kroku {step}',
+  'Remove page goal {number}': 'Odstrániť stránkový cieľ {number}',
+  'Save funnel': 'Uložiť lievik',
+  'Strict order: each step must be the very next page view or goal':
+    'Prísne poradie: každý krok musí byť hneď nasledujúce zobrazenie stránky alebo cieľ',
 } satisfies Messages

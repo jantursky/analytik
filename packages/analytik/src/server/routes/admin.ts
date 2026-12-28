@@ -58,7 +58,7 @@ import { mcpRoute } from '../mcp'
 import { properties } from '../stats/properties'
 import { createWebhook, deleteWebhook, listWebhooks, testWebhook, updateWebhook } from '../webhooks'
 import { EXPORT_TABLES, exportCsvStream, exportJson, exportNdjson } from '../stats/export'
-import { createFunnel, deleteFunnel, funnelResult, getFunnel, listFunnels } from '../stats/funnels'
+import { createFunnel, deleteFunnel, funnelResult, getFunnel, listFunnels, updateFunnel } from '../stats/funnels'
 import { overview, siteSummaries, timeseries } from '../stats/overview'
 import { rollup } from '../stats/rollup'
 import { searchConsoleRoutes } from './search-console'
@@ -146,6 +146,7 @@ export function statsQuery(url: URL, site: SiteRecord, now: number, dialect: Dia
     filters,
     dialect,
     ...(site.channelRules.length > 0 && { channelRules: site.channelRules }),
+    ...(site.pageGoals.length > 0 && { pageGoals: site.pageGoals }),
     ...(compare && COMPARISONS.includes(compare as Comparison) && { compare: compare as Comparison }),
   }
 }
@@ -590,6 +591,11 @@ export function adminRoutes(
     const funnel = await getFunnel(ctx, c.get('site').id, c.req.param('fid'))
     if (!funnel) throw new AnalytikError('funnel not found', 404)
     return c.json(await cached(c, 'funnel', (q) => funnelResult(ctx, c.get('site'), funnel, q), funnel))
+  })
+  app.patch('/sites/:id/funnels/:fid', async (c) => {
+    const funnel = await updateFunnel(ctx, c.get('site').id, c.req.param('fid'), await body(c))
+    if (!funnel) throw new AnalytikError('funnel not found', 404)
+    return c.json(funnel)
   })
   app.delete('/sites/:id/funnels/:fid', async (c) => {
     if (!(await deleteFunnel(ctx, c.get('site').id, c.req.param('fid'))))

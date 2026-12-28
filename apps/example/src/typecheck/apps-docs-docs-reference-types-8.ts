@@ -3,17 +3,27 @@ interface Funnel {
   id: string
   name: string
   steps: FunnelStep[]
+  /** Each step must be the visitor's next page view or goal after the one before. */
+  strict?: boolean
 }
 
 interface FunnelStep {
   type: 'page' | 'goal'
   /** Page path (supports a trailing `*`) or goal name. */
   match: string
+  /** Event properties the step also requires, up to three, all on the same event. */
+  props?: FunnelCondition[]
+}
+
+interface FunnelCondition {
+  key: string
+  value: string
 }
 
 interface FunnelResult {
   funnel: Funnel
-  steps: { match: string; visitors: number; dropOff: number | null }[]
+  /** `previous` is the step's visitors in the earlier period, when the query asks for a comparison. */
+  steps: { match: string; visitors: number; dropOff: number | null; previous?: number }[]
   /** Always `false`: the database counts every event of the range. Kept so older readers still find it. */
   truncated: boolean
 }

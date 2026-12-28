@@ -1254,4 +1254,19 @@ export default {
   'Show totals of all sites': 'Показывать итоги по всем сайтам',
   'What the Sites page shows. Saved for every admin.':
     'Что показывает страница сайтов. Сохраняется для всех администраторов.',
+  'A view of a matching page counts as the goal, past visits included, and removing the rule takes it back. A trailing * matches a prefix.':
+    'Просмотр подходящей страницы засчитывается как цель, включая прошлые визиты, а удаление правила это отменяет. * в конце означает совпадение по префиксу.',
+  'Add condition to step {number}': 'Добавить условие к шагу {number}',
+  'Add a page goal': 'Добавить цель по странице',
+  'Add condition': 'Добавить условие',
+  'before: {count} · {percent}': 'ранее: {count} · {percent}',
+  'No page goals yet': 'Целей по страницам пока нет',
+  'Page goal {number}': 'Цель по странице {number}',
+  'Page goals': 'Цели по страницам',
+  'Page path': 'Путь страницы',
+  'Remove condition {number} of step {step}': 'Убрать условие {number} шага {step}',
+  'Remove page goal {number}': 'Убрать цель по странице {number}',
+  'Save funnel': 'Сохранить воронку',
+  'Strict order: each step must be the very next page view or goal':
+    'Строгий порядок: каждый шаг должен быть следующим же просмотром страницы или целью',
 } satisfies Messages

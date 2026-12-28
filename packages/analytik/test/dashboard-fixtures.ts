@@ -38,6 +38,7 @@ export const site: Site = {
   color: null,
   nameSynced: false,
   iconHash: null,
+  pageGoals: [],
   createdAt: Date.UTC(2026, 0, 1),
 }
 
@@ -596,6 +597,10 @@ export function fakeApi(overrides: Record<string, Handler> = {}) {
       const created = { ...(body as Omit<Funnel, 'id'>), id: `f${state.funnels.length + 1}` }
       state.funnels = [...state.funnels, created]
       return created
+    },
+    'PATCH /sites/:id/funnels/:fid': ({ path, body }) => {
+      state.funnels = state.funnels.map((f) => (path.endsWith(`/${f.id}`) ? { ...f, ...(body as Partial<Funnel>) } : f))
+      return state.funnels.find((f) => path.endsWith(`/${f.id}`))
     },
     'DELETE /sites/:id/funnels/:fid': ({ path }) => {
       state.funnels = state.funnels.filter((f) => !path.endsWith(`/${f.id}`))

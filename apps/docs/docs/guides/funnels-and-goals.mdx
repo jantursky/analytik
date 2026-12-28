@@ -52,6 +52,23 @@ To see which pages visitors fail to find, send a goal from your 404 page with th
 
 Click `not_found` in the Events view and pick the key `path`.
 
+## Page goals
+
+A page goal counts a view of a page as a goal, with no tracking code: reaching `/thank-you` can count as `signup`. Add them in Settings → Goals, or send `pageGoals` when you update the site:
+
+```sh
+curl -X PATCH /api/sites/SITE_ID -H 'Content-Type: application/json' \
+  -d '{ "pageGoals": [{ "name": "signup", "path": "/thank-you" }] }'
+```
+
+A path may end in `*` to match a prefix, and a site can have up to 20 page goals. They are rules applied when the numbers are read, so they cover past visits too, and removing one takes its numbers back without leaving anything behind. Page goals count in the goal breakdown, goal filters, funnel steps, targets and alerts. A page goal and a tracked goal with one name are one goal, and a visitor who did both is counted once.
+
+What they do not do:
+
+- The goal counts of a session stay as recorded: a page goal adds nothing to them.
+- Property filters do not match page goals, which carry no properties of their own.
+- They send no goal webhooks and run no `onGoal` hooks, since no event arrives.
+
 ## Define a funnel
 
 A funnel is an ordered list of steps. Each step is a page path or a goal name. A page path may end in `*` to match everything below it.
@@ -69,11 +86,32 @@ curl -b cookies.txt -X POST https://analytics.example.com/api/sites/SITE_ID/funn
   }'
 ```
 
-You can also build funnels in the dashboard's Funnels view.
+You can also build funnels in the dashboard's Funnels view, which suggests the paths and goals recorded in the date range and accepts any other value. **Edit** changes a funnel in place; over the API, `PATCH /api/sites/SITE_ID/funnels/FUNNEL_ID` takes any of `name`, `steps` and `strict`.
+
+### Require properties
+
+A step can require up to three event properties, all on the same event. This counts only visitors who bought the Pro plan yearly:
+
+```json
+{
+  "type": "goal",
+  "match": "purchase",
+  "props": [
+    { "key": "plan", "value": "pro" },
+    { "key": "billing", "value": "yearly" }
+  ]
+}
+```
+
+Values are compared as text, so `5` matches the number 5. Page goals have no properties of their own; a condition on one is checked against the page view's properties.
+
+### Strict order
+
+Normally a visitor may do anything between two steps. With `"strict": true`, each step has to be their very next page view or goal after the step before, so a detour to another page ends the try. A visitor who starts again later can still complete the funnel, and is counted once.
 
 ## Read the result
 
-`GET /api/sites/SITE_ID/funnels/FUNNEL_ID` returns a `FunnelResult`: the funnel and, for each step, the number of visitors who reached it and the drop-off from the previous step (`null` for the first).
+`GET /api/sites/SITE_ID/funnels/FUNNEL_ID` returns a `FunnelResult`: the funnel and, for each step, the number of visitors who reached it and the drop-off from the previous step (`null` for the first). With `compare=previous` or `compare=year`, each step also has `previous`, its visitors in the earlier period; the Funnels view shows both and the change.
 
 ```ts sample
 import type { FunnelResult } from 'analytik'

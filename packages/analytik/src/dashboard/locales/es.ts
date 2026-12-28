@@ -1256,4 +1256,19 @@ export default {
   'Show totals of all sites': 'Mostrar totales de todos los sitios',
   'What the Sites page shows. Saved for every admin.':
     'Lo que muestra la página de sitios. Se guarda para todos los administradores.',
+  'A view of a matching page counts as the goal, past visits included, and removing the rule takes it back. A trailing * matches a prefix.':
+    'Ver una página que coincida cuenta como el objetivo, también en visitas pasadas, y al quitar la regla deja de contar. Un * al final coincide con un prefijo.',
+  'Add condition to step {number}': 'Añadir condición al paso {number}',
+  'Add a page goal': 'Añadir un objetivo de página',
+  'Add condition': 'Añadir condición',
+  'before: {count} · {percent}': 'antes: {count} · {percent}',
+  'No page goals yet': 'Aún no hay objetivos de página',
+  'Page goal {number}': 'Objetivo de página {number}',
+  'Page goals': 'Objetivos de página',
+  'Page path': 'Ruta de la página',
+  'Remove condition {number} of step {step}': 'Quitar la condición {number} del paso {step}',
+  'Remove page goal {number}': 'Quitar el objetivo de página {number}',
+  'Save funnel': 'Guardar embudo',
+  'Strict order: each step must be the very next page view or goal':
+    'Orden estricto: cada paso debe ser la siguiente página vista u objetivo',
 } satisfies Messages

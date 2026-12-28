@@ -169,6 +169,8 @@ A site's `pathRules` run on every page path before it is stored, first match win
 
 A site's `channelRules` send visits to a channel when stats are read, ahead of the built-in channels; the first rule that matches decides, at most 50. `{ "type": "host", "value": "news.example.com", "channel": "Email" }` takes visits from that host and its subdomains, `{ "type": "tag", "value": "newsletter", "channel": "Email" }` takes visits whose `utm_source` or `ref` is that value. The channel is one of `Direct`, `Organic Search`, `Organic Social`, `AI`, `Referral`, `Email` and `Paid`. Stored sessions are not changed, so a rule also covers past visits and removing it restores them. Breakdowns, filters and totals for `channel` all follow the rules.
 
+A site's `pageGoals` count page views as goals when stats are read, at most 20: `{ "name": "signup", "path": "/thank-you" }`. See [page goals](/guides/funnels-and-goals#page-goals).
+
 ```json
 [
   { "type": "host", "value": "news.example.com", "channel": "Email" },
@@ -224,7 +226,7 @@ Created and managed by the signed-in admin only; a key can never read or change 
 What a key may call:
 
 - **`read`**: every `GET` of its sites that is a statistic or a list: `/sites`, `/sites/:id`, `overview`, `timeseries`, `breakdown`, `properties`, `bots`, `vitals`, `journeys`, `retention`, `targets`, `realtime`, `sessions`, `sessions/:sid`, `events`, `event-log`, `funnels`, `payments`, `export`, `imports`, `shared`, `favicon`, `/summary` and `/rollup`.
-- **`write`**: all of the above plus `PATCH /sites/:id`, annotations (create, change, delete), funnels (create, delete), `POST /sites/:id/rematch`, `POST /sites/:id/import` and `DELETE /sites/:id/imports/:source`.
+- **`write`**: all of the above plus `PATCH /sites/:id`, annotations (create, change, delete), funnels (create, change, delete), `POST /sites/:id/rematch`, `POST /sites/:id/import` and `DELETE /sites/:id/imports/:source`.
 - **Never**: deleting a site, `rotate-key`, `sync`, share links, webhooks, deleting data, e-mail, preferences, defaults, debug, sign-in and the key routes above.
 
 A key with an `ipAllowlist` answers 403 `this key cannot be used from this address` for any other address, and when the address is unknown; the check comes before scope and site and does not count toward the 30 unknown-key limit. A key limited to some sites answers 403 on others and sees only its sites in `/sites`, `/summary` and `/rollup`. Errors: 401 (unusable key), 403 (not allowed, the message says why), 429 (limit). Each key may send 120 requests a minute and 12 a minute to `journeys`, `retention`, `export`, `import` and `sessions?search=`; answers carry `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset`, and a 429 adds `Retry-After`. The limits and where they are counted (`keyRateLimit.perMinute`, `heavy`, `store: 'database' | 'memory'`) are server options. Unknown keys are counted per address: 30 in 15 minutes, then 429. Answers to a key are never cached (`Cache-Control: no-store`).
@@ -253,12 +255,13 @@ Notes are read with `GET /sites/:id/timeseries`: each point carries the notes da
 
 ### Funnels
 
-| Method and path                  | Description                                       |
-| -------------------------------- | ------------------------------------------------- |
-| `GET /sites/:id/funnels`         | List funnels.                                     |
-| `POST /sites/:id/funnels`        | Create one: `{ name, steps: [{ type, match }] }`. |
-| `DELETE /sites/:id/funnels/:fid` | Delete one.                                       |
-| `GET /sites/:id/funnels/:fid`    | `FunnelResult`.                                   |
+| Method and path                  | Description                                                        |
+| -------------------------------- | ------------------------------------------------------------------ |
+| `GET /sites/:id/funnels`         | List funnels.                                                      |
+| `POST /sites/:id/funnels`        | Create one: `{ name, steps: [{ type, match, props? }], strict? }`. |
+| `PATCH /sites/:id/funnels/:fid`  | Change any of `name`, `steps` and `strict`.                        |
+| `DELETE /sites/:id/funnels/:fid` | Delete one.                                                        |
+| `GET /sites/:id/funnels/:fid`    | `FunnelResult`; `compare` adds `previous` to each step.            |
 
 ### Maintenance
 

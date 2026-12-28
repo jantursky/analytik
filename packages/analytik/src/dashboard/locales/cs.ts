@@ -1248,4 +1248,19 @@ export default {
   'Changed from {from} on {when}': 'Z {from} změněno {when}',
   'Show totals of all sites': 'Zobrazit součty všech webů',
   'What the Sites page shows. Saved for every admin.': 'Co se zobrazuje na stránce Weby. Uloženo pro každého správce.',
+  'A view of a matching page counts as the goal, past visits included, and removing the rule takes it back. A trailing * matches a prefix.':
+    'Zobrazení odpovídající stránky se počítá jako cíl, včetně minulých návštěv, a odstraněním pravidla se to vrátí zpět. Koncová * odpovídá předponě.',
+  'Add condition to step {number}': 'Přidat podmínku ke kroku {number}',
+  'Add a page goal': 'Přidat stránkový cíl',
+  'Add condition': 'Přidat podmínku',
+  'before: {count} · {percent}': 'předtím: {count} · {percent}',
+  'No page goals yet': 'Zatím žádné stránkové cíle',
+  'Page goal {number}': 'Stránkový cíl {number}',
+  'Page goals': 'Stránkové cíle',
+  'Page path': 'Cesta stránky',
+  'Remove condition {number} of step {step}': 'Odstranit podmínku {number} kroku {step}',
+  'Remove page goal {number}': 'Odstranit stránkový cíl {number}',
+  'Save funnel': 'Uložit trychtýř',
+  'Strict order: each step must be the very next page view or goal':
+    'Přísné pořadí: každý krok musí být hned další zobrazení stránky nebo cíl',
 } satisfies Messages

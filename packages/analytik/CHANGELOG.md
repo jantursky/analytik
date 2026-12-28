@@ -6,6 +6,11 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- Funnels can require properties and strict order, compare periods and be edited in place.
+- Page goals: a page view counts as a goal, past visits included.
+
 ## [1.53.0]
 
 ### Added

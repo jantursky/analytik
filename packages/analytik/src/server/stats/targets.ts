@@ -3,6 +3,7 @@ import type { TargetPeriod, TargetProgress, TargetsResult } from '../../shared/t
 import { placeholders } from '../../storage/sql/statements'
 import type { Context } from '../context'
 import type { SiteRecord } from '../sites'
+import { goalRows } from './goal-rows'
 
 /** Share of a period that must pass before a projection is shown; earlier it would swing wildly. */
 export const PROJECTION_AFTER = 0.1
@@ -25,11 +26,16 @@ export async function targetProgress(ctx: Context, site: SiteRecord): Promise<Ta
     periods.map(async (period) => {
       const { start, end } = periodBounds(now, period, site.timezone)
       const goals = [...new Set(site.targets.filter((target) => target.period === period).map((target) => target.goal))]
+      const names = `name IN (${placeholders(goals.length)})`
+      // Page goals count their page views in the period too.
+      const pages = site.pageGoals.filter((page) => goals.includes(page.name))
+      const source = pages.length > 0 ? goalRows(site.id, pages, start, end) : null
       const rows = await ctx.storage.query<{ name: string; n: number | string }>(
-        `SELECT name, COUNT(*) AS n FROM events
-         WHERE site_id = ? AND type = 'goal' AND ts >= ? AND ts < ? AND name IN (${placeholders(goals.length)})
-         GROUP BY name`,
-        [site.id, start, end, ...goals],
+        source
+          ? `${source.sql} SELECT name, COUNT(*) AS n FROM goal_rows WHERE ${names} GROUP BY name`
+          : `SELECT name, COUNT(*) AS n FROM events
+               WHERE site_id = ? AND type = 'goal' AND ts >= ? AND ts < ? AND ${names} GROUP BY name`,
+        source ? [...source.params, ...goals] : [site.id, start, end, ...goals],
       )
       counts.set(period, new Map(rows.map((row) => [row.name, Number(row.n)])))
     }),

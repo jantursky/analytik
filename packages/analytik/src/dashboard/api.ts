@@ -125,6 +125,7 @@ export interface AnnotationInput {
 export interface FunnelInput {
   name: string
   steps: FunnelStep[]
+  strict?: boolean
 }
 
 export interface Paging {
@@ -279,6 +280,7 @@ export interface ApiClient {
   deleteAnnotation(siteId: string, id: string): Promise<unknown>
   funnels(siteId: string): Promise<Funnel[]>
   createFunnel(siteId: string, input: FunnelInput): Promise<Funnel>
+  updateFunnel(siteId: string, funnelId: string, input: FunnelInput): Promise<Funnel>
   deleteFunnel(siteId: string, funnelId: string): Promise<unknown>
   funnel(siteId: string, funnelId: string, query: Query): Promise<FunnelResult>
   payments(siteId: string, query: Query & Paging & PaymentFilters): Promise<Page<Payment>>
@@ -436,6 +438,7 @@ export function createApiClient(api: string, fetcher: Fetcher = (input, init) =>
           ignoreAdmins: false,
           pathRules: [],
           channelRules: [],
+          pageGoals: [],
           targets: [],
           alertRules: [],
           vitalsSample: 0,
@@ -508,6 +511,7 @@ export function createApiClient(api: string, fetcher: Fetcher = (input, init) =>
     deleteAnnotation: (id, noteId) => write('DELETE', `${site(id)}/annotations/${encodeURIComponent(noteId)}`),
     funnels: (id) => get(`${site(id)}/funnels`),
     createFunnel: (id, input) => write('POST', `${site(id)}/funnels`, input),
+    updateFunnel: (id, funnelId, input) => write('PATCH', `${site(id)}/funnels/${encodeURIComponent(funnelId)}`, input),
     deleteFunnel: (id, funnelId) => write('DELETE', `${site(id)}/funnels/${encodeURIComponent(funnelId)}`),
     funnel: (id, funnelId, query) => get(`${site(id)}/funnels/${encodeURIComponent(funnelId)}`, queryParams(query)),
     payments: (id, query) => get(`${site(id)}/payments`, queryParams(query)),

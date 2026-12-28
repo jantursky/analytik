@@ -418,3 +418,45 @@ describe('site defaults', () => {
     }
   })
 })
+
+describe('page goals', () => {
+  it('are stored trimmed and can be removed', async () => {
+    const server = await testServer()
+    const { site } = await server.createSite()
+    const patch = (pageGoals: unknown) => server.admin(`/sites/${site.id}`, { method: 'PATCH', json: { pageGoals } })
+    expect(
+      (
+        await patch([
+          { name: ' Purchase ', path: ' /thank-you ' },
+          { name: 'Docs', path: '/docs/*' },
+        ])
+      ).status,
+    ).toBe(200)
+    const { pageGoals } = await server.adminJson<{ pageGoals: unknown }>(`/sites/${site.id}`)
+    expect(pageGoals).toEqual([
+      { name: 'Purchase', path: '/thank-you' },
+      { name: 'Docs', path: '/docs/*' },
+    ])
+    await patch([])
+    expect((await server.adminJson<{ pageGoals: unknown }>(`/sites/${site.id}`)).pageGoals).toEqual([])
+  })
+
+  it.each([
+    ['not a list', 'x'],
+    ['too many', Array.from({ length: 21 }, (_, i) => ({ name: `g${i}`, path: '/' }))],
+    ['a missing name', [{ path: '/a' }]],
+    ['a path without a slash', [{ name: 'a', path: 'a' }]],
+    [
+      'a name used twice',
+      [
+        { name: 'a', path: '/a' },
+        { name: 'a', path: '/b' },
+      ],
+    ],
+  ])('refuses %s', async (_, pageGoals) => {
+    const server = await testServer()
+    const { site } = await server.createSite()
+    const response = await server.admin(`/sites/${site.id}`, { method: 'PATCH', json: { pageGoals } })
+    expect(response.status).toBe(400)
+  })
+})

@@ -1,13 +1,24 @@
 import { fromBase64, toBase64Url } from '../../shared/crypto'
 import { DAY, clampInterval, isValidTimeZone, startOfBucket } from '../../shared/time'
 import { DIMENSIONS, PROP_PREFIX, isFilterKey } from '../../shared/dimensions'
-import type { ChannelRule, Comparison, Dimension, FilterKey, Filters, Interval, Page, Query } from '../../shared/types'
+import type {
+  ChannelRule,
+  Comparison,
+  Dimension,
+  FilterKey,
+  Filters,
+  Interval,
+  Page,
+  PageGoal,
+  Query,
+} from '../../shared/types'
 import { jsonText } from '../../storage/sql/json'
 import { placeholders } from '../../storage/sql/statements'
 import type { Dialect } from '../../storage/types'
 import { AnalytikError, type Context } from '../context'
 import type { SiteRecord } from '../sites'
 import { channelSql } from '../channel-rules'
+import { pageViewsOf } from './goal-rows'
 import type { PageOptions } from '../types'
 
 export { DIMENSIONS }
@@ -65,6 +76,8 @@ export interface StatsQuery {
   dialect: Dialect
   /** The site's channel rules, applied here instead of to stored sessions. */
   channelRules?: ChannelRule[]
+  /** The site's page goals, which count page views as goals when reports are read. */
+  pageGoals?: PageGoal[]
   /** Set when the response should carry the comparison period too. */
   compare?: Comparison
 }
@@ -138,6 +151,14 @@ function anyOf(column: string, values: string[]): Fragment {
   return { sql: `(${parts.join(' OR ')})`, params }
 }
 
+/** The same matching as `anyOf`, for a name known here. */
+function nameMatches(name: string, values: readonly string[]): boolean {
+  return values.some((value) => {
+    if (value.length >= 3 && value.startsWith('*') && value.endsWith('*')) return name.includes(value.slice(1, -1))
+    return value.endsWith('*') ? name.startsWith(value.slice(0, -1)) : name === value
+  })
+}
+
 /** Whether a value is a negated one, see `parseFilterValue`. */
 export const isNegated = (value: string): boolean => value.startsWith('!')
 
@@ -167,7 +188,12 @@ export function matchValues(column: string, values: string[]): Fragment {
 }
 
 /** ` AND ...` conditions restricting sessions `s` by the filters. */
-export function filterSql(filters: FilterValues, dialect: Dialect, channelRules?: readonly ChannelRule[]): Fragment {
+export function filterSql(
+  filters: FilterValues,
+  dialect: Dialect,
+  channelRules?: readonly ChannelRule[],
+  pageGoals: readonly PageGoal[] = [],
+): Fragment {
   const parts: string[] = []
   const params: unknown[] = []
   // A property filter and a goal or event filter must be met by the same event.
@@ -203,10 +229,19 @@ export function filterSql(filters: FilterValues, dialect: Dialect, channelRules?
       // Excluding a page or event means the visit has none that matches.
       const exists = (list: string[], not: boolean) => {
         const match = anyOf(`fe.${event.column}`, list)
+        // A goal filter is also met by the page views of the page goals it names.
+        const pages =
+          key === 'goal'
+            ? pageViewsOf(
+                pageGoals.filter((goal) => nameMatches(goal.name, list)),
+                'fe',
+              )
+            : null
+        const condition = pages ? `((fe.type = ? AND ${match.sql}) OR ${pages.sql})` : `fe.type = ? AND ${match.sql}`
         parts.push(
-          `${not ? 'NOT ' : ''}EXISTS (SELECT 1 FROM events fe WHERE fe.site_id = s.site_id AND fe.session_id = s.id AND fe.type = ? AND ${match.sql})`,
+          `${not ? 'NOT ' : ''}EXISTS (SELECT 1 FROM events fe WHERE fe.site_id = s.site_id AND fe.session_id = s.id AND ${condition})`,
         )
-        params.push(event.type, ...match.params)
+        params.push(event.type, ...match.params, ...(pages?.params ?? []))
       }
       if (include.length > 0) exists(include, false)
       if (exclude.length > 0) exists(exclude, true)
@@ -221,7 +256,7 @@ export function hasFilters(filters: FilterValues): boolean {
 
 /** Sessions of the site that started in `[from, to)` and match the filters. */
 export function sessionWhere(siteId: string, query: StatsQuery, from = query.from, to = query.to): Fragment {
-  const filters = filterSql(query.filters, query.dialect, query.channelRules)
+  const filters = filterSql(query.filters, query.dialect, query.channelRules, query.pageGoals)
   return {
     sql: `s.site_id = ? AND s.started_at >= ? AND s.started_at < ?${filters.sql}`,
     params: [siteId, from, to, ...filters.params],
@@ -229,7 +264,12 @@ export function sessionWhere(siteId: string, query: StatsQuery, from = query.fro
 }
 
 /** Turns the public `Query` into the validated internal form, defaulting to the site's timezone. */
-export function toStatsQuery(site: SiteRecord, query: Query, dialect: Dialect): StatsQuery {
+export function toStatsQuery(
+  // Page goals may be left out, as a site has none until it names them.
+  site: Omit<SiteRecord, 'pageGoals'> & Partial<Pick<SiteRecord, 'pageGoals'>>,
+  query: Query,
+  dialect: Dialect,
+): StatsQuery {
   const tz = query.tz ?? site.timezone
   if (!isValidTimeZone(tz)) throw new AnalytikError('tz must be an IANA time zone')
   if (!Number.isFinite(query.from) || !Number.isFinite(query.to) || query.from >= query.to) {
@@ -249,6 +289,7 @@ export function toStatsQuery(site: SiteRecord, query: Query, dialect: Dialect): 
     filters,
     dialect,
     ...(site.channelRules.length > 0 && { channelRules: site.channelRules }),
+    ...(site.pageGoals?.length && { pageGoals: site.pageGoals }),
     ...(compare && { compare }),
   }
 }

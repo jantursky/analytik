@@ -2,6 +2,7 @@ import { DAY, HOUR, startOfBucket } from '../shared/time'
 import type { AlertRule } from '../shared/types'
 import type { Context } from './context'
 import type { SiteRecord } from './sites'
+import { goalCondition } from './stats/goal-rows'
 
 /** The last full hour or day in the site's time zone, and the same one a week earlier. */
 export function alertWindows(now: number, window: AlertRule['window'], timeZone: string) {
@@ -25,11 +26,12 @@ export function alertFires(rule: AlertRule, current: number, previous: number): 
 }
 
 async function count(ctx: Context, site: SiteRecord, rule: AlertRule, from: number, to: number): Promise<number> {
+  const goal = goalCondition(site.pageGoals, rule.goal ?? '')
   const [row] =
     rule.metric === 'goal'
       ? await ctx.storage.query<{ n: number | string }>(
-          "SELECT COUNT(*) AS n FROM events WHERE site_id = ? AND type = 'goal' AND name = ? AND ts >= ? AND ts < ?",
-          [site.id, rule.goal ?? '', from, to],
+          `SELECT COUNT(*) AS n FROM events e WHERE e.site_id = ? AND e.ts >= ? AND e.ts < ? AND ${goal.sql}`,
+          [site.id, from, to, ...goal.params],
         )
       : await ctx.storage.query<{ n: number | string }>(
           'SELECT COUNT(DISTINCT visitor_id) AS n FROM sessions WHERE site_id = ? AND started_at >= ? AND started_at < ?',

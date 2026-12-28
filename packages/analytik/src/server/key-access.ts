@@ -73,6 +73,7 @@ export const KEY_ROUTES: readonly KeyRoute[] = [
   write('PATCH', '/sites/:id/annotations/:nid'),
   write('DELETE', '/sites/:id/annotations/:nid'),
   write('POST', '/sites/:id/funnels'),
+  write('PATCH', '/sites/:id/funnels/:fid'),
   write('DELETE', '/sites/:id/funnels/:fid'),
   write('POST', '/sites/:id/rematch'),
   write('POST', '/sites/:id/import', true),

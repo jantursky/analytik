@@ -25,7 +25,7 @@ const KEY: Record<ExportTable | 'funnels', string> = {
   funnels: 'created_at',
 }
 
-const COLUMNS: Partial<Record<ExportTable | 'funnels', string>> = { funnels: 'id, name, steps, created_at' }
+const COLUMNS: Partial<Record<ExportTable | 'funnels', string>> = { funnels: 'id, name, steps, strict, created_at' }
 
 /** Reads a table page by page, resuming after the last row's (key, id), so no query skips or repeats a row. */
 export async function* exportPages(
@@ -57,9 +57,10 @@ function rows(ctx: Context, siteId: string, table: ExportTable): Promise<Record<
 export async function exportJson(ctx: Context, site: SiteRecord): Promise<string> {
   const [visitors, sessions, events, payments, funnels] = await Promise.all([
     ...EXPORT_TABLES.map((table) => rows(ctx, site.id, table)),
-    ctx.storage.query('SELECT id, name, steps, created_at FROM funnels WHERE site_id = ? ORDER BY created_at, id', [
-      site.id,
-    ]),
+    ctx.storage.query(
+      'SELECT id, name, steps, strict, created_at FROM funnels WHERE site_id = ? ORDER BY created_at, id',
+      [site.id],
+    ),
   ])
   return JSON.stringify({
     version: 1,

@@ -1229,4 +1229,19 @@ export default {
   'Changed from {from} on {when}': '{from}에서 변경됨 {when}',
   'Show totals of all sites': '모든 사이트의 합계 표시',
   'What the Sites page shows. Saved for every admin.': '사이트 페이지에 표시할 내용. 모든 관리자에게 저장됩니다.',
+  'A view of a matching page counts as the goal, past visits included, and removing the rule takes it back. A trailing * matches a prefix.':
+    '일치하는 페이지를 보면 지난 방문까지 포함해 목표로 집계되며, 규칙을 삭제하면 원래대로 돌아갑니다. 끝의 * 는 접두사와 일치합니다.',
+  'Add condition to step {number}': '{number}단계에 조건 추가',
+  'Add a page goal': '페이지 목표 추가',
+  'Add condition': '조건 추가',
+  'before: {count} · {percent}': '이전: {count} · {percent}',
+  'No page goals yet': '아직 페이지 목표가 없습니다',
+  'Page goal {number}': '페이지 목표 {number}',
+  'Page goals': '페이지 목표',
+  'Page path': '페이지 경로',
+  'Remove condition {number} of step {step}': '{step}단계의 조건 {number} 제거',
+  'Remove page goal {number}': '페이지 목표 {number} 제거',
+  'Save funnel': '퍼널 저장',
+  'Strict order: each step must be the very next page view or goal':
+    '엄격한 순서: 각 단계는 바로 다음 페이지뷰 또는 목표여야 합니다',
 } satisfies Messages

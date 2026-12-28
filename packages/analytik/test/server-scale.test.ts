@@ -153,6 +153,16 @@ describe('a site with 100,000 events', () => {
     expect(searches.length).toBeGreaterThan(0)
   })
 
+  it('reads goals with page goals through indexes, and filters by one', async () => {
+    const define = (pageGoals: unknown) => server.admin(`/sites/${siteId}`, { method: 'PATCH', json: { pageGoals } })
+    await define([{ name: 'Read the docs', path: '/docs/*' }])
+    for (const path of [`/breakdown?${RANGE}&dimension=goal`, `/breakdown?${RANGE}&dimension=source&goal=Read*`]) {
+      const plans = await plansFor(path)
+      expect(scans(plans)).toEqual([])
+    }
+    await define([])
+  })
+
   it('matches a payment to a checkout click without a pattern scan of the events', async () => {
     const shop = (await server.createSite({ domain: 'shop.example', privacyMode: 'persistent' })).site.id
     const ts = Date.UTC(2026, 2, 10, 12)

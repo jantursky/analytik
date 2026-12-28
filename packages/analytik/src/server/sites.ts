@@ -8,6 +8,7 @@ import {
   type ChannelRule,
   type AlertRule,
   type GoalTarget,
+  type PageGoal,
   type PathRule,
   type PaymentProvider,
   type PrivacyMode,
@@ -19,6 +20,7 @@ import { cleanDomain } from '../shared/url'
 import { parseAlertRules } from './alert-rules'
 import { AnalytikError, type Context } from './context'
 import { parseChannelRules } from './channel-rules'
+import { parsePageGoals } from './page-goals'
 import { parsePathRules } from './path-rules'
 
 export const PROVIDERS: readonly PaymentProvider[] = [
@@ -58,6 +60,7 @@ interface SiteRow {
   ignore_admins: number
   path_rules: string
   channel_rules: string
+  page_goals: string
   targets: string
   alert_rules: string
   vitals_sample: number
@@ -95,6 +98,7 @@ function toRecord(row: SiteRow): SiteRecord {
     ignoredIps: parseJson<string[]>(row.ignored_ips, []),
     pathRules: parseJson<PathRule[]>(row.path_rules, []),
     channelRules: parseJson<ChannelRule[]>(row.channel_rules, []),
+    pageGoals: parseJson<PageGoal[]>(row.page_goals, []),
     targets: parseJson<GoalTarget[]>(row.targets, []),
     alertRules: parseJson<AlertRule[]>(row.alert_rules, []),
     vitalsSample: row.vitals_sample,
@@ -171,6 +175,8 @@ export interface SiteInput {
   pathRules?: PathRule[]
   channelRules?: ChannelRule[]
   /** Targets for goals, at most 20; replaces the list. */
+  /** Goals that are a visit to a page, at most 20; replaces the list. */
+  pageGoals?: PageGoal[]
   targets?: GoalTarget[]
   /** Spike and drop alerts, at most 10; replaces the list. */
   alertRules?: AlertRule[]
@@ -241,6 +247,7 @@ function validate(input: Record<string, unknown>, current: SiteRecord | null): C
   }
   if (input.pathRules !== undefined) columns.path_rules = JSON.stringify(parsePathRules(input.pathRules))
   if (input.channelRules !== undefined) columns.channel_rules = JSON.stringify(parseChannelRules(input.channelRules))
+  if (input.pageGoals !== undefined) columns.page_goals = JSON.stringify(parsePageGoals(input.pageGoals))
   if (input.targets !== undefined) {
     const list = input.targets
     if (!Array.isArray(list) || list.length > MAX_TARGETS)
@@ -363,6 +370,7 @@ export async function createSite(
     paused: false,
     ignored_ips: '[]',
     ignore_admins: false,
+    page_goals: '[]',
     targets: '[]',
     alert_rules: '[]',
     ...inherited,

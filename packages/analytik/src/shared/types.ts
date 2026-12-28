@@ -105,6 +105,8 @@ export interface Site {
   pathRules: PathRule[]
   /** Rules that send a referrer host or tag to a channel when stats are read, at most 50; the first that matches decides. */
   channelRules: ChannelRule[]
+  /** Goals that are a visit to a page, at most 20; they also count the visits from before they were added. */
+  pageGoals: PageGoal[]
   /** Targets for goals, at most 20. */
   targets: GoalTarget[]
   alertRules: AlertRule[]
@@ -152,6 +154,13 @@ export interface ChannelRule {
   /** A lowercase host such as `news.example.com`, or a tag such as `newsletter`. */
   value: string
   channel: Channel
+}
+
+/** A visit to a page counted as a goal. */
+export interface PageGoal {
+  name: string
+  /** A page path such as `/thank-you`; a trailing `*` matches every path that starts with the rest. */
+  path: string
 }
 
 /** The details of a site that can be taken over from its own website. */
@@ -580,17 +589,27 @@ export interface Funnel {
   id: string
   name: string
   steps: FunnelStep[]
+  /** Each step must be the visitor's next page view or goal after the one before. */
+  strict?: boolean
 }
 
 export interface FunnelStep {
   type: 'page' | 'goal'
   /** Page path (supports a trailing `*`) or goal name. */
   match: string
+  /** Event properties the step also requires, up to three, all on the same event. */
+  props?: FunnelCondition[]
+}
+
+export interface FunnelCondition {
+  key: string
+  value: string
 }
 
 export interface FunnelResult {
   funnel: Funnel
-  steps: { match: string; visitors: number; dropOff: number | null }[]
+  /** `previous` is the step's visitors in the earlier period, when the query asks for a comparison. */
+  steps: { match: string; visitors: number; dropOff: number | null; previous?: number }[]
   /** Always `false`: the database counts every event of the range. Kept so older readers still find it. */
   truncated: boolean
 }

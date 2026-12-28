@@ -1239,4 +1239,19 @@ export default {
   'Changed from {from} on {when}': '{from} से बदला गया {when}',
   'Show totals of all sites': 'सभी साइटों का कुल योग दिखाएँ',
   'What the Sites page shows. Saved for every admin.': 'साइट्स पेज पर क्या दिखे। हर एडमिन के लिए सहेजा गया।',
+  'A view of a matching page counts as the goal, past visits included, and removing the rule takes it back. A trailing * matches a prefix.':
+    'मिलते पेज को देखना लक्ष्य गिना जाता है, पिछली विज़िट समेत, और नियम हटाने पर यह वापस हो जाता है। अंत का * उपसर्ग से मिलता है।',
+  'Add condition to step {number}': 'चरण {number} में शर्त जोड़ें',
+  'Add a page goal': 'पेज लक्ष्य जोड़ें',
+  'Add condition': 'शर्त जोड़ें',
+  'before: {count} · {percent}': 'पहले: {count} · {percent}',
+  'No page goals yet': 'अभी कोई पेज लक्ष्य नहीं',
+  'Page goal {number}': 'पेज लक्ष्य {number}',
+  'Page goals': 'पेज लक्ष्य',
+  'Page path': 'पेज पाथ',
+  'Remove condition {number} of step {step}': 'चरण {step} की शर्त {number} हटाएँ',
+  'Remove page goal {number}': 'पेज लक्ष्य {number} हटाएँ',
+  'Save funnel': 'फ़नल सहेजें',
+  'Strict order: each step must be the very next page view or goal':
+    'सख्त क्रम: हर चरण ठीक अगला पेज व्यू या लक्ष्य होना चाहिए',
 } satisfies Messages

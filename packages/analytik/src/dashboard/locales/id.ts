@@ -1241,4 +1241,19 @@ export default {
   'Show totals of all sites': 'Tampilkan total semua situs',
   'What the Sites page shows. Saved for every admin.':
     'Yang ditampilkan di halaman Situs. Disimpan untuk setiap admin.',
+  'A view of a matching page counts as the goal, past visits included, and removing the rule takes it back. A trailing * matches a prefix.':
+    'Tampilan halaman yang cocok dihitung sebagai tujuan, termasuk kunjungan lampau, dan menghapus aturan membatalkannya. * di akhir mencocokkan awalan.',
+  'Add condition to step {number}': 'Tambah syarat ke langkah {number}',
+  'Add a page goal': 'Tambah tujuan halaman',
+  'Add condition': 'Tambah syarat',
+  'before: {count} · {percent}': 'sebelumnya: {count} · {percent}',
+  'No page goals yet': 'Belum ada tujuan halaman',
+  'Page goal {number}': 'Tujuan halaman {number}',
+  'Page goals': 'Tujuan halaman',
+  'Page path': 'Path halaman',
+  'Remove condition {number} of step {step}': 'Hapus syarat {number} dari langkah {step}',
+  'Remove page goal {number}': 'Hapus tujuan halaman {number}',
+  'Save funnel': 'Simpan corong',
+  'Strict order: each step must be the very next page view or goal':
+    'Urutan ketat: setiap langkah harus tampilan halaman atau tujuan yang tepat berikutnya',
 } satisfies Messages

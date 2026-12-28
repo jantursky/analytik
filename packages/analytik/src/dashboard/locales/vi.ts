@@ -1242,4 +1242,19 @@ export default {
   'Changed from {from} on {when}': 'Đã đổi từ {from} lúc {when}',
   'Show totals of all sites': 'Hiển thị tổng của tất cả trang web',
   'What the Sites page shows. Saved for every admin.': 'Nội dung trang Trang web hiển thị. Lưu cho mọi quản trị viên.',
+  'A view of a matching page counts as the goal, past visits included, and removing the rule takes it back. A trailing * matches a prefix.':
+    'Lượt xem trang khớp được tính là mục tiêu, kể cả các lượt truy cập trước đây, và xóa quy tắc sẽ hoàn tác. Dấu * ở cuối khớp theo tiền tố.',
+  'Add condition to step {number}': 'Thêm điều kiện cho bước {number}',
+  'Add a page goal': 'Thêm mục tiêu trang',
+  'Add condition': 'Thêm điều kiện',
+  'before: {count} · {percent}': 'trước đó: {count} · {percent}',
+  'No page goals yet': 'Chưa có mục tiêu trang',
+  'Page goal {number}': 'Mục tiêu trang {number}',
+  'Page goals': 'Mục tiêu trang',
+  'Page path': 'Đường dẫn trang',
+  'Remove condition {number} of step {step}': 'Xóa điều kiện {number} của bước {step}',
+  'Remove page goal {number}': 'Xóa mục tiêu trang {number}',
+  'Save funnel': 'Lưu phễu',
+  'Strict order: each step must be the very next page view or goal':
+    'Thứ tự nghiêm ngặt: mỗi bước phải là lượt xem trang hoặc mục tiêu ngay tiếp theo',
 } satisfies Messages

@@ -1236,4 +1236,19 @@ export default {
   'Changed from {from} on {when}': '{from}から変更 {when}',
   'Show totals of all sites': 'すべてのサイトの合計を表示',
   'What the Sites page shows. Saved for every admin.': 'サイトページに表示する内容。すべての管理者に保存されます。',
+  'A view of a matching page counts as the goal, past visits included, and removing the rule takes it back. A trailing * matches a prefix.':
+    '一致するページの表示は、過去の訪問も含めて目標として数えられ、ルールを削除すると元に戻ります。末尾の * は前方一致です。',
+  'Add condition to step {number}': 'ステップ {number} に条件を追加',
+  'Add a page goal': 'ページ目標を追加',
+  'Add condition': '条件を追加',
+  'before: {count} · {percent}': '以前: {count} · {percent}',
+  'No page goals yet': 'ページ目標はまだありません',
+  'Page goal {number}': 'ページ目標 {number}',
+  'Page goals': 'ページ目標',
+  'Page path': 'ページのパス',
+  'Remove condition {number} of step {step}': 'ステップ {step} の条件 {number} を削除',
+  'Remove page goal {number}': 'ページ目標 {number} を削除',
+  'Save funnel': 'ファネルを保存',
+  'Strict order: each step must be the very next page view or goal':
+    '厳密な順序：各ステップは直後のページビューか目標である必要があります',
 } satisfies Messages

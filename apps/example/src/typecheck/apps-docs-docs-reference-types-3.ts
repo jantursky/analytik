@@ -18,6 +18,8 @@ interface Site {
   pathRules: PathRule[]
   /** Rules that send a referrer host or tag to a channel when stats are read, at most 50; the first that matches decides. */
   channelRules: ChannelRule[]
+  /** Page views that count as goals, up to 20; a trailing `*` matches a prefix. */
+  pageGoals: PageGoal[]
   /** Targets for goals, at most 20. */
   targets: GoalTarget[]
   /** Spike and drop alerts, at most 10. */

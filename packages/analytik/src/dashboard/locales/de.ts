@@ -1252,4 +1252,19 @@ export default {
   'Changed from {from} on {when}': 'Geändert von {from} am {when}',
   'Show totals of all sites': 'Summen aller Websites anzeigen',
   'What the Sites page shows. Saved for every admin.': 'Was die Seite Websites anzeigt. Für alle Admins gespeichert.',
+  'A view of a matching page counts as the goal, past visits included, and removing the rule takes it back. A trailing * matches a prefix.':
+    'Ein Aufruf einer passenden Seite zählt als Ziel, auch bei früheren Besuchen; wird die Regel entfernt, entfällt das wieder. Ein * am Ende passt auf ein Präfix.',
+  'Add condition to step {number}': 'Bedingung hinzufügen zu Schritt {number}',
+  'Add a page goal': 'Seitenziel hinzufügen',
+  'Add condition': 'Bedingung hinzufügen',
+  'before: {count} · {percent}': 'zuvor: {count} · {percent}',
+  'No page goals yet': 'Noch keine Seitenziele',
+  'Page goal {number}': 'Seitenziel {number}',
+  'Page goals': 'Seitenziele',
+  'Page path': 'Seitenpfad',
+  'Remove condition {number} of step {step}': 'Bedingung {number} von Schritt {step} entfernen',
+  'Remove page goal {number}': 'Seitenziel {number} entfernen',
+  'Save funnel': 'Trichter speichern',
+  'Strict order: each step must be the very next page view or goal':
+    'Strikte Reihenfolge: Jeder Schritt muss der direkt nächste Seitenaufruf oder das nächste Ziel sein',
 } satisfies Messages

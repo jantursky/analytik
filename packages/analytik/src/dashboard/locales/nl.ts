@@ -1249,4 +1249,19 @@ export default {
   'Changed from {from} on {when}': 'Gewijzigd van {from} op {when}',
   'Show totals of all sites': 'Totalen van alle sites tonen',
   'What the Sites page shows. Saved for every admin.': 'Wat de sitespagina toont. Opgeslagen voor elke beheerder.',
+  'A view of a matching page counts as the goal, past visits included, and removing the rule takes it back. A trailing * matches a prefix.':
+    'Een weergave van een passende pagina telt als het doel, ook bij eerdere bezoeken, en de regel verwijderen draait dat terug. Een * aan het eind past op een voorvoegsel.',
+  'Add condition to step {number}': 'Voorwaarde toevoegen aan stap {number}',
+  'Add a page goal': 'Paginadoel toevoegen',
+  'Add condition': 'Voorwaarde toevoegen',
+  'before: {count} · {percent}': 'eerder: {count} · {percent}',
+  'No page goals yet': 'Nog geen paginadoelen',
+  'Page goal {number}': 'Paginadoel {number}',
+  'Page goals': 'Paginadoelen',
+  'Page path': 'Paginapad',
+  'Remove condition {number} of step {step}': 'Voorwaarde {number} van stap {step} verwijderen',
+  'Remove page goal {number}': 'Paginadoel {number} verwijderen',
+  'Save funnel': 'Trechter opslaan',
+  'Strict order: each step must be the very next page view or goal':
+    'Strikte volgorde: elke stap moet de eerstvolgende paginaweergave of het eerstvolgende doel zijn',
 } satisfies Messages

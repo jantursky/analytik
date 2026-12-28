@@ -43,3 +43,8 @@ type ChannelRule = {
   value: string // a lowercase host such as news.example.com, or a utm_source or ref value
   channel: 'Direct' | 'Organic Search' | 'Organic Social' | 'AI' | 'Referral' | 'Email' | 'Paid'
 }
+
+type PageGoal = {
+  name: string
+  path: string // a page path; a trailing * matches a prefix
+}

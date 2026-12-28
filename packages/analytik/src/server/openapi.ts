@@ -194,7 +194,7 @@ export const DESCRIPTIONS: Readonly<Record<string, Described>> = {
   'GET /sites/:id/funnels/:fid': {
     summary: 'A funnel with its result for the range.',
     query: RANGE,
-    response: 'Step counts, or 404.',
+    response: 'Step counts, with the earlier period’s when `compare` is given, or 404.',
   },
   'GET /sites/:id/payments': {
     summary: 'Payments and refunds.',
@@ -232,8 +232,13 @@ export const DESCRIPTIONS: Readonly<Record<string, Described>> = {
   'DELETE /sites/:id/annotations/:nid': { summary: 'Deletes a note.', response: '`{ ok: true }`, or 404.' },
   'POST /sites/:id/funnels': {
     summary: 'Creates a funnel.',
-    body: 'The funnel: name and steps.',
+    body: 'The funnel: name, steps and optionally strict order.',
     response: 'The funnel.',
+  },
+  'PATCH /sites/:id/funnels/:fid': {
+    summary: 'Changes a funnel.',
+    body: 'Any of name, steps and strict.',
+    response: 'The funnel, or 404.',
   },
   'DELETE /sites/:id/funnels/:fid': { summary: 'Deletes a funnel.', response: '`{ ok: true }`, or 404.' },
   'POST /sites/:id/rematch': {

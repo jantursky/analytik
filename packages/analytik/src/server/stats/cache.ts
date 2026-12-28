@@ -17,9 +17,17 @@ export const createStatsCache = (ttlMs: number): StatsCache => ({ ttlMs, entries
  * other range is keyed by its dates. The site's channel rules are part of the key, so a change to them shows at once.
  */
 function queryKey(ctx: Context, query: StatsQuery): unknown {
-  const { from, to, interval, tz, filters, compare, channelRules } = query
+  const { from, to, interval, tz, filters, compare, channelRules, pageGoals } = query
   const live = to >= ctx.now() - 2 * ctx.statsCache.ttlMs
-  return [live ? ['live', to - from] : [from, to], interval, tz, filters, compare ?? null, channelRules ?? null]
+  return [
+    live ? ['live', to - from] : [from, to],
+    interval,
+    tz,
+    filters,
+    compare ?? null,
+    channelRules ?? null,
+    pageGoals ?? null,
+  ]
 }
 
 /**

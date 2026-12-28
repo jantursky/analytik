@@ -35,6 +35,7 @@ const site = shape(
     ignoreAdmins: boolean,
     pathRules: list(open),
     channelRules: list(open),
+    pageGoals: list(shape({ name: string, path: string })),
     targets: list(open),
     alertRules: list(open),
     vitalsSample: number,
@@ -128,11 +129,15 @@ const payment = shape({
   orderId: nullable(string),
 })
 
-const funnel = shape({
-  id: string,
-  name: string,
-  steps: list(shape({ type: { type: 'string', enum: ['page', 'goal'] }, match: string })),
-})
+const funnelStep = shape(
+  {
+    type: { type: 'string', enum: ['page', 'goal'] },
+    match: string,
+    props: list(shape({ key: string, value: string })),
+  },
+  ['props'],
+)
+const funnel = shape({ id: string, name: string, steps: list(funnelStep), strict: boolean }, ['strict'])
 
 const vitalValues = { samples: integer, lcp: nullable(number), inp: nullable(number), cls: nullable(number) }
 
@@ -309,7 +314,7 @@ export const RESPONSE_SCHEMAS: Record<string, Json> = {
   'GET /sites/:id/funnels': list(funnel),
   'GET /sites/:id/funnels/:fid': shape({
     funnel,
-    steps: list(shape({ match: string, visitors: number, dropOff: nullable(number) })),
+    steps: list(shape({ match: string, visitors: number, dropOff: nullable(number), previous: number }, ['previous'])),
     truncated: boolean,
   }),
   'GET /sites/:id/payments': page(payment),

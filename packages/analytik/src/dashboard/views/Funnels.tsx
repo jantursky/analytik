@@ -1,14 +1,15 @@
 import { motion } from 'motion/react'
-import { type SubmitEvent, useState } from 'react'
+import { useState } from 'react'
 
-import type { Funnel, FunnelResult, FunnelStep } from '../../shared/types'
+import type { Funnel, FunnelResult } from '../../shared/types'
 import { requestKey, useDashboard } from '../context'
 import { useResource } from '../data'
 import { formatNumber, formatPercent } from '../format'
-import { msg, t } from '../i18n'
-import { Card, ConfirmButton, ErrorNote, Field, Status } from '../ui'
+import { t } from '../i18n'
+import { Card, ConfirmButton, DeltaBadge, Status } from '../ui'
 import { EASE, View } from '../ui/motion'
-import { Select, type SelectOption } from '../ui/select'
+import { Select } from '../ui/select'
+import { FunnelForm } from './FunnelForm'
 
 function FunnelSteps({ funnel }: { funnel: Funnel }) {
   const { client, site, query } = useDashboard()
@@ -16,11 +17,13 @@ function FunnelSteps({ funnel }: { funnel: Funnel }) {
     client.funnel(site.id, funnel.id, query),
   )
   const first = result.data?.steps[0]?.visitors ?? 0
+  const earlier = result.data?.steps[0]?.previous ?? 0
   return (
     <Status skeleton="list" loading={result.loading} error={result.error} onRetry={result.reload}>
       <ol className="analytik-funnel" aria-label={t('{name} steps', { name: funnel.name })}>
         {result.data?.steps.map((step, i) => {
           const share = first ? step.visitors / first : 0
+          const conditions = funnel.steps[i]?.props ?? []
           return (
             <li key={`${i}-${step.match}`}>
               <motion.span
@@ -32,6 +35,9 @@ function FunnelSteps({ funnel }: { funnel: Funnel }) {
               />
               <span className="analytik-bar-label">
                 {i + 1}. {step.match}
+                {conditions.length > 0 && (
+                  <span className="analytik-muted"> ({conditions.map((c) => `${c.key} = ${c.value}`).join(', ')})</span>
+                )}
               </span>
               <span className="analytik-bar-value">
                 {formatNumber(step.visitors)} · {formatPercent(share)}
@@ -39,6 +45,15 @@ function FunnelSteps({ funnel }: { funnel: Funnel }) {
                   <span className="analytik-muted">
                     {' '}
                     · {t('{percent} dropped', { percent: formatPercent(step.dropOff) })}
+                  </span>
+                )}
+                {step.previous !== undefined && (
+                  <span className="analytik-funnel-previous analytik-muted">
+                    {t('before: {count} · {percent}', {
+                      count: formatNumber(step.previous),
+                      percent: formatPercent(earlier ? step.previous / earlier : 0),
+                    })}
+                    <DeltaBadge change={step.previous ? (step.visitors - step.previous) / step.previous : null} />
                   </span>
                 )}
               </span>
@@ -55,92 +70,17 @@ function FunnelSteps({ funnel }: { funnel: Funnel }) {
   )
 }
 
-const emptyStep = (): FunnelStep => ({ type: 'page', match: '' })
-
-const STEP_TYPES: SelectOption<FunnelStep['type']>[] = [
-  { value: 'page', label: msg('Page') },
-  { value: 'goal', label: msg('Goal') },
-]
-
-function FunnelForm({ onCreated }: { onCreated: (funnel: Funnel) => void }) {
-  const { client, site } = useDashboard()
-  const [name, setName] = useState('')
-  const [steps, setSteps] = useState<FunnelStep[]>([emptyStep(), emptyStep()])
-  const [error, setError] = useState('')
-  const update = (index: number, patch: Partial<FunnelStep>): void =>
-    setSteps(steps.map((s, i) => (i === index ? { ...s, ...patch } : s)))
-
-  const submit = (event: SubmitEvent): void => {
-    event.preventDefault()
-    const valid = steps.filter((s) => s.match.trim())
-    if (valid.length < 2) {
-      setError(t('A funnel needs at least two steps.'))
-      return
-    }
-    client.createFunnel(site.id, { name: name.trim(), steps: valid }).then(
-      (funnel) => {
-        setName('')
-        setSteps([emptyStep(), emptyStep()])
-        setError('')
-        onCreated(funnel)
-      },
-      (e: unknown) => setError(e instanceof Error ? e.message : String(e)),
-    )
-  }
-
-  return (
-    <form className="analytik-form" onSubmit={submit}>
-      <Field label={t('Funnel name')}>
-        <input className="analytik-input" value={name} onChange={(e) => setName(e.target.value)} required />
-      </Field>
-      {steps.map((step, i) => (
-        <fieldset key={i} className="analytik-row">
-          <legend className="analytik-sr-only">{t('Step {number}', { number: i + 1 })}</legend>
-          <Select
-            label={t('Step {number}', { number: i + 1 })}
-            value={step.type}
-            options={STEP_TYPES.map((o) => ({ ...o, label: t(o.label) }))}
-            onChange={(type) => update(i, { type })}
-          />
-          <Field label={step.type === 'page' ? t('Path (trailing * matches a prefix)') : t('Goal name')}>
-            <input
-              className="analytik-input"
-              value={step.match}
-              placeholder={step.type === 'page' ? '/pricing' : 'signup'}
-              onChange={(e) => update(i, { match: e.target.value })}
-            />
-          </Field>
-          {steps.length > 2 && (
-            <button
-              type="button"
-              className="analytik-button"
-              onClick={() => setSteps(steps.filter((_, j) => j !== i))}
-              aria-label={t('Remove step {number}', { number: i + 1 })}
-            >
-              {t('Remove')}
-            </button>
-          )}
-        </fieldset>
-      ))}
-      {error && <ErrorNote>{error}</ErrorNote>}
-      <div className="analytik-actions">
-        <button type="button" className="analytik-button" onClick={() => setSteps([...steps, emptyStep()])}>
-          {t('Add step')}
-        </button>
-        <button type="submit" className="analytik-button" data-variant="primary">
-          {t('Create funnel')}
-        </button>
-      </div>
-    </form>
-  )
-}
-
 export function Funnels() {
   const { client, site, readOnly } = useDashboard()
   const funnels = useResource<Funnel[]>(requestKey('funnels', site.id), () => client.funnels(site.id))
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  // Counts the saves, so the steps are read again after an edit.
+  const [saves, setSaves] = useState(0)
   const list = funnels.data ?? []
   const selected = list.find((f) => f.id === selectedId) ?? list[0]
+
+  const editing = !readOnly && selected?.id === editingId
 
   return (
     <View>
@@ -160,6 +100,11 @@ export function Funnels() {
                     onChange={setSelectedId}
                   />
                 )}
+                {!readOnly && !editing && (
+                  <button type="button" className="analytik-button" onClick={() => setEditingId(selected.id)}>
+                    {t('Edit')}
+                  </button>
+                )}
                 {!readOnly && (
                   <ConfirmButton
                     label={t('Delete')}
@@ -172,7 +117,20 @@ export function Funnels() {
               </div>
             }
           >
-            <FunnelSteps funnel={selected} />
+            {editing ? (
+              <FunnelForm
+                key={selected.id}
+                funnel={selected}
+                onCancel={() => setEditingId(null)}
+                onSaved={() => {
+                  setEditingId(null)
+                  setSaves(saves + 1)
+                  funnels.reload()
+                }}
+              />
+            ) : (
+              <FunnelSteps key={`${selected.id}-${saves}`} funnel={selected} />
+            )}
           </Card>
         ) : (
           <p className="analytik-empty">
@@ -180,10 +138,10 @@ export function Funnels() {
           </p>
         )}
       </Status>
-      {!readOnly && (
+      {!readOnly && !editing && (
         <Card title={t('New funnel')}>
           <FunnelForm
-            onCreated={(funnel) => {
+            onSaved={(funnel) => {
               setSelectedId(funnel.id)
               funnels.reload()
             }}

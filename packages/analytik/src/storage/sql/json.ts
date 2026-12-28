@@ -1,3 +1,4 @@
+import { isPropKey } from '../../shared/dimensions'
 import type { Dialect } from '../types'
 
 /** SQL text with its own bound parameters. */
@@ -18,6 +19,17 @@ export function jsonText(column: string, key: string, dialect: Dialect): SqlPart
     sql: `(CASE json_type(${column}, ?) WHEN 'true' THEN 'true' WHEN 'false' THEN 'false' ELSE CAST(json_extract(${column}, ?) AS TEXT) END)`,
     params: [path, path],
   }
+}
+
+/**
+ * Like `jsonText`, with the key written into the SQL, for queries that would otherwise pass D1's limit of bound
+ * values. Only for a key that passed `isPropKey`, whose characters cannot leave the quotes.
+ */
+export function jsonTextInline(column: string, key: string, dialect: Dialect): string {
+  if (!isPropKey(key)) throw new Error(`invalid property key: ${key}`)
+  if (dialect === 'postgres') return `(${column}::jsonb ->> '${key}')`
+  const path = `'$."${key}"'`
+  return `(CASE json_type(${column}, ${path}) WHEN 'true' THEN 'true' WHEN 'false' THEN 'false' ELSE CAST(json_extract(${column}, ${path}) AS TEXT) END)`
 }
 
 /** The pieces of a query that lists the keys of a JSON object column: the `FROM` item, and conditions on its rows. */

@@ -1245,4 +1245,19 @@ export default {
   'Show totals of all sites': 'Tüm sitelerin toplamlarını göster',
   'What the Sites page shows. Saved for every admin.':
     'Siteler sayfasında ne gösterileceği. Tüm yöneticiler için kaydedilir.',
+  'A view of a matching page counts as the goal, past visits included, and removing the rule takes it back. A trailing * matches a prefix.':
+    'Eşleşen bir sayfanın görüntülenmesi, geçmiş ziyaretler dahil hedef sayılır; kural kaldırılınca geri alınır. Sondaki * bir öneki eşleştirir.',
+  'Add condition to step {number}': '{number}. adıma koşul ekle',
+  'Add a page goal': 'Sayfa hedefi ekle',
+  'Add condition': 'Koşul ekle',
+  'before: {count} · {percent}': 'önceki: {count} · {percent}',
+  'No page goals yet': 'Henüz sayfa hedefi yok',
+  'Page goal {number}': 'Sayfa hedefi {number}',
+  'Page goals': 'Sayfa hedefleri',
+  'Page path': 'Sayfa yolu',
+  'Remove condition {number} of step {step}': '{step}. adımın {number}. koşulunu kaldır',
+  'Remove page goal {number}': '{number}. sayfa hedefini kaldır',
+  'Save funnel': 'Huniyi kaydet',
+  'Strict order: each step must be the very next page view or goal':
+    'Katı sıra: her adım hemen sonraki sayfa görüntüleme veya hedef olmalı',
 } satisfies Messages

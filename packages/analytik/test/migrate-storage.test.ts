@@ -12,7 +12,7 @@ describe('openStorage', () => {
     for (const url of [`sqlite:${join(dir, 'a.db')}`, `file://${join(dir, 'b')}`, join(dir, 'c.sqlite3'), ':memory:']) {
       const storage = await openStorage(url)
       expect(storage.dialect).toBe('sqlite')
-      await expect(storage.migrate()).resolves.toMatchObject({ version: '0024_subscription_starts' })
+      await expect(storage.migrate()).resolves.toMatchObject({ version: '0025_page_goals' })
       await storage.close?.()
     }
   })

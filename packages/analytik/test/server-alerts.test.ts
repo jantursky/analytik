@@ -158,6 +158,20 @@ describe.each(storageKinds())('alert rules on %s', (kind) => {
     expect(inbox.map((m) => m.subject)).toEqual(['Example: goal signup down 75% yesterday (1, a week earlier 4)'])
   })
 
+  it('counts the page views of a page goal', async () => {
+    await open([{ metric: 'goal', goal: 'Purchase', window: 'day', direction: 'down', percent: 50, minimum: 3 }])
+    await server.admin(`/sites/${site.id}`, {
+      method: 'PATCH',
+      json: { pageGoals: [{ name: 'Purchase', path: '/' }] },
+    })
+    await visitors(3, START - 8 * DAY)
+    await visitors(1, START - 8 * DAY + HOUR, 'Purchase')
+    await visitors(1, START - DAY)
+    server.now = START
+    await server.analytik.scheduled()
+    expect(inbox.map((m) => m.subject)).toEqual(['Example: goal Purchase down 75% yesterday (1, a week earlier 4)'])
+  })
+
   it('reaches webhooks without an email sender, and skips a paused site', async () => {
     await open([RULE], false)
     await hook()

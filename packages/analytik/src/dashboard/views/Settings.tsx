@@ -9,6 +9,7 @@ import type {
   PrivacyMode,
   Site,
   TargetPeriod,
+  PageGoal,
 } from '../../shared/types'
 import { parseDate } from '../../shared/time'
 import { cleanDomain, domainProblem } from '../../shared/url'
@@ -135,6 +136,83 @@ const PERIOD_OPTIONS: SelectOption<TargetPeriod>[] = [
   { value: 'month', label: msg('Month') },
   { value: 'quarter', label: msg('Quarter') },
 ]
+
+const MAX_PAGE_GOALS = 20
+
+/** Goals counted from page views, such as reaching a thank-you page, without tracking code. */
+export function PageGoalSettings() {
+  const { draft, set, submit, outcome } = useSiteForm(['pageGoals'], (patch) => {
+    patch.pageGoals = patch.pageGoals.filter((row) => row.name.trim() || row.path.trim())
+    return true
+  })
+  const rows = draft.pageGoals
+  const update = (index: number, change: Partial<PageGoal>): void =>
+    set(
+      'pageGoals',
+      rows.map((row, i) => (i === index ? { ...row, ...change } : row)),
+    )
+  return (
+    <Card
+      title={t('Page goals')}
+      description={t(
+        'A view of a matching page counts as the goal, past visits included, and removing the rule takes it back. A trailing * matches a prefix.',
+      )}
+    >
+      <form className="analytik-form" onSubmit={submit}>
+        {rows.length === 0 && <p className="analytik-empty">{t('No page goals yet')}</p>}
+        <div className="analytik-target-rows">
+          {rows.map((row, index) => (
+            <fieldset key={index} className="analytik-target-row">
+              <legend className="analytik-sr-only">{t('Page goal {number}', { number: index + 1 })}</legend>
+              <Field label={t('Goal name')}>
+                <input
+                  className="analytik-input"
+                  value={row.name}
+                  maxLength={100}
+                  placeholder="signup"
+                  onChange={(e) => update(index, { name: e.target.value })}
+                />
+              </Field>
+              <Field label={t('Page path')}>
+                <input
+                  className="analytik-input"
+                  value={row.path}
+                  maxLength={500}
+                  placeholder="/thank-you"
+                  onChange={(e) => update(index, { path: e.target.value })}
+                />
+              </Field>
+              <button
+                type="button"
+                className="analytik-button"
+                aria-label={t('Remove page goal {number}', { number: index + 1 })}
+                onClick={() =>
+                  set(
+                    'pageGoals',
+                    rows.filter((_, i) => i !== index),
+                  )
+                }
+              >
+                {t('Remove')}
+              </button>
+            </fieldset>
+          ))}
+        </div>
+        <Actions outcome={outcome}>
+          <button
+            type="button"
+            className="analytik-button"
+            disabled={rows.length >= MAX_PAGE_GOALS}
+            onClick={() => set('pageGoals', [...rows, { name: '', path: '' }])}
+          >
+            {t('Add a page goal')}
+          </button>
+          <SaveButton />
+        </Actions>
+      </form>
+    </Card>
+  )
+}
 
 /** Targets for goals: a number to reach within a week, month or quarter, shown as progress in the Goals block. */
 export function GoalSettings() {
@@ -964,7 +1042,17 @@ const SECTIONS: readonly [Section, ...Section[]] = [
     ),
   },
   { value: 'campaigns', label: msg('Campaign links'), icon: 'link', content: CampaignLinkBuilder },
-  { value: 'goals', label: msg('Goals'), icon: 'target', content: GoalSettings },
+  {
+    value: 'goals',
+    label: msg('Goals'),
+    icon: 'target',
+    content: () => (
+      <>
+        <GoalSettings />
+        <PageGoalSettings />
+      </>
+    ),
+  },
   { value: 'alerts', label: msg('Alerts'), icon: 'alert', content: AlertSettings },
   {
     value: 'payments',

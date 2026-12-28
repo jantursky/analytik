@@ -1205,4 +1205,19 @@ export default {
   'Changed from {from} on {when}': '已从 {from} 更改于 {when}',
   'Show totals of all sites': '显示所有网站的合计',
   'What the Sites page shows. Saved for every admin.': '“网站”页面显示的内容。为每位管理员保存。',
+  'A view of a matching page counts as the goal, past visits included, and removing the rule takes it back. A trailing * matches a prefix.':
+    '访问匹配的页面即计为该目标，包括过去的访问；删除规则即可撤销。末尾的 * 匹配前缀。',
+  'Add condition to step {number}': '为第 {number} 步添加条件',
+  'Add a page goal': '添加页面目标',
+  'Add condition': '添加条件',
+  'before: {count} · {percent}': '之前：{count} · {percent}',
+  'No page goals yet': '尚无页面目标',
+  'Page goal {number}': '页面目标 {number}',
+  'Page goals': '页面目标',
+  'Page path': '页面路径',
+  'Remove condition {number} of step {step}': '移除第 {step} 步的条件 {number}',
+  'Remove page goal {number}': '移除页面目标 {number}',
+  'Save funnel': '保存漏斗',
+  'Strict order: each step must be the very next page view or goal':
+    '严格顺序：每一步必须是紧接着的下一次页面浏览或目标',
 } satisfies Messages

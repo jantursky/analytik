@@ -359,6 +359,8 @@ describe('scopes and sites', () => {
     const write = await asKey(secret, `/sites/${site.id}`, { method: 'PATCH', body: '{"name":"x"}' })
     expect(write.status).toBe(403)
     expect(await write.json()).toMatchObject({ error: 'this key is read-only' })
+    const edit = await asKey(secret, `/sites/${site.id}/funnels/any`, { method: 'PATCH', body: '{"name":"x"}' })
+    expect(edit.status).toBe(403)
   })
 
   it('lets a write key change a site, notes and funnels', async () => {
