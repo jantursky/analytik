@@ -23,7 +23,7 @@
       "dependencies": {
         "analytik": "workspace:*",
         "blume": "^2.2.7",
-        "hono": "^4.13.19",
+        "hono": "^5.0.6",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
       },
@@ -39,7 +39,7 @@
         "@fontsource-variable/figtree": "^5.3.0",
         "@fontsource/geist-mono": "^5.3.0",
         "analytik": "workspace:*",
-        "hono": "^4.13.19",
+        "hono": "^5.0.6",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
         "simple-icons": "^16.36.0",
@@ -57,7 +57,7 @@
     },
     "packages/analytik": {
       "name": "analytik",
-      "version": "1.56.0",
+      "version": "1.56.1",
       "bin": {
         "analytik": "dist/cli.js",
       },
@@ -81,7 +81,7 @@
         "esbuild": "^0.28.2",
         "fast-check": "^4.11.0",
         "happy-dom": "^21.0.4",
-        "hono": "^4.13.19",
+        "hono": "^5.0.6",
         "miniflare": "^4.20260730.0",
         "motion": "^14.10.1",
         "pg": "^8.23.1",
@@ -1527,7 +1527,7 @@
 
     "highlight.js": ["highlight.js@10.7.3", "", {}, "sha512-tzcUFauisWKNHaRkN4Wjl/ZA07gENAjFl3J/c480dprkGTg5EQstgaNFqBfUqCq54kZRIEcreTsAgF/m2quD7A=="],
 
-    "hono": ["hono@4.13.23", "", {}, "sha512-OS90dj7dcsftEEWCOef8jRbnHE5lbrOq0hNRqjSyPsOnaGZvvfof1KS05hQNb4kUOCfDq1mG3PmHoX37DMnHQg=="],
+    "hono": ["hono@5.0.6", "", {}, "sha512-1mYlei4WmYX7vg/+hN1Ok4MLmC2U6quQBOG4xBfwVIuAzmfWMckdF8N7oNqRNZrsGLF7iuhMvvxt660gf/C5SQ=="],
 
     "hookified": ["hookified@1.15.1", "", {}, "sha512-MvG/clsADq1GPM2KGo2nyfaWVyn9naPiXrqIe4jYjXNZQt238kWyOGrsyc/DmRAQ+Re6yeo6yX/yoNCG5KAEVg=="],
 
@@ -2548,6 +2548,8 @@
     "@microsoft/tsdoc-config/ajv": ["ajv@8.18.0", "", { "dependencies": { "fast-deep-equal": "^3.1.3", "fast-uri": "^3.0.1", "json-schema-traverse": "^1.0.0", "require-from-string": "^2.0.2" } }, "sha512-PlXPeEWMXMZ7sPYOHqmDyCJzcfNrUr3fGNKtezX14ykXOEIvyK81d+qydx89KY5O71FKMPaQ2vBfBFI5NHR63A=="],
 
     "@modelcontextprotocol/sdk/ajv": ["ajv@8.20.0", "", { "dependencies": { "fast-deep-equal": "^3.1.3", "fast-uri": "^3.0.1", "json-schema-traverse": "^1.0.0", "require-from-string": "^2.0.2" } }, "sha512-Thbli+OlOj+iMPYFBVBfJ3OmCAnaSyNn4M1vz9T6Gka5Jt9ba/HIR56joy65tY6kx/FCF5VXNB819Y7/GUrBGA=="],
+
+    "@modelcontextprotocol/sdk/hono": ["hono@4.13.28", "", {}, "sha512-LasKPaq2ZPkVTAOZj374th7lD1UXJx3Pl6dBmGzMi1KAoLd9JIiRABP8mlA3oKKF5JQmVD3EtBMUjVY6CtCwtw=="],
 
     "@pierre/diffs/diff": ["diff@9.0.0", "", {}, "sha512-svtcdpS8CgJyqAjEQIXdb3OjhFVVYjzGAPO8WGCmRbrml64SPw/jJD4GoE98aR7r25A0XcgrK3F02yw9R/vhQw=="],
 
