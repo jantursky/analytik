@@ -61,6 +61,15 @@ describe('Domain Rating', () => {
     expect(calls[0]?.authorization).toBe('Bearer key-123')
   })
 
+  it('is part of what a shared dashboard and the menu bar app read', async () => {
+    const { server: s } = await withAhrefs(() => answer(42))
+    const { site } = await s.createSite({ domain: 'shop.example.com' })
+    await s.admin(`/sites/${site.id}/domain-rating`, { method: 'POST' })
+    expect(await s.adminJson(`/sites/${site.id}/shared`)).toMatchObject({
+      site: { domainRating: 42, domainRatingPrevious: null },
+    })
+  })
+
   it('is refreshed by scheduled(), like by /v1/cron', async () => {
     const { calls, server: s } = await withAhrefs(() => answer(33))
     await s.createSite({ domain: 'shop.example.com' })

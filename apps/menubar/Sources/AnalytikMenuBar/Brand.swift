@@ -1,4 +1,5 @@
 import AppKit
+import MenubarCore
 import SwiftUI
 
 /// The analytik mark: a blue triangle with a yellow face, cut by a diagonal gap (the same drawing as the dashboard's
@@ -149,6 +150,9 @@ struct SiteTile: View {
   /// The site's favicon as the server or the site sent it; nil, or data that is not an image, shows the mark.
   var icon: Data?
   var size: CGFloat = 34
+  /// Shown as a small circle on the corner; nil shows nothing.
+  var rating: DomainRating?
+  var timeZone = "UTC"
 
   private static let tints: [(body: Color, face: Color)] = [
     (Color(hex: 0x3a8dff), Color(hex: 0xffc232)), (Color(hex: 0xf08a3c), Color(hex: 0xffc232)),
@@ -170,5 +174,23 @@ struct SiteTile: View {
       .frame(width: size, height: size)
       .background(p.bgSubtle, in: RoundedRectangle(cornerRadius: Layout.radiusControl + 2))
       .overlay(RoundedRectangle(cornerRadius: Layout.radiusControl + 2).stroke(p.border))
+      .overlay(alignment: .topTrailing) {
+        if let rating { badge(rating) }
+      }
+  }
+
+  /// The dashboard's `.analytik-tile-rating`, scaled down with a smaller tile.
+  private func badge(_ rating: DomainRating) -> some View {
+    let height: CGFloat = size >= 34 ? 18 : 15
+    return Text("\(rating.value)")
+      .font(Typeface.ui(size >= 34 ? 10.5 : 9, .bold))
+      .monospacedDigit()
+      .foregroundStyle(p.text)
+      .padding(.horizontal, 3)
+      .frame(minWidth: height, minHeight: height)
+      .background(p.surface, in: Capsule())
+      .overlay(Capsule().stroke(p.border))
+      .offset(x: height * 0.4, y: -height * 0.4)
+      .help(rating.help(timeZone: timeZone))
   }
 }

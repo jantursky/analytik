@@ -100,7 +100,8 @@ public actor StatsClient {
   /// link may read it, otherwise from the site's own `/favicon.ico` (a plain request that carries no token). A missing
   /// icon is just nil: the list then shows the analytik mark.
   public func identity() async -> SiteIdentity? {
-    guard let info = try? await siteInfo() else { return nil }
+    // Read again on every call, as the rating and the name change over time.
+    guard let info = try? await siteInfo(fresh: true) else { return nil }
     let domain = info.domain?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
     var viaServer = request("favicon")
     viaServer.setValue("image/*", forHTTPHeaderField: "accept")
@@ -110,7 +111,7 @@ public actor StatsClient {
       plain.timeoutInterval = 10
       icon = await image(plain)
     }
-    return SiteIdentity(domain: domain, icon: icon)
+    return SiteIdentity(domain: domain, icon: icon, rating: DomainRating(info, now: now()), timeZone: info.timezone)
   }
 
   private func image(_ request: URLRequest) async -> Data? {
@@ -125,9 +126,9 @@ public actor StatsClient {
     host.range(of: #"^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$"#, options: .regularExpression) != nil
   }
 
-  /// The site's name and time zone; asked once, because "today" depends on the zone.
-  private func siteInfo() async throws -> SiteInfo {
-    if let site { return site }
+  /// The site's public details; kept after the first read, because "today" depends on the zone.
+  private func siteInfo(fresh: Bool = false) async throws -> SiteInfo {
+    if let site, !fresh { return site }
     let response: SharedResponse = try await get("shared")
     site = response.site
     return response.site

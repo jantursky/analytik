@@ -67,6 +67,47 @@ public struct SiteInfo: Decodable, Equatable, Sendable {
   public let timezone: String
   /// The site's own host name, such as `shop.example.com`; older servers may not send it.
   public let domain: String?
+  /// Ahrefs Domain Rating, 0 to 100, with the value before its last change; nil when the server has or sends none.
+  public let domainRating: Double?
+  public let domainRatingPrevious: Double?
+  /// When the rating last changed, in milliseconds since the epoch.
+  public let domainRatingChangedAt: Double?
+}
+
+/// A site's Domain Rating as the dashboard shows it.
+public struct DomainRating: Equatable, Sendable {
+  public let value: Int
+  /// The value before a change of the last two weeks, and when it changed.
+  public let changedFrom: Int?
+  public let changedAt: Date?
+
+  public init(value: Int, changedFrom: Int? = nil, changedAt: Date? = nil) {
+    self.value = value
+    self.changedFrom = changedFrom
+    self.changedAt = changedAt
+  }
+
+  init?(_ site: SiteInfo, now: Date) {
+    guard let rating = site.domainRating else { return nil }
+    let value = Int(rating.rounded())
+    let at = site.domainRatingChangedAt.map { Date(timeIntervalSince1970: $0 / 1000) }
+    if let previous = site.domainRatingPrevious.map({ Int($0.rounded()) }), previous != value, let at,
+      now.timeIntervalSince(at) < 14 * 86_400
+    {
+      self.init(value: value, changedFrom: previous, changedAt: at)
+    } else {
+      self.init(value: value)
+    }
+  }
+
+  /// The tooltip: the credit, and for a recent change the value before and the day, in the site's time zone.
+  public func help(timeZone: String) -> String {
+    let credit = "Domain Rating by Ahrefs"
+    guard let changedFrom, let changedAt else { return credit }
+    var style = Date.FormatStyle(date: .abbreviated, time: .omitted, locale: Locale(identifier: "en_US"))
+    style.timeZone = TimeZone(identifier: timeZone) ?? .current
+    return "\(credit) · Changed from \(changedFrom) on \(changedAt.formatted(style))"
+  }
 }
 
 /// What tells a site apart in the site list: its host name and its icon.
@@ -74,9 +115,14 @@ public struct SiteIdentity: Equatable, Sendable {
   public let domain: String?
   public let icon: Data?
 
-  public init(domain: String?, icon: Data?) {
+  public let rating: DomainRating?
+  public let timeZone: String
+
+  public init(domain: String?, icon: Data?, rating: DomainRating? = nil, timeZone: String = "UTC") {
     self.domain = domain
     self.icon = icon
+    self.rating = rating
+    self.timeZone = timeZone
   }
 }
 

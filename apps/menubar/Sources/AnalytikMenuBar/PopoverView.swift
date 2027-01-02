@@ -122,6 +122,10 @@ private struct StatsScreen: View {
       withAnimation(Motion.hover) { siteOpen.toggle() }
     } label: {
       HStack(spacing: 5) {
+        // The open site's icon carries its rating, so it shows without opening the list.
+        if let id = model.selected?.id, model.identities[id]?.rating != nil {
+          tile(id, size: 26).padding(.trailing, 5)
+        }
         Text(model.selected?.name ?? "Analytik").font(Typeface.ui(16, .bold)).lineLimit(1)
         Image(systemName: "chevron.down")
           .font(.system(size: 9, weight: .bold)).foregroundStyle(p.textFaint)
@@ -138,6 +142,11 @@ private struct StatsScreen: View {
     .buttonStyle(.plain)
   }
 
+  private func tile(_ id: String, size: CGFloat = 34) -> SiteTile {
+    let identity = model.identities[id]
+    return SiteTile(id: id, icon: identity?.icon, size: size, rating: identity?.rating, timeZone: identity?.timeZone ?? "UTC")
+  }
+
   /// The list of sites that opens under the name, like the dashboard's site switcher: each with its mark and address,
   /// the open one ticked, then the actions.
   private var siteDropdown: some View {
@@ -149,7 +158,7 @@ private struct StatsScreen: View {
               model.select(connection)
               close()
             } content: {
-              SiteTile(id: connection.id, icon: model.identities[connection.id]?.icon)
+              tile(connection.id)
               VStack(alignment: .leading, spacing: 1) {
                 Text(connection.name).font(Typeface.ui(14, connection.id == model.selected?.id ? .bold : .medium)).lineLimit(1)
                 Text(model.address(connection)).font(Typeface.ui(12)).foregroundStyle(p.textMuted).lineLimit(1)

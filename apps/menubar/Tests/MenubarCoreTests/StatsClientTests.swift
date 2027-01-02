@@ -75,7 +75,7 @@ private func ok(_ request: URLRequest) -> (Int, String) {
   @Test func theSiteListGetsTheDomainAndTheServersIcon() async throws {
     FakeProtocol.reset { request in route(request) == "favicon" ? (200, "icon-bytes") : ok(request) }
     let identity = await client().identity()
-    #expect(identity == SiteIdentity(domain: "shop.test", icon: Data("icon-bytes".utf8)))
+    #expect(identity == SiteIdentity(domain: "shop.test", icon: Data("icon-bytes".utf8), timeZone: "Europe/Bratislava"))
     let favicon = FakeProtocol.seen.first { route($0) == "favicon" }!
     #expect(favicon.value(forHTTPHeaderField: "x-analytik-share") == Fixtures.credentials.token)
   }
@@ -97,7 +97,24 @@ private func ok(_ request: URLRequest) -> (Int, String) {
   @Test func aSiteWithoutAnIconStillGivesItsDomain() async throws {
     FakeProtocol.reset { request in route(request) == "shared" ? (200, Fixtures.shared) : (404, "") }
     let identity = await client().identity()
-    #expect(identity == SiteIdentity(domain: "shop.test", icon: nil))
+    #expect(identity == SiteIdentity(domain: "shop.test", icon: nil, timeZone: "Europe/Bratislava"))
+  }
+
+  @Test func theRatingShowsARecentChangeAndForgetsAnOldOne() async throws {
+    func rating(changedDaysAgo days: Double) async -> DomainRating? {
+      let at = Int((now.timeIntervalSince1970 - days * 86_400) * 1000)
+      let shared = Fixtures.shared.replacingOccurrences(
+        of: #""createdAt":1"#,
+        with: #""createdAt":1,"domainRating":42.4,"domainRatingPrevious":40,"domainRatingChangedAt":\#(at)"#)
+      FakeProtocol.reset { request in route(request) == "shared" ? (200, shared) : (404, "") }
+      return await client().identity()?.rating
+    }
+    let recent = await rating(changedDaysAgo: 1)
+    #expect(recent?.value == 42)
+    #expect(recent?.help(timeZone: "Europe/Bratislava") == "Domain Rating by Ahrefs · Changed from 40 on Nov 4, 2026")
+    let old = await rating(changedDaysAgo: 20)
+    #expect(old == DomainRating(value: 42))
+    #expect(old?.help(timeZone: "UTC") == "Domain Rating by Ahrefs")
   }
 
   @Test func onlyPublicHostNamesAreAskedForAnIcon() {

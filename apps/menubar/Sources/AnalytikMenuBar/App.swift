@@ -53,6 +53,7 @@ final class AppModel {
   private var clients: [String: StatsClient] = [:]
   /// Each site's host name and icon, read once per connection for the site list.
   private(set) var identities: [String: SiteIdentity] = [:]
+  private var identityReads: [String: Date] = [:]
   var tab: PanelSection = .overview
   /// The last rows read for each site and dimension, so a tab keeps its numbers while it refreshes.
   private(set) var breakdowns: [String: [PageRow]] = [:]
@@ -137,7 +138,7 @@ final class AppModel {
         let client = StatsClient(credentials: credentials)
         nextClients[connection.id] = client
         let id = connection.id
-        Task { if let identity = await client.identity() { identities[id] = identity } }
+        Task { await readIdentity(id, client) }
         let options: @MainActor @Sendable () -> (range: TimeRange, chart: Bool, rows: Int, pace: Bool) = { [weak self] in
           let own = self?.settings ?? AppSettings()
           return (own.range, own.showChart, own.rows, own.alerts.isOn || own.menuBarDot)
@@ -193,7 +194,20 @@ final class AppModel {
     return update
   }
 
+  private func readIdentity(_ id: String, _ client: StatsClient) async {
+    identityReads[id] = Date()
+    if let identity = await client.identity() { identities[id] = identity }
+  }
+
+  /// Reads each site's identity again once it is an hour old, so the list follows a new rating, name or icon.
+  private func refreshIdentities() {
+    for (id, client) in clients where Date().timeIntervalSince(identityReads[id] ?? .distantPast) > 3600 {
+      Task { await readIdentity(id, client) }
+    }
+  }
+
   func setPopoverOpen(_ open: Bool) {
+    if open { refreshIdentities() }
     popoverOpen = open
     updateOpenness()
     if open { Task { await updater.checkIfDue(enabled: settings.checkForUpdates) } }

@@ -441,12 +441,16 @@ export function adminRoutes(
   // What a shared dashboard needs to start: the site's name, domain and formats, and which views the link shows.
   app.get('/sites/:id/shared', (c) => {
     const { id, name, domain, timezone, currency, privacyMode, createdAt, color, iconHash } = c.get('site')
+    const { domainRating, domainRatingPrevious, domainRatingChangedAt } = c.get('site')
     const share = c.get('share')
     const views = share?.views ?? []
     // A locked link does not offer what it would refuse.
     const offered = share?.filter ? (views.length > 0 ? views : [...SHARE_VIEWS]).filter((v) => v !== 'bots') : views
     return c.json({
-      site: { id, name, domain, timezone, currency, privacyMode, createdAt, color, iconHash },
+      site: {
+        ...{ id, name, domain, timezone, currency, privacyMode, createdAt, color, iconHash },
+        ...{ domainRating, domainRatingPrevious, domainRatingChangedAt },
+      },
       views: offered,
       ...(share?.filter && { filter: share.filter }),
     })
