@@ -6,6 +6,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.57.0]
+
 ### Added
 
 - Share links and the menu bar app show the Domain Rating.
